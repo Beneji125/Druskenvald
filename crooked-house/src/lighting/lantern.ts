@@ -32,6 +32,10 @@ export function createLantern(q: Quality): Lantern {
   light.shadow.camera.near = 0.08;
   light.shadow.camera.far = 25;
   light.layers.enable(VOLUMETRIC_LAYER);
+  // below high quality, the lantern's shadow is redrawn at half rate
+  const halfRate = q.tier === 'low' || q.tier === 'medium';
+  if (halfRate) light.shadow.autoUpdate = false;
+  let frame = 0;
 
   const bounce = new THREE.PointLight(0xb87848, 1.1, 9, 1.4);
   bounce.castShadow = false;
@@ -96,6 +100,7 @@ export function createLantern(q: Quality): Lantern {
 
   function update(dt: number, t: number, camera: THREE.Camera, moving: number) {
     dt = Math.min(dt, 0.05);
+    if (halfRate && (frame++ & 1) === 0) light.shadow.needsUpdate = true;
     const p = camera.getWorldPosition(new THREE.Vector3());
     const qn = camera.getWorldQuaternion(new THREE.Quaternion());
     if (first) { lastCam.copy(p); lastQuat.copy(qn); first = false; }

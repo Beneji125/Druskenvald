@@ -24,7 +24,7 @@ const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(`http://localhost:${port}/crooked-house/?quality=low&manual&still${webgl ? '&webgl' : ''}`);
+await page.goto(`http://localhost:${port}/crooked-house/?quality=low&manual&still&start=porch${webgl ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__ch?.ready, null, { timeout: 120000 });
 const info = await page.evaluate(() => ({ backend: window.__ch.backend, ...window.__ch.info() }));
 const url = await page.evaluate(async () => { window.__ch.view(46.5, 88, 'F1', 0, 5); window.__ch.step(0.5); return window.__ch.capture(2); });

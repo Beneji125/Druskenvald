@@ -20,6 +20,7 @@ import { createStorm } from './lighting/storm';
 import { createDoors } from './world/doors';
 import { createHaze } from './fx/haze';
 import { WARP } from './world/warp';
+import { HOUSE } from './world/state';
 import { FT } from './world/plan';
 import { toWorld } from './world/geo';
 import type { SurfaceKey } from './world/surfaces';
@@ -32,6 +33,7 @@ import { createGrass } from './fx/grass';
 import { createFoyer } from './foyer/foyer';
 import { createCaptions } from './ui/caption';
 import { createInteraction } from './game/interact';
+import { createPrologue, type Stage } from './game/prologue';
 import { pathWear } from './world/grounds';
 import { createAudio, type Surface } from './audio/audio';
 import { FLOORS } from './world/house-data';
@@ -61,10 +63,12 @@ async function main() {
   const buildMs = performance.now() - t0;
   const houseGroup = new THREE.Group();
   houseGroup.name = 'house';
-  for (const [key, geo] of house.surfaces) {
+  const materials = new Map<SurfaceKey, THREE.Material>();
+  for (const { chunk, key, geo } of house.surfaces) {
     if (params.has('only') && !params.get('only')!.split(',').includes(key)) continue;
-    const mesh = new THREE.Mesh(geo, params.has('flatmat') ? new THREE.MeshStandardNodeMaterial({ color: 0x777066, roughness: 0.9 }) : makeSurfaceMaterial(key as SurfaceKey));
-    mesh.name = key;
+    if (!materials.has(key)) materials.set(key, params.has('flatmat') ? new THREE.MeshStandardNodeMaterial({ color: 0x777066, roughness: 0.9 }) : makeSurfaceMaterial(key));
+    const mesh = new THREE.Mesh(geo, materials.get(key)!);
+    mesh.name = `${chunk}:${key}`;
     mesh.castShadow = key !== 'ground' && !key.startsWith('ceiling-glass');
     mesh.receiveShadow = true;
     houseGroup.add(mesh);
@@ -143,9 +147,12 @@ async function main() {
   const foyer = createFoyer(scene, visitor, inter, captions, q);
   const lampPos = new THREE.Vector3();
 
+  let prologueRef: { update(dt: number, t: number): void } | null = null;
+
   // one step of the world (the loop, and the screenshot tool's step())
   const tick = (dt: number, simTime: number) => {
     ctl.update(dt);
+    prologueRef?.update(dt, simTime);
     doors.update(dt);
     lantern.update(dt, simTime, camera, ctl.moving);
     storm.update(dt, simTime);
@@ -174,15 +181,33 @@ async function main() {
     const p = toWorld(x, y, z);
     ctl.teleport(p.add(new THREE.Vector3(0, 0.05, 0)), (yawDeg * Math.PI) / 180, (pitchDeg * Math.PI) / 180);
   };
+  // where to begin: the gate (the whole arrival), the porch, or the foyer
   const at = params.get('at');
+  const start = (params.get('start') as Stage | 'foyer' | null) ?? (at ? 'porch' : 'gate');
   if (at) {
     const [x, z, f, yaw, pitch] = at.split(',');
     spawnAt(Number(x), Number(z), isNaN(Number(f)) ? f : Number(f), Number(yaw || 0), Number(pitch || 0));
+  } else if (start === 'gate') {
+    spawnAt(52, 216, -2, 0, 3);           // inside the open gate, the house up the hill ahead
+  } else if (start === 'foyer') {
+    spawnAt(46.5, 86, 'F1', 0, 4);
   } else {
     spawnAt(47, 95.6, 'PORCH', 0, 2);     // at the top of the porch steps, facing the front door
   }
   ctl.fly = params.has('fly');
   ctl.onStep = (speed) => audio.footstep(surfaceAt(ctl.position), speed);
+  // white-out, for a strike right beside you
+  const whiteout = document.createElement('div');
+  whiteout.style.cssText = 'position:fixed;inset:0;background:#eef3ff;opacity:0;pointer-events:none;z-index:3;transition:opacity 1.6s ease-out';
+  document.body.appendChild(whiteout);
+  const prologue = createPrologue({
+    scene, camera, ctl, storm, audio, captions, grade: stack.grade, sky, rain,
+    frontDoor: house.doors.find((d) => d.id === 'front-door')!,
+    flash: (k) => { whiteout.style.transition = 'none'; whiteout.style.opacity = String(k); requestAnimationFrame(() => { whiteout.style.transition = 'opacity 1.6s ease-out'; whiteout.style.opacity = '0'; }); },
+    teleport: (x, z, f, yaw) => spawnAt(x, z, f, yaw, 0),
+  }, start === 'foyer' ? 'inside' : start);
+  if (params.has('still')) storm.setFrozen(true);
+  prologueRef = prologue;
   doors.onRattle = (d) => audio.rattle(d.hinge);
   doors.onSwing = (d, rate) => audio.door(d.hinge, rate);
   ctl.onInteract = () => {
@@ -291,12 +316,14 @@ async function main() {
       if (yawDeg !== undefined) ctl.yaw = (yawDeg * Math.PI) / 180;
       for (const c of codes) window.dispatchEvent(new KeyboardEvent('keydown', { code: c }));
       const n = Math.round(seconds * 60);
-      for (let i = 0; i < n; i++) { simT += 1 / 60; ctl.update(1 / 60); doors.update(1 / 60); }
+      for (let i = 0; i < n; i++) { simT += 1 / 60; tick(1 / 60, simT); }
       for (const c of codes) window.dispatchEvent(new KeyboardEvent('keyup', { code: c }));
       const p = ctl.position;
       return { x: +(p.x / FT + WARP.center[0]).toFixed(1), z: +(p.z / FT + WARP.center[1]).toFixed(1), y: +(p.y / FT).toFixed(2) };
     },
     use() { ctl.onInteract?.(); },
+    stage(s?: Stage) { if (s) prologue.skipTo(s); return prologue.stage; },
+    houseState() { return { crooked: HOUSE.crooked.value, ruin: HOUSE.ruin.value, stage: prologue.stage }; },
     // sound check for tests: run a little scene and report loudness (dBFS) over time
     async soundCheck() {
       audio.start();
@@ -323,7 +350,30 @@ async function main() {
       audio.voice('Welcome to the Crooked House, friends.', 'crooked'); await measure('voice', 2500);
       return levels;
     },
-    info() { return { doors: house.doors.length, windows: house.windows.length, surfaces: [...house.surfaces.keys()], tris: [...house.surfaces.values()].reduce((a, g) => a + (g.getIndex()?.count ?? 0) / 3, 0) }; },
+    meshes() {
+      const out: Record<string, number> = {};
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const g = m.geometry; const n = (g.index ? g.index.count : g.getAttribute('position')?.count ?? 0) / 3;
+        const inst = (m as unknown as THREE.InstancedMesh).isInstancedMesh ? (m as unknown as THREE.InstancedMesh).count : 1;
+        const k = m.name || m.parent?.name || 'unnamed';
+        out[k] = (out[k] ?? 0) + Math.round(n * inst);
+      });
+      return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 14));
+    },
+    // one full frame (all passes: shadows, scene, post), counted
+    stats() {
+      const i = stack.renderer.info;
+      i.autoReset = false; i.reset();
+      if (captureRT) stack.renderer.setRenderTarget(captureRT);   // never the canvas in headless runs
+      stack.pipeline.render();
+      stack.renderer.setRenderTarget(null);
+      const out = { calls: i.render.drawCalls, triangles: Math.round(i.render.triangles / 1000) + 'k', geometries: i.memory.geometries, textures: i.memory.textures };
+      i.autoReset = true;
+      return out;
+    },
+    info() { return { doors: house.doors.length, windows: house.windows.length, surfaces: new Set(house.surfaces.map((p) => p.key)).size, meshes: house.surfaces.length, tris: house.surfaces.reduce((a, p) => a + (p.geo.getIndex()?.count ?? 0) / 3, 0) }; },
   };
   console.log(`[crooked-house] ${stack.backend}, ${q.tier}, house built in ${buildMs.toFixed(0)} ms`);
 }

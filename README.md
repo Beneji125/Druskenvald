@@ -184,9 +184,16 @@ source for anyone determined.
 
 A first-person, solo walk through the Crooked House (chapter 12), in the
 browser: `crooked-house/` is its source, `docs/crooked-house/` the built
-copy GitHub Pages serves. It isn't linked from the map yet. It's in
-development: Phase 0 (foundations) is the whole house as a lit, walkable
-greybox, with procedural materials, the lantern and the storm.
+copy GitHub Pages serves. It isn't linked from the map yet. In development:
+Phase 1 is the arrival, the porch and the foyer at final quality (the rest of
+the house is still a lit greybox you can walk).
+
+What's in Phase 1: the walk up from the open gate at dusk, the house twisting
+into its true shape, the Crooked Man's welcome on the porch, the storm
+breaking, No Escape, the door that opens by itself and settles shut behind
+you; the foyer's portraits (their eyes follow you), the Lockwood painting,
+the Druskenvalds and the guests' toothless portrait, the swaying chandelier,
+teeth to find, things to look at closely (E); synthesised sound throughout.
 
 It's a separate small project (TypeScript, Vite, Three.js with its WebGPU
 renderer, falling back to WebGL2), because a real-time 3D game needs ES
@@ -203,7 +210,8 @@ npm run build        # type-check and bundle into ../docs/crooked-house (commit 
 hurry (the crooked floors can trip you), E or click to open a door. With
 `?debug`: F flies, L calls down lightning.
 
-**URL options:** `?quality=low|medium|high|ultra` (remembered), `?webgl`
+**URL options:** `?start=gate|porch|foyer` (where to begin; default the gate,
+the whole arrival), `?voice=silent` (subtitles only, no murmur), `?quality=low|medium|high|ultra` (remembered), `?webgl`
 (force WebGL2), `?debug`, `?at=x,z,floor,yaw,pitch` (start at a plan
 position in feet; floor `F1`/`F2`/`F3`/`AT`/`PORCH`), `?still` (no automatic
 lightning), `?warp=0` (a straight house, for checking the plan), and
@@ -223,6 +231,12 @@ lightning), `?warp=0` (a straight house, for checking the plan), and
   says which room uses which.
 - `src/lighting/`: the lantern and the storm. `src/engine/`: renderer, post
   processing, quality tiers. `src/player/`: movement.
+- `src/world/exterior.ts`, `grounds.ts`, `trees.ts`, `estate.ts`: the outside.
+  `src/fx/`: sky, rain, grass, dust, haze. `src/audio/`: all the sound.
+- `src/foyer/`: the portraits (painted in code by `painter.ts`), chandelier,
+  dressing and teeth. `src/characters/crooked-man.ts`: him.
+- `src/game/prologue.ts`: the arrival, stage by stage. `src/world/state.ts`:
+  the live "how crooked, how ruined" controls the arrival drives.
 
 **Tools** (need Playwright, as for `tests/smoke.js`):
 
@@ -234,6 +248,15 @@ lightning), `?warp=0` (a straight house, for checking the plan), and
 - `node tools/check-dist.mjs [webgl]`: checks the built copy boots and renders.
 - `node tools/plan-overlay.mjs`: draws the traced plan over the maps, to
   check the trace by eye.
+- `node tools/arrival-test.mjs`: plays the arrival from the gate and checks
+  every stage happens, in order.
+- `node tools/sound-check.mjs`: runs the sound in a short scene and prints
+  levels (catches silence, clipping and errors; it can't judge how it sounds).
+- `node tools/stats.mjs`: draw calls and triangles per quality tier.
+- `node tools/paint-preview.mjs`: the portrait painter's output, as one sheet.
+
+**Art you supply** goes in `crooked-house/public/art/` (currently the Lockwood
+family portrait; its master is in `source-assets/crooked-house/`).
 
 ## GitHub Pages
 

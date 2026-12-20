@@ -20,6 +20,7 @@ export interface Controller {
   teleport(p: THREE.Vector3, yaw?: number, pitch?: number): void;
   onInteract?: () => void;
   onStep?: (speed: number) => void;
+  shake: { roll: number; pitch: number; yaw: number };   // offsets laid on by events (nausea, a strike)
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -38,7 +39,7 @@ export function createController(camera: THREE.PerspectiveCamera, dom: HTMLEleme
   const ray = new THREE.Ray();
 
   const ctl: Controller = {
-    camera, bvh, position: pos, yaw: 0, pitch: 0, fly: false, moving: 0, locked: false,
+    camera, bvh, position: pos, yaw: 0, pitch: 0, fly: false, moving: 0, locked: false, shake: { roll: 0, pitch: 0, yaw: 0 },
     update, teleport(p, yaw, pitch) { pos.copy(p); vel.set(0, 0, 0); if (yaw !== undefined) ctl.yaw = yaw; if (pitch !== undefined) ctl.pitch = pitch; placeCamera(0); },
   };
 
@@ -194,7 +195,7 @@ export function createController(camera: THREE.PerspectiveCamera, dom: HTMLEleme
     const sway = Math.sin(bobT) * 0.012 * Math.min(1, ctl.moving);
     const trip = Math.sin(stumble * Math.PI) * 0.25;
     camera.position.set(pos.x + Math.cos(ctl.yaw) * sway, pos.y + EYE + bob - trip * 0.3, pos.z - Math.sin(ctl.yaw) * sway);
-    camera.quaternion.setFromEuler(new THREE.Euler(ctl.pitch + slopePitch - trip * 0.4, ctl.yaw, roll + Math.sin(bobT) * 0.006 * ctl.moving + trip * 0.2, 'YXZ'));
+    camera.quaternion.setFromEuler(new THREE.Euler(ctl.pitch + slopePitch - trip * 0.4 + ctl.shake.pitch, ctl.yaw + ctl.shake.yaw, roll + Math.sin(bobT) * 0.006 * ctl.moving + trip * 0.2 + ctl.shake.roll, 'YXZ'));
   }
 
   void UP;

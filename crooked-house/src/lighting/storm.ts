@@ -13,6 +13,7 @@ export interface Storm {
   strike(azimuthDeg?: number, power?: number): void;
   update(dt: number, t: number): void;
   setFrozen(f: boolean): void;
+  setDusk(d: number): void;           // 1 = the last of the daylight (no storm yet), 0 = storm night
   flash(): number;                 // current flash level 0..1+
   onStrike?: (dir: THREE.Vector3, distance: number) => void;
 }
@@ -49,9 +50,11 @@ export function createStorm(scene: THREE.Scene, grade: Grade, q: Quality): Storm
   bolt.shadow.bias = -0.0008;
   bolt.shadow.normalBias = 0.03;
   bolt.layers.enable(VOLUMETRIC_LAYER);
+  // the storm light's shadow only changes when a new strike comes from a new side
+  bolt.shadow.autoUpdate = false;
   group.add(bolt, bolt.target);
 
-  let strikeT = 1e9, seed = 0.5, power = 1, frozen = false;
+  let strikeT = 1e9, seed = 0.5, power = 1, frozen = false, dusk = 0;
   let next = 3.5;
   const api: Storm = {
     group, bolt, sky,
@@ -62,6 +65,7 @@ export function createStorm(scene: THREE.Scene, grade: Grade, q: Quality): Storm
       bolt.position.set(Math.cos(a) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(a) * Math.cos(el) * d);
       bolt.target.position.set(0, 3, 0);
       strikeT = 0; seed = Math.random(); power = p;
+      bolt.shadow.needsUpdate = true;
       api.onStrike?.(bolt.position.clone().normalize(), 0.3 + Math.random() * 0.7);
     },
     update(dt: number, t: number) {
@@ -73,13 +77,15 @@ export function createStorm(scene: THREE.Scene, grade: Grade, q: Quality): Storm
       const e = envelope(strikeT, seed) * power;
       bolt.intensity = e * 32;
       grade.flash.value = e * 0.25;
-      sky.setRGB(0.019 + e * 0.32, 0.026 + e * 0.38, 0.042 + e * 0.5);
-      hemi.intensity = 0.06 + e * 0.5;
+      sky.setRGB(0.019 + e * 0.32 + dusk * 0.05, 0.026 + e * 0.38 + dusk * 0.05, 0.042 + e * 0.5 + dusk * 0.05);
+      hemi.intensity = 0.06 + e * 0.5 + dusk * 0.5;
+      hemi.color.setRGB(0.165 + dusk * 0.2, 0.2 + dusk * 0.17, 0.275 + dusk * 0.1);
       // the sky never sits still: slow brightening and dimming of the cloud
       const roil = 0.5 + 0.5 * Math.sin(t * 0.13) * Math.sin(t * 0.071 + 1.3);
       sky.offsetHSL(0, 0, roil * 0.006);
     },
     setFrozen(f) { frozen = f; },
+    setDusk(d) { dusk = d; },
     flash: () => envelope(strikeT, seed) * power,
   };
   scene.add(group);

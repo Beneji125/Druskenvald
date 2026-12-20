@@ -40,9 +40,15 @@ export function warpPoint(x: number, y: number, z: number, out: V3): V3 {
   let wx = cx + dx0 * c - dz0 * s;
   let wz = cz + dx0 * s + dz0 * c;
 
-  // 2. Lean: north-east, growing with height, with a slight S-curve.
-  wx += k * (0.016 * h + 0.18 * Math.sin(h * 0.09));
-  wz -= k * (0.010 * h + 0.12 * Math.sin(h * 0.07 + 1.3));
+  // 2. Lean: north-east, growing with height, with a slight S-curve; above
+  //    the second floor it gathers pace, so the roofs and the turret's hat
+  //    lurch like the painting's.
+  const high = Math.pow(Math.max(0, h - 22), 1.35);
+  wx += k * (0.016 * h + 0.18 * Math.sin(h * 0.09) + 0.03 * high);
+  wz -= k * (0.010 * h + 0.12 * Math.sin(h * 0.07 + 1.3) + 0.012 * high);
+  // the turret leans out on its own, away from the house
+  const tx = x - 23.4, tz = z - 70.4;
+  if (tx * tx + tz * tz < 300) { const t = Math.max(0, 1 - Math.hypot(tx, tz) / 17.3); wx -= k * 0.05 * high * t; wz += k * 0.02 * high * t; }
 
   // 3. Bowed walls: horizontal bulge that varies with height and position.
   const bow = Math.sin((h / 21) * Math.PI) ;            // strongest mid-height of the tall foyer

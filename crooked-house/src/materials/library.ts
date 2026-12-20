@@ -451,12 +451,13 @@ export function makeGlassMaterial() { const m = glass(); m.positionNode = mix(pl
 // Window glass seen from outside: black, faintly mirrored. Before the house
 // turns, a little lamplight shows behind it; after, only darkness.
 export function makeOutsideGlassMaterial() {
-  const m = new THREE.MeshPhysicalNodeMaterial();
+  const m = new THREE.MeshStandardNodeMaterial();
   const ruin: N = HOUSE.ruin;
   const grime = fbm(vec3(positionWorld.x.mul(3), positionWorld.y.mul(2), positionWorld.z.mul(3)), 4);
-  m.colorNode = mix(col(0x050607), col(0x15140f), grime);
-  m.roughnessNode = mix(float(0.04), float(0.5), smoothstep(0.55, 0.9, grime));
-  m.metalnessNode = float(0.1);
+  m.colorNode = mix(col(0x030304), col(0x0c0b08), grime);
+  // a dull sheen, never a mirror: from outside the windows hold only darkness
+  m.roughnessNode = mix(float(0.42), float(0.7), smoothstep(0.55, 0.9, grime));
+  m.metalnessNode = float(0);
   const lamp = fbm(vec3(positionWorld.x.mul(0.7), positionWorld.y.mul(0.5), positionWorld.z.mul(0.7)), 2);
   m.emissiveNode = vec3(1.0, 0.55, 0.22).mul(float(1).sub(ruin)).mul(lamp.mul(0.9).add(0.1)).mul(0.35);
   m.positionNode = mix(plan, positionLocal, HOUSE.crooked as N);

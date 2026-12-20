@@ -28,6 +28,7 @@ export interface HouseAudio {
   voiceMode: 'murmur' | 'silent';
   volume(v: number): void;
   tap(): AnalyserNode | null;     // for tests: the mixed output
+  groan(seconds: number): void;    // the house twisting: timbers, a sub-bass heave, a ringing
 }
 
 export function createAudio(): HouseAudio {
@@ -41,6 +42,7 @@ export function createAudio(): HouseAudio {
     started: false, voiceMode: 'murmur',
     start, update, thunder, footstep, creak, door, rattle, voice,
     volume(v) { if (master) master.gain.value = v; },
+    groan,
     tap() { if (!ctx) return null; const a = ctx.createAnalyser(); a.fftSize = 2048; comp.connect(a); return a; },
   };
 
@@ -276,6 +278,22 @@ export function createAudio(): HouseAudio {
     p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z;
     node.connect(p).connect(master);
     node.connect(revSend);
+  }
+
+  function groan(seconds: number) {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // sub-bass heave
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(38, now); o.frequency.linearRampToValueAtTime(29, now + seconds);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0, now); og.gain.linearRampToValueAtTime(0.7, now + seconds * 0.3); og.gain.linearRampToValueAtTime(0, now + seconds);
+    o.connect(og).connect(master); o.start(now); o.stop(now + seconds + 0.1);
+    // timbers: many creaks, layered, from all round
+    for (let i = 0; i < 14; i++) setTimeout(() => creak(new THREE.Vector3((Math.random() - 0.5) * 30, 5 + Math.random() * 6, -10 - Math.random() * 20), 1.2 + Math.random()), Math.random() * seconds * 900);
+    // the ringing in your ears as the nausea takes you
+    const r = ctx.createOscillator(); r.type = 'sine'; r.frequency.value = 6200;
+    const rg = ctx.createGain(); rg.gain.setValueAtTime(0, now); rg.gain.linearRampToValueAtTime(0.02, now + seconds * 0.5); rg.gain.linearRampToValueAtTime(0, now + seconds * 1.2);
+    r.connect(rg).connect(master); r.start(now); r.stop(now + seconds * 1.3);
   }
 
   // ------------------------------------------------------------------- doors

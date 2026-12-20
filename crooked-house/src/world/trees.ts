@@ -28,7 +28,7 @@ function grow(seed: number, height: number): THREE.BufferGeometry {
     const pts: Node[] = [];
     const p = start.clone();
     const d = dir.clone().normalize();
-    const steps = Math.max(3, Math.round(len / 0.35));
+    const steps = Math.max(3, Math.round(len / (r > 0.05 ? 0.35 : 0.6)));
     const twist = (rand() - 0.5) * 1.6;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
@@ -42,15 +42,15 @@ function grow(seed: number, height: number): THREE.BufferGeometry {
       d.normalize();
       p.addScaledVector(d, len / steps);
       // forks along the way
-      if (i > 1 && i < steps && depth < 5 && rand() < (depth === 0 ? 0.38 : 0.42)) {
+      if (i > 1 && i < steps && depth < 4 && rand() < (depth === 0 ? 0.34 : 0.3)) {
         const side = new THREE.Vector3(rand() - 0.5, rand() * 0.5 - 0.05, rand() - 0.5).normalize();
         const nd = d.clone().lerp(side, 0.55 + rand() * 0.3).normalize();
         limb(p.clone(), nd, r * (1 - t * 0.72) * (0.55 + rand() * 0.2), len * (0.45 + rand() * 0.3), depth + 1, flex0 + (len * t) / total);
       }
     }
     // the end of a limb splits into two or three claws
-    if (depth < 5) {
-      const n = 2 + Math.floor(rand() * 2);
+    if (depth < 4) {
+      const n = 2 + (rand() < 0.4 ? 1 : 0);
       for (let k = 0; k < n; k++) {
         const nd = d.clone().add(new THREE.Vector3(rand() - 0.5, rand() * 0.6 - 0.2, rand() - 0.5).multiplyScalar(1.4)).normalize();
         limb(p.clone(), nd, r * 0.28, len * (0.4 + rand() * 0.25), depth + 1, flex0 + len / total);
@@ -69,7 +69,7 @@ function grow(seed: number, height: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (const b of branches) {
     if (b.length < 2) continue;
-    const sides = b[0].r > 0.08 ? 7 : b[0].r > 0.03 ? 5 : 3;
+    const sides = b[0].r > 0.1 ? 7 : b[0].r > 0.04 ? 5 : 3;
     const pos: number[] = [], flex: number[] = [], idx: number[] = [];
     for (let i = 0; i < b.length; i++) {
       const cur = b[i], nxt = b[Math.min(i + 1, b.length - 1)], prv = b[Math.max(i - 1, 0)];
@@ -110,8 +110,10 @@ const STANDS: [number, number, number][] = [
 
 export const WIND = { strength: uniform(1) as N };
 
-export function createTrees(): THREE.Mesh {
-  const parts: THREE.BufferGeometry[] = [];
+export function createTrees(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'trees';
+  const m = barkMaterial();
   STANDS.forEach(([x, z, h], i) => {
     const g = grow(1000 + i * 77, h);
     const phase = new Float32Array(g.getAttribute('position').count).fill(i * 1.7);
@@ -119,9 +121,17 @@ export function createTrees(): THREE.Mesh {
     g.rotateY(i * 2.1);
     const p = toWorldFlat(x, groundHeight(x, z), z);
     g.translate(p.x, p.y - 0.1, p.z);
-    parts.push(g);
+    g.computeBoundingSphere();
+    // one mesh per tree, so each can be culled (and left out of the lantern's shadow)
+    const mesh = new THREE.Mesh(g, m);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.name = 'tree';
+    group.add(mesh);
   });
-  const geo = mergeGeometries(parts, false)!;
+  return group;
+}
+
+function barkMaterial() {
   const m = new THREE.MeshStandardNodeMaterial();
   const flex: N = attribute('flex', 'float');
   const phase: N = attribute('phase', 'float');
@@ -139,11 +149,6 @@ export function createTrees(): THREE.Mesh {
   c = mix(c, vec3(0.09, 0.11, 0.075), lichen.mul(0.6));
   m.colorNode = c;
   m.roughnessNode = float(0.95);
-  void abs;
-  const mesh = new THREE.Mesh(geo, m);
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  mesh.name = 'trees';
-  mesh.frustumCulled = false;
-  void FT;
-  return mesh;
+  void abs; void FT; void mergeGeometries;
+  return m;
 }

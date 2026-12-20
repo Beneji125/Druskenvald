@@ -48,6 +48,11 @@ export const SHOTS = {
   'attic':          { view: [56, 72, 'AT', 0, -5] },
   'outside':        { fly: [47, 14, 135, 0, -6], strike: [240, 1], wait: 0.12 },
   'ext-front':      { fly: [50, 8, 150, 0, 9], strike: [95, 1.1], wait: 0.1 },
+  'arrive-gate':    { stage: 'gate', view: [52, 214, -2, 0, 3] },
+  'arrive-near':    { stage: 'gate', view: [48, 150, -2, 0, 6] },
+  'arrive-turn':    { stage: 'turn', view: [48, 150, -2, 0, 6], hold: 3.6 },
+  'arrive-man':     { stage: 'chat', view: [47.5, 112, -2, 0, 8], hold: 1.5 },
+  'arrive-man-close': { stage: 'chat', view: [47.2, 101.5, -2, 0, 12], hold: 1.5, strike: [70, 0.7], wait: 0.1 },
   'approach':       { view: [52, 205, -2, 0, 4], strike: [60, 1], wait: 0.1 },
   'approach-dark':  { view: [52, 205, -2, 0, 4] },
   'path-mid':       { view: [47, 140, -2, 5, 6], strike: [110, 1], wait: 0.1 },
@@ -76,7 +81,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); else if (process.env.VERBOSE) console.log('  [page]', m.text()); });
 
-const qs = `?quality=${QUALITY}${SCENE}&manual&still${BACKEND === 'webgl' ? '&webgl' : ''}${process.env.EXTRA ? '&' + process.env.EXTRA : ''}`;
+const qs = `?quality=${QUALITY}${SCENE}&manual&still&start=porch${BACKEND === 'webgl' ? '&webgl' : ''}${process.env.EXTRA ? '&' + process.env.EXTRA : ''}`;
 const t0 = Date.now();
 await page.goto(url + qs);
 await page.waitForFunction(() => window.__ch?.ready, null, { timeout: 180000 });
@@ -90,8 +95,9 @@ for (const name of list) {
   const t = Date.now();
   await page.evaluate(({ s }) => {
     const ch = window.__ch;
+    ch.stage(s.stage ?? 'porch');
     if (s.view) ch.view(...s.view); else if (s.fly) ch.fly(...s.fly);
-    ch.step(0.6);            // settle the controller, lantern swing and doors
+    ch.step(s.hold ?? 0.6);  // settle the controller, lantern swing and doors (or let a scene play)
   }, { s });
   // a couple of real frames so temporal effects converge
   if (s.strike) {

@@ -52,6 +52,11 @@ jobs:
         env:
           BACKEND: webgl
         run: node tools/walk-test.mjs
+      - name: Crooked House arrival (gate, the turn, the welcome, the storm, the porch)
+        working-directory: crooked-house
+        env:
+          BACKEND: webgl
+        run: node tools/arrival-test.mjs
       - name: Crooked House on WebGPU (informational)
         continue-on-error: true
         run: node crooked-house/tools/check-dist.mjs

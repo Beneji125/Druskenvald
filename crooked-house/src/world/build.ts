@@ -27,9 +27,10 @@ export interface DoorInfo {
 }
 export interface WindowInfo { floor: Floor['id']; center: THREE.Vector3; normal: THREE.Vector3; width: number; height: number; glass: boolean }
 
+export interface SurfacePart { chunk: string; key: SurfaceKey; geo: THREE.BufferGeometry }
 export interface BuiltHouse {
   terrain: THREE.BufferGeometry;
-  surfaces: Map<SurfaceKey, THREE.BufferGeometry>;
+  surfaces: SurfacePart[];
   collider: THREE.BufferGeometry;
   doors: DoorInfo[];
   windows: WindowInfo[];
@@ -44,7 +45,10 @@ const WIN_SILL = 2.6;
 const WIN_HEAD = 8.2;
 
 export function buildHouse(): BuiltHouse {
-  const gb = new GeoBuilder();
+  // one builder per floor and one for the outside, so each becomes its own
+  // set of meshes: the camera and the lantern's shadow can skip whole floors
+  const chunks = new Map<string, GeoBuilder>();
+  let gb = new GeoBuilder();
   const col = new GeoBuilder();          // collision-only extras (stair ramps)
   col.maxEdge = 6;
   const glassB = new GeoBuilder();
@@ -53,6 +57,7 @@ export function buildHouse(): BuiltHouse {
   const rooms: RoomInfo[] = [];
 
   for (const f of FLOORS) {
+    gb = new GeoBuilder(); chunks.set(f.id, gb);
     for (const r of f.rooms) rooms.push({ id: r.id, name: r.name, floor: f, room: r });
     const roomAt = (x: number, z: number) => f.rooms.find((r) => pointInPoly(x, z, r.poly) && !(r.holes || []).some((h) => pointInPoly(x, z, h)));
 
@@ -89,16 +94,18 @@ export function buildHouse(): BuiltHouse {
   }
 
   // Roofs, porch, chimneys, trim: the outside of the house.
+  gb = new GeoBuilder(); chunks.set('EXT', gb);
   buildExterior(gb, glassB);
   buildAtticLadder(gb, col);
 
   // The hill: its own (unwarped) mesh, but part of the collision.
   const terrain = buildTerrain();
 
-  const surfaces = gb.toGeometries() as Map<SurfaceKey, THREE.BufferGeometry>;
+  const surfaces: SurfacePart[] = [];
+  for (const [chunk, b] of chunks) for (const [key, geo] of b.toGeometries()) surfaces.push({ chunk, key: key as SurfaceKey, geo });
   // Collision mesh: every static surface except the visual steps, plus ramps.
   const colParts: THREE.BufferGeometry[] = [];
-  for (const [k, g] of surfaces) if (!k.startsWith('stair') && k !== 'ground' && k !== 'ceiling-glass') colParts.push(stripToPosition(g));
+  for (const { key: k, geo: g } of surfaces) if (!k.startsWith('stair') && k !== 'ground' && k !== 'ceiling-glass') colParts.push(stripToPosition(g));
   for (const g of col.toGeometries().values()) colParts.push(stripToPosition(g));
   colParts.push(stripToPosition(terrain));
   const collider = mergeGeometries(colParts, false)!;
