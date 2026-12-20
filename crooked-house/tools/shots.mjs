@@ -1,0 +1,96 @@
+// Renders named viewpoints of the house to PNGs (and a contact sheet) for
+// art review. Uses the dev server and headless Chromium; WebGPU runs on the
+// CPU rasteriser there, so frames are slow but faithful.
+//
+//   node tools/shots.mjs                    all shots, quality=medium
+//   node tools/shots.mjs porch foyer-up     just these
+//   QUALITY=high WIDTH=1280 HEIGHT=720 node tools/shots.mjs
+//   BACKEND=webgl node tools/shots.mjs      the WebGL2 fallback
+//
+// Shots are plan positions in feet (see src/world/plan.ts): x, z, floor
+// (F1/F2/F3/AT/PORCH or a height), yaw (0 = north, 90 = west), pitch.
+
+import { createServer } from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from './pw.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(here, '..');
+const outDir = path.join(root, 'shots');
+fs.mkdirSync(outDir, { recursive: true });
+
+export const SHOTS = {
+  'porch':          { view: [47, 95.6, 'PORCH', 0, 6], strike: null },
+  'porch-strike':   { view: [47, 95.6, 'PORCH', 0, 6], strike: [95, 1], wait: 0.12 },
+  'foyer-in':       { view: [46.5, 88.2, 'F1', 0, 8] },
+  'foyer-up':       { view: [44, 84, 'F1', 15, 38] },
+  'foyer-stair':    { view: [40, 82, 'F1', -35, 12] },
+  'foyer-strike':   { view: [46.5, 88.2, 'F1', 0, 8], strike: [180, 1.2], wait: 0.12 },
+  'parlor':         { view: [44, 58, 'F1', 50, 0] },
+  'gallery':        { view: [31, 73, 'F1', 90, 2] },
+  'hall':           { view: [57.2, 86, 'F1', 0, 0] },
+  'conservatory':   { view: [40, 36, 'F1', 10, 6] },
+  'conservatory-strike': { view: [40, 36, 'F1', 10, 6], strike: [-80, 1.1], wait: 0.1 },
+  'landing':        { view: [36, 64, 'F2', -60, -18] },
+  'upper-hall':     { view: [26, 52, 'F2', 0, 0] },
+  'servants-stair': { view: [40, 41, 'F2', 180, 10] },
+  'master':         { view: [45, 52, 'F2', -90, 0] },
+  'nursery':        { view: [27, 41, 'F3', -40, -6] },
+  'trophy':         { view: [64, 51, 'F3', 20, 4] },
+  'attic':          { view: [56, 72, 'AT', 0, -5] },
+  'outside':        { fly: [47, 14, 135, 0, -6], strike: [240, 1], wait: 0.12 },
+};
+
+const SCENE = process.env.SCENE ? `&scene=${process.env.SCENE}&set=${process.env.SET || 'walls'}` : '';
+const W = Number(process.env.WIDTH || 960), H = Number(process.env.HEIGHT || 540);
+const QUALITY = process.env.QUALITY || 'medium';
+const BACKEND = process.env.BACKEND || 'webgpu';
+const want = process.argv.slice(2);
+const list = want.length ? want : Object.keys(SHOTS);
+
+const server = await createServer({ root, logLevel: 'error', server: { port: 5199, strictPort: false } });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+
+// full Chromium (not the headless shell): its WebGPU renders, even if it can't present
+const browser = await chromium.launch({ channel: 'chromium', args: (process.env.CHROME_ARGS || '--enable-unsafe-webgpu').split(' ') });
+const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+const errors = [];
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); else if (process.env.VERBOSE) console.log('  [page]', m.text()); });
+
+const qs = `?quality=${QUALITY}${SCENE}&manual&still${BACKEND === 'webgl' ? '&webgl' : ''}${process.env.EXTRA ? '&' + process.env.EXTRA : ''}`;
+const t0 = Date.now();
+await page.goto(url + qs);
+await page.waitForFunction(() => window.__ch?.ready, null, { timeout: 180000 });
+const info = await page.evaluate(() => ({ backend: window.__ch.backend, buildMs: window.__ch.buildMs, tier: window.__ch.tier, ...window.__ch.info() }));
+console.log(`ready in ${((Date.now() - t0) / 1000).toFixed(1)}s`, JSON.stringify(info));
+
+const files = [];
+for (const name of list) {
+  const s = SCENE ? {} : SHOTS[name];
+  if (!s) { console.warn('no shot', name); continue; }
+  const t = Date.now();
+  await page.evaluate(({ s }) => {
+    const ch = window.__ch;
+    if (s.view) ch.view(...s.view); else if (s.fly) ch.fly(...s.fly);
+    ch.step(0.6);            // settle the controller, lantern swing and doors
+  }, { s });
+  // a couple of real frames so temporal effects converge
+  if (s.strike) {
+    await page.evaluate(({ s }) => { window.__ch.strike(s.strike[0], s.strike[1]); window.__ch.step(s.wait ?? 0.1); }, { s });
+  }
+  const frames = QUALITY === 'high' || QUALITY === 'ultra' ? 10 : 3;
+  const dataUrl = await page.evaluate(async (f) => window.__ch.capture(f), frames);
+  const file = path.join(outDir, `${name}.png`);
+  fs.writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
+  files.push(file);
+  console.log(`${name}  ${((Date.now() - t) / 1000).toFixed(1)}s`);
+}
+
+if (errors.length) { console.log('--- console'); for (const e of [...new Set(errors)].slice(0, 30)) console.log(e); }
+await browser.close();
+await server.close();
+fs.writeFileSync(path.join(outDir, 'last.json'), JSON.stringify({ files, info, errors }, null, 1));

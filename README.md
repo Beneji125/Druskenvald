@@ -41,6 +41,11 @@ source-assets/    Large working files, not part of the published site
   crooked_moon_reference.md     full lore/rules reference document
   originals/       full-quality masters of everything optimize_assets.py
                    has compressed (same folder layout as docs/)
+  crooked-house/   maps 12.1-12.4 (clean and gridded) and the Lockwood
+                   family portrait: reference for the 3D Crooked House
+
+crooked-house/    The Crooked House in 3D (see "The Crooked House" below);
+                   builds into docs/crooked-house/
 
 build.js          Combines src/* into docs/index.html — run after any edit
                    under src/: `node build.js`
@@ -174,6 +179,61 @@ Character names in `GROUPS` and the admin password reach the page only as
 hashes, and locked lore is never rendered until unlocked — enough to keep
 casual spoilers hidden, though the lore text itself is still in the page
 source for anyone determined.
+
+## The Crooked House
+
+A first-person, solo walk through the Crooked House (chapter 12), in the
+browser: `crooked-house/` is its source, `docs/crooked-house/` the built
+copy GitHub Pages serves. It isn't linked from the map yet. It's in
+development: Phase 0 (foundations) is the whole house as a lit, walkable
+greybox, with procedural materials, the lantern and the storm.
+
+It's a separate small project (TypeScript, Vite, Three.js with its WebGPU
+renderer, falling back to WebGL2), because a real-time 3D game needs ES
+modules, a bundler and shader tooling that the lore site doesn't.
+
+```
+cd crooked-house
+npm install
+npm run dev          # http://localhost:5173/?debug
+npm run build        # type-check and bundle into ../docs/crooked-house (commit it)
+```
+
+**Controls:** click to look around, WASD or the arrows to walk, Shift to
+hurry (the crooked floors can trip you), E or click to open a door. With
+`?debug`: F flies, L calls down lightning.
+
+**URL options:** `?quality=low|medium|high|ultra` (remembered), `?webgl`
+(force WebGL2), `?debug`, `?at=x,z,floor,yaw,pitch` (start at a plan
+position in feet; floor `F1`/`F2`/`F3`/`AT`/`PORCH`), `?still` (no automatic
+lightning), `?warp=0` (a straight house, for checking the plan), and
+`?scene=lab&set=walls|floors|wood` (the material lab).
+
+**Where things are:**
+
+- `src/world/house-data.ts`: the house, traced from maps 12.1 to 12.4 in
+  feet on the maps' 5 ft grid (x east, z south): walls, doors, windows,
+  rooms, stairs, railings. Move a wall here and it moves in the game.
+- `src/world/warp.ts`: the house's crookedness, one smooth distortion every
+  vertex passes through, so walls lean and floors heave without cracking.
+- `src/world/build.ts` and `geo.ts`: turn the plan into geometry, a
+  collision mesh (stairs as ramps) and door and window records.
+- `src/materials/library.ts`: every surface's material, generated in TSL
+  from the surface's position (no image textures). `src/world/surfaces.ts`
+  says which room uses which.
+- `src/lighting/`: the lantern and the storm. `src/engine/`: renderer, post
+  processing, quality tiers. `src/player/`: movement.
+
+**Tools** (need Playwright, as for `tests/smoke.js`):
+
+- `node tools/shots.mjs [names]`: renders named viewpoints to `shots/`
+  (`QUALITY`, `WIDTH`, `HEIGHT`, `BACKEND=webgl`; `SCENE=lab SET=walls` for
+  the material lab). `python3 tools/sheet.py out.jpg a b c` makes a contact sheet.
+- `node tools/walk-test.mjs`: walks scripted routes (front door, walls,
+  both staircases, a door, the porch rail) and fails if any goes wrong.
+- `node tools/check-dist.mjs [webgl]`: checks the built copy boots and renders.
+- `node tools/plan-overlay.mjs`: draws the traced plan over the maps, to
+  check the trace by eye.
 
 ## GitHub Pages
 
