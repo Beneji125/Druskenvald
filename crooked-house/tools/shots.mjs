@@ -28,7 +28,7 @@ export const SHOTS = {
   'foyer-up':       { view: [44, 84, 'F1', 15, 38] },
   'foyer-stair':    { view: [40, 82, 'F1', -35, 12] },
   'foyer-strike':   { view: [46.5, 88.2, 'F1', 0, 8], strike: [180, 1.2], wait: 0.12 },
-  'parlor':         { view: [44, 58, 'F1', 50, 0] },
+  'parlor':         { view: [44, 58, 'F1', 50, 0], strike: [180, 0.8], wait: 0.15 },
   'gallery':        { view: [31, 73, 'F1', 90, 2] },
   'hall':           { view: [57.2, 86, 'F1', 0, 0] },
   'conservatory':   { view: [40, 36, 'F1', 10, 6] },
