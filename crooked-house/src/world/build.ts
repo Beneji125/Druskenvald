@@ -9,6 +9,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLOORS, ATTIC_LADDER } from './house-data';
 import { FT, SLAB, type Floor, type Opening, type P, type Room, type Stair, type Wall } from './plan';
 import { GeoBuilder, pointInPoly, toWorld, v } from './geo';
+import { buildExterior } from './exterior';
+import { buildTerrain } from './grounds';
 import { surfaceFor, wallSurfaceForRoom, floorSurface, ceilingSurface, type SurfaceKey } from './surfaces';
 
 export interface RoomInfo { id: string; name: string; floor: Floor; room: Room }
@@ -26,12 +28,15 @@ export interface DoorInfo {
 export interface WindowInfo { floor: Floor['id']; center: THREE.Vector3; normal: THREE.Vector3; width: number; height: number; glass: boolean }
 
 export interface BuiltHouse {
+  terrain: THREE.BufferGeometry;
   surfaces: Map<SurfaceKey, THREE.BufferGeometry>;
   collider: THREE.BufferGeometry;
   doors: DoorInfo[];
   windows: WindowInfo[];
   rooms: RoomInfo[];
   glass: THREE.BufferGeometry;
+  glassOut: THREE.BufferGeometry;
+  glow: THREE.BufferGeometry;      // the attic's round window
 }
 
 const DOOR_HEAD = 7.2;
@@ -83,22 +88,23 @@ export function buildHouse(): BuiltHouse {
     for (const rail of f.railings || []) buildRailing(gb, col, f, rail.pts, rail.h ?? 3.1);
   }
 
-  // Porch roof over the deck, on posts at the rail corners.
-  buildPorchRoof(gb);
+  // Roofs, porch, chimneys, trim: the outside of the house.
+  buildExterior(gb, glassB);
   buildAtticLadder(gb, col);
 
-  // Ground: a broad plane below the porch. The hill and grounds come later.
-  gb.polygon('ground', [[-60, -60], [170, -60], [170, 180], [-60, 180]], [], -2.05, true, 20);
-  col.polygon('c', [[-60, -60], [170, -60], [170, 180], [-60, 180]], [], -2.05, true, 20);
+  // The hill: its own (unwarped) mesh, but part of the collision.
+  const terrain = buildTerrain();
 
   const surfaces = gb.toGeometries() as Map<SurfaceKey, THREE.BufferGeometry>;
   // Collision mesh: every static surface except the visual steps, plus ramps.
   const colParts: THREE.BufferGeometry[] = [];
   for (const [k, g] of surfaces) if (!k.startsWith('stair') && k !== 'ground' && k !== 'ceiling-glass') colParts.push(stripToPosition(g));
   for (const g of col.toGeometries().values()) colParts.push(stripToPosition(g));
+  colParts.push(stripToPosition(terrain));
   const collider = mergeGeometries(colParts, false)!;
-  const glassGeo = glassB.toGeometries().get('glass') ?? new THREE.BufferGeometry();
-  return { surfaces, collider, doors, windows, rooms, glass: glassGeo };
+  const glassGeos = glassB.toGeometries();
+  const empty = () => new THREE.BufferGeometry();
+  return { terrain, surfaces, collider, doors, windows, rooms, glass: glassGeos.get('glass') ?? empty(), glassOut: glassGeos.get('glass-out') ?? empty(), glow: glassGeos.get('glow') ?? empty() };
 }
 
 function stripToPosition(g: THREE.BufferGeometry) {
@@ -198,7 +204,10 @@ function buildWall(gb: GeoBuilder, f: Floor, w: Wall, ops: Placed[], roomAt: (x:
           const mid: P = [(pa[0] + pbp[0]) / 2, (pa[1] + pbp[1]) / 2];
           const nrm: P = [-uz, ux];
           windows.push({ floor: f.id, center: toWorld(mid[0], (sill + head) / 2, mid[1]), normal: new THREE.Vector3(nrm[0], 0, nrm[1]), width: Math.hypot(pbp[0] - pa[0], pbp[1] - pa[1]) * FT, height: (head - sill) * FT, glass: o.kind === 'glass' });
-          windowFitting(gb, glassB, pa, pbp, t, sill, head, o.kind === 'glass');
+          const lx = mid[0] + nrm[0] * (t / 2 + 1.2), lz = mid[1] + nrm[1] * (t / 2 + 1.2);
+          const rl = roomAt(lx, lz), rr = roomAt(mid[0] - nrm[0] * (t / 2 + 1.2), mid[1] - nrm[1] * (t / 2 + 1.2));
+          const outLeft = !rl || !!rl.outdoor ? true : (!rr || !!rr.outdoor) ? false : null;
+          windowFitting(gb, glassB, pa, pbp, t, sill, head, o.kind === 'glass', outLeft);
         }
       }
       cursor = c.c1;
@@ -255,7 +264,8 @@ function jambs(gb: GeoBuilder, a: P, b: P, t: number, y0: number, y1: number, ki
   }
 }
 
-function windowFitting(gb: GeoBuilder, glassB: GeoBuilder, a: P, b: P, t: number, sill: number, head: number, isGlassWall: boolean) {
+// outLeft: true if the plan-left side of a->b is outdoors, false if the right is, null if both are rooms.
+function windowFitting(gb: GeoBuilder, glassB: GeoBuilder, a: P, b: P, t: number, sill: number, head: number, isGlassWall: boolean, outLeft: boolean | null) {
   const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
   const ux = dx / L, uz = dz / L;
   const fw = 0.16;
@@ -281,10 +291,20 @@ function windowFitting(gb: GeoBuilder, glassB: GeoBuilder, a: P, b: P, t: number
     gb.box('casing', [a[0] - ux * 0.3, a[1] - uz * 0.3], [b[0] + ux * 0.3, b[1] + uz * 0.3], t + 0.5, sill - 0.12, sill, { top: true, bottom: true, ends: true });
     void nx; void nz;
   }
-  // the pane (both faces so it reads from either side)
+  // the pane, one face per side: from inside you see the storm through it; from
+  // outside it shows only darkness (the house hides what's in it)
   const n0 = v(a[0], sill, a[1]), n1 = v(b[0], sill, b[1]), n2 = v(b[0], head, b[1]), n3 = v(a[0], head, a[1]);
-  glassB.quad('glass', n0, n1, n2, n3, 4);
-  glassB.quad('glass', n1, n0, n3, n2, 4);
+  glassB.quad(outLeft === true ? 'glass-out' : 'glass', n0, n1, n2, n3, 4);     // faces plan-left
+  glassB.quad(outLeft === false ? 'glass-out' : 'glass', n1, n0, n3, n2, 4);    // faces plan-right
+  // outside: a moulded hood over the window and a sill nose
+  if (outLeft !== null && !isGlassWall) {
+    const side = outLeft ? 1 : -1;
+    const nx = -uz * side, nz = ux * side;
+    const o = (p: P, s: number, d: number): P => [p[0] + ux * s + nx * d, p[1] + uz * s + nz * d];
+    gb.box('casing', o(a, -0.45, t / 2 + 0.2), o(b, 0.45, t / 2 + 0.2), 0.4, head + 0.33, head + 0.55, { top: true, bottom: true, ends: true });
+    gb.box('casing', o(a, -0.35, t / 2 + 0.12), o(b, 0.35, t / 2 + 0.12), 0.24, head + 0.55, head + 0.68, { top: true, bottom: true, ends: true });
+    gb.box('casing', o(a, -0.3, t / 2 + 0.12), o(b, 0.3, t / 2 + 0.12), 0.3, sill - 0.22, sill - 0.05, { top: true, bottom: true, ends: true });
+  }
 }
 
 // --------------------------------------------------------------------- doors
@@ -416,16 +436,6 @@ function pointInPolyLoose(p: P, poly: P[]) {
 }
 
 // ---------------------------------------------------------------------- porch
-
-function buildPorchRoof(gb: GeoBuilder) {
-  const porch = FLOORS[0].rooms.find((r) => r.id === 'H1')!;
-  const y = 10.4;
-  gb.polygon('porch-ceiling', porch.poly, [], y, false);
-  gb.polygon('roof', porch.poly, [], y + 0.6, true);
-  edges(porch.poly, (a, b) => gb.quad('fascia', v(b[0], y, b[1]), v(a[0], y, a[1]), v(a[0], y + 0.6, a[1]), v(b[0], y + 0.6, b[1])));
-  const posts: P[] = [[13.2, 81.5], [14, 96.2], [43.5, 96.2], [51.5, 96.2], [65, 95.9], [78.3, 95.3], [90.2, 89.5], [90.2, 73.5], [90.2, 57.8]];
-  for (const p of posts) gb.box('post', [p[0] - 0.3, p[1]], [p[0] + 0.3, p[1]], 0.6, -0.35, y);
-}
 
 function buildAtticLadder(gb: GeoBuilder, col: GeoBuilder) {
   // The folding ladder hangs only once the trapdoor is found; it's built here

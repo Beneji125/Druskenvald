@@ -14,7 +14,7 @@ export interface Storm {
   update(dt: number, t: number): void;
   setFrozen(f: boolean): void;
   flash(): number;                 // current flash level 0..1+
-  onStrike?: (distance: number) => void;
+  onStrike?: (dir: THREE.Vector3, distance: number) => void;
 }
 
 // A strike's brightness over time: a leader flicker, the main flash, then
@@ -62,7 +62,7 @@ export function createStorm(scene: THREE.Scene, grade: Grade, q: Quality): Storm
       bolt.position.set(Math.cos(a) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(a) * Math.cos(el) * d);
       bolt.target.position.set(0, 3, 0);
       strikeT = 0; seed = Math.random(); power = p;
-      api.onStrike?.(0.3 + Math.random() * 0.7);
+      api.onStrike?.(bolt.position.clone().normalize(), 0.3 + Math.random() * 0.7);
     },
     update(dt: number, t: number) {
       if (!frozen) {
@@ -71,7 +71,7 @@ export function createStorm(scene: THREE.Scene, grade: Grade, q: Quality): Storm
       }
       strikeT += dt;
       const e = envelope(strikeT, seed) * power;
-      bolt.intensity = e * 48;
+      bolt.intensity = e * 32;
       grade.flash.value = e * 0.25;
       sky.setRGB(0.019 + e * 0.32, 0.026 + e * 0.38, 0.042 + e * 0.5);
       hemi.intensity = 0.06 + e * 0.5;

@@ -41,6 +41,15 @@ export const SHOTS = {
   'trophy':         { view: [64, 51, 'F3', 20, 4] },
   'attic':          { view: [56, 72, 'AT', 0, -5] },
   'outside':        { fly: [47, 14, 135, 0, -6], strike: [240, 1], wait: 0.12 },
+  'ext-front':      { fly: [50, 8, 150, 0, 9], strike: [95, 1.1], wait: 0.1 },
+  'approach':       { view: [52, 205, -2, 0, 4], strike: [60, 1], wait: 0.1 },
+  'approach-dark':  { view: [52, 205, -2, 0, 4] },
+  'path-mid':       { view: [47, 140, -2, 5, 6], strike: [110, 1], wait: 0.1 },
+  'ext-front-dark': { fly: [50, 8, 150, 0, 9] },
+  'ext-west':       { fly: [-25, 18, 70, -90, 4], strike: [180, 1.1], wait: 0.1 },
+  'ext-aerial':     { fly: [120, 70, 150, 40, -22], strike: [120, 1.2], wait: 0.1 },
+  'ext-porch':      { fly: [64, 4.5, 108, 20, 6], strike: [100, 1], wait: 0.1 },
+  'ext-gable':      { fly: [57, 30, 100, 0, 22], strike: [90, 1], wait: 0.1 },
 };
 
 const SCENE = process.env.SCENE ? `&scene=${process.env.SCENE}&set=${process.env.SET || 'walls'}` : '';

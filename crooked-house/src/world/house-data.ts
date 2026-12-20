@@ -113,7 +113,6 @@ export const FIRST: Floor = {
       poly: [[22.5, 39.5], [22.5, 13], [24.9, 10.2], [27, 9.8], [54.5, 9], [55.5, 8], [55.4, 17.5], [55.1, 24], [54.8, 27], [54.8, 39.5]],
       ceilings: [
         { poly: [[22.5, 23], [55.1, 23], [54.8, 39.5], [22.5, 39.5]], h: 10 },
-        { poly: [[22.5, 23], [22.5, 13], [24.9, 10.2], [27, 9.8], [54.5, 9], [55.5, 8], [55.4, 17.5], [55.1, 23]], h: 12, kind: 'glass' },
       ] },
     { id: 'HALL1', name: 'Hall', floor: 'boards',
       poly: [[50.5, 39.5], [54.8, 39.5], [59.5, 40.5], [59.5, 90.2], [55, 90.2], [55, 45.2], [50.5, 45]] },
@@ -246,7 +245,8 @@ export const THIRD: Floor = {
 
 // ---------------------------------------------------------------------- Attic
 export const ATTIC: Floor = {
-  id: 'AT', name: 'Attic', level: 33, height: 8,
+  // walls stop at 8.5 ft so they stay under the hip roof (exterior.ts)
+  id: 'AT', name: 'Attic', level: 33, height: 7.5,
   walls: [
     { ext: true, closed: true, t: 0.7, pts: [
       [44, 33.5], [64.5, 33.5], [64.5, 44.5], [70.5, 44.5], [69.5, 76], [43.5, 76], [42.5, 44.5], [44, 44.5],
@@ -255,13 +255,14 @@ export const ATTIC: Floor = {
   ],
   openings: [
     { id: 'barrier-door', kind: 'door', a: [45.3, 44.5], b: [48.5, 44.5], head: 6, state: 'locked', note: 'the warded door' },
-    { id: 'round-window', kind: 'window', a: [55.6, 76], b: [58.6, 76], sill: 2.2, head: 5.2 },
+    // high in the wall, behind the gable's round window (exterior.ts)
+    { id: 'round-window', kind: 'window', a: [55.6, 76], b: [58.6, 76], sill: 5.4, head: 8.4 },
   ],
   rooms: [
     { id: 'H16', name: 'Secret Landing', floor: 'boards', poly: [[44, 33.5], [64.5, 33.5], [64.5, 44.5], [44, 44.5]],
       holes: [[[49, 40], [52.5, 40], [52.5, 43.6], [49, 43.6]]], ceilings: [{ poly: [[44, 33.5], [64.5, 33.5], [64.5, 44.5], [44, 44.5]], h: 7, kind: 'boards' }] },
     { id: 'H17', name: 'Cauldron Room', floor: 'boards', poly: [[42.5, 44.5], [70.5, 44.5], [69.5, 76], [43.5, 76]],
-      ceilings: [{ poly: [[42.5, 44.5], [70.5, 44.5], [69.5, 76], [43.5, 76]], h: 9, kind: 'boards' }] },
+      ceilings: [{ poly: [[42.5, 44.5], [70.5, 44.5], [69.5, 76], [43.5, 76]], h: 8.5, kind: 'boards' }] },
   ],
 };
 

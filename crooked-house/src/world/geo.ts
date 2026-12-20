@@ -34,6 +34,9 @@ class Bucket {
 export class GeoBuilder {
   buckets = new Map<string, Bucket>();
   maxEdge = 2.2;   // ft: subdivision so the warp reads as curvature, not facets
+  // When set, polygons get their height per vertex from this (added to y):
+  // sloped roofs and ground built from a flat outline.
+  heightFn: ((x: number, z: number) => number) | null = null;
 
   bucket(key: string): Bucket {
     let b = this.buckets.get(key);
@@ -73,7 +76,9 @@ export class GeoBuilder {
       const r: number[] = [];
       for (let j = 0; j <= n - i; j++) {
         const u = i / n, w = j / n;
-        r.push(b.push(v(a.x + (b2.x - a.x) * u + (c.x - a.x) * w, a.y + (b2.y - a.y) * u + (c.y - a.y) * w, a.z + (b2.z - a.z) * u + (c.z - a.z) * w)));
+        const px = a.x + (b2.x - a.x) * u + (c.x - a.x) * w, pz = a.z + (b2.z - a.z) * u + (c.z - a.z) * w;
+        const py = a.y + (b2.y - a.y) * u + (c.y - a.y) * w + (this.heightFn ? this.heightFn(px, pz) : 0);
+        r.push(b.push(v(px, py, pz)));
       }
       rows.push(r);
     }
@@ -95,6 +100,22 @@ export class GeoBuilder {
       const cross = (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
       const facesUp = cross < 0;   // x east, z south: negative cross = counter-clockwise seen from above
       if (facesUp === up) this.tri(key, p, q, r, maxEdge); else this.tri(key, p, r, q, maxEdge);
+    }
+  }
+
+  // A flat polygon (with holes) in any plane: 2D points (u, v) mapped to
+  // origin + u*U + v*V. Faces the side U x V points to.
+  planar(key: string, outer: [number, number][], holes: [number, number][][], origin: V, U: V, V2: V, maxEdge = this.maxEdge) {
+    const contour = ensureWinding(outer, true).map(([x, y]) => new THREE.Vector2(x, y));
+    const hs = holes.map((h) => ensureWinding(h, false).map(([x, y]) => new THREE.Vector2(x, y)));
+    const faces = THREE.ShapeUtils.triangulateShape(contour, hs);
+    const all = [...contour, ...hs.flat()];
+    const to = (p: THREE.Vector2): V => v(origin.x + U.x * p.x + V2.x * p.y, origin.y + U.y * p.x + V2.y * p.y, origin.z + U.z * p.x + V2.z * p.y);
+    for (const f of faces) {
+      const [p, q, r] = f.map((i) => all[i]);
+      // keep counter-clockwise in (u, v) so the face points along U x V
+      const cross = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+      if (cross > 0) this.tri(key, to(p), to(q), to(r), maxEdge); else this.tri(key, to(p), to(r), to(q), maxEdge);
     }
   }
 

@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { chooseQuality } from './engine/quality';
 import { createRenderStack } from './engine/renderer';
 import { buildHouse } from './world/build';
-import { makeSurfaceMaterial, makeGlassMaterial } from './materials/library';
+import { makeSurfaceMaterial, makeGlassMaterial, makeOutsideGlassMaterial, makeGlowWindowMaterial } from './materials/library';
 import { createController } from './player/controller';
 import { createLantern } from './lighting/lantern';
 import { createStorm } from './lighting/storm';
@@ -23,6 +23,13 @@ import { WARP } from './world/warp';
 import { FT } from './world/plan';
 import { toWorld } from './world/geo';
 import type { SurfaceKey } from './world/surfaces';
+import { createTrees, WIND } from './world/trees';
+import { ROOF } from './world/exterior';
+import { createEstate } from './world/estate';
+import { createSky } from './fx/sky';
+import { createRain, roofHeightMap } from './fx/rain';
+import { createGrass } from './fx/grass';
+import { pathWear } from './world/grounds';
 
 const params = new URLSearchParams(location.search);
 const q = chooseQuality(params);
@@ -37,7 +44,7 @@ const FLOOR_Y: Record<string, number> = { F1: 0, F2: 11, F3: 22, AT: 33, PORCH: 
 async function main() {
   veilMsg.textContent = 'the house is waking';
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.04, 140);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.04, 900);
   scene.add(camera);
 
   if (params.get('scene') === 'lab') return runLab(scene, camera);
@@ -61,6 +68,13 @@ async function main() {
   glass.castShadow = false;
   glass.renderOrder = 2;
   if (!params.has('noglass')) houseGroup.add(glass);
+  const glassOut = new THREE.Mesh(house.glassOut, makeOutsideGlassMaterial());
+  glassOut.name = 'glass-out'; glassOut.castShadow = false; glassOut.receiveShadow = true;
+  houseGroup.add(glassOut);
+  const rw = ROOF.roundWindow;
+  const glow = new THREE.Mesh(house.glow, makeGlowWindowMaterial(toWorld(rw.x, rw.y, rw.z, new THREE.Vector3(), false), rw.r * FT));
+  glow.name = 'round-window'; glow.castShadow = false;
+  houseGroup.add(glow);
   scene.add(houseGroup);
   const doors = createDoors(house.doors);
   if (!params.has('nodoors')) scene.add(doors.group);
@@ -78,6 +92,34 @@ async function main() {
     const depth = (scene.userData as { sceneDepth?: unknown }).sceneDepth;
     if (depth) haze.bindDepth(depth);
   }
+
+  // ------------------------------------------------------------ the grounds
+  const terrain = new THREE.Mesh(house.terrain, makeSurfaceMaterial('ground'));
+  terrain.name = 'terrain'; terrain.receiveShadow = true;
+  scene.add(terrain, createTrees(), createEstate());
+  const sky = createSky(scene);
+  const roofMap = roofHeightMap(house.collider);
+  const rain = createRain(q.tier === 'low' ? 5000 : q.tier === 'medium' ? 9000 : 16000, roofMap);
+  const grass = createGrass(q.tier === 'low' ? 20000 : q.tier === 'medium' ? 45000 : 90000, roofMap.tex, roofMap, pathWear);
+  scene.add(rain.mesh, grass.mesh);
+  storm.onStrike = (dir) => sky.bolt(dir);
+  // storm-dark air: far things sink into it, and it lightens with each flash
+  const fogBase = new THREE.Color(0x07090c);
+  scene.fog = new THREE.FogExp2(fogBase.getHex(), 0.012);
+
+  // one step of the world (the loop, and the screenshot tool's step())
+  const tick = (dt: number, simTime: number) => {
+    ctl.update(dt);
+    doors.update(dt);
+    lantern.update(dt, simTime, camera, ctl.moving);
+    storm.update(dt, simTime);
+    const env = storm.flash();
+    sky.update(env, camera.getWorldPosition(new THREE.Vector3()));
+    rain.update(camera, env);
+    (scene.fog as THREE.FogExp2).color.copy(fogBase).lerp(new THREE.Color(0x3a4452), Math.min(1, env * 0.3));
+    WIND.strength.value = 1 + Math.sin(simTime * 0.21) * 0.3 + Math.max(0, Math.sin(simTime * 0.53 + 1)) * 0.5;
+    grass.update(camera, env, WIND.strength.value);
+  };
 
   // ----------------------------------------------------------------- player
   const ctl = createController(camera, stack.renderer.domElement, house.collider, house.doors);
@@ -112,10 +154,7 @@ async function main() {
     let dt = (now - last) / 1000; last = now;
     if (frozenTime !== null) dt = 0;
     simT += dt;
-    ctl.update(dt);
-    doors.update(dt);
-    lantern.update(dt, simT, camera, ctl.moving);
-    storm.update(dt, simT);
+    tick(dt, simT);
     stack.render();
     frames++; fpsT += dt;
     if (fpsT > 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; }
@@ -144,7 +183,7 @@ async function main() {
     freeze(on = true) { frozenTime = on ? simT : null; storm.setFrozen(on); },
     step(seconds: number) {      // advance simulated time deterministically
       const n = Math.max(1, Math.round(seconds / (1 / 60)));
-      for (let i = 0; i < n; i++) { simT += 1 / 60; ctl.update(1 / 60); doors.update(1 / 60); lantern.update(1 / 60, simT, camera, 0); storm.update(1 / 60, simT); }
+      for (let i = 0; i < n; i++) { simT += 1 / 60; tick(1 / 60, simT); }
     },
     // manual mode: no veil, no animation loop; frames are rendered on request
     manual(on = true) {

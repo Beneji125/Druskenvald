@@ -8,9 +8,11 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, attribute, vec2, vec3, float, floor, fract, sin, mix, smoothstep, abs, min, clamp, pow,
-  mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, normalWorld, hash, bumpMap, step, length, positionWorld, atan,
+  mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, normalWorld, hash, bumpMap, step, length, positionWorld, atan, time,
 } from 'three/tsl';
 import type { SurfaceKey } from '../world/surfaces';
+import { HOUSE } from '../world/state';
+import { positionLocal } from 'three/tsl';
 
 type N = any; // TSL node (the typings for chained node maths are loose)
 
@@ -210,8 +212,9 @@ function plaster(o: { base: number; seed: number; stain?: number; ceiling?: bool
 }
 
 // Painted clapboard: horizontal laps, paint long gone grey and lifting.
-function siding(o: { paint: number; wood: number; seed: number }) {
+function siding(o: { paint: number; fresh: number; wood: number; seed: number }) {
   const m = new THREE.MeshStandardNodeMaterial();
+  const ruin: N = HOUSE.ruin;
   const lap = 0.15;
   const y = plan.y.div(lap);
   const f = fract(y);
@@ -219,14 +222,20 @@ function siding(o: { paint: number; wood: number; seed: number }) {
   const id = hash(course.add(o.seed));
   const shadow = smoothstep(0.0, 0.12, f);
   const grain = fbm(vec3(alongWall().mul(1.5), plan.y.mul(30), id.mul(9)), 4);
-  const flake = smoothstep(0.5, 0.56, fbm(vec3(alongWall().mul(2.5), plan.y.mul(2.5), o.seed), 5));
-  let c: N = mix(col(o.paint), col(o.wood).mul(float(0.7).add(grain.mul(0.5))), flake);
-  c = c.mul(float(0.7).add(id.mul(0.25))).mul(mix(float(0.35), float(1), shadow));
-  const streak = pow(n01(vec2(alongWall().mul(3), o.seed)), float(4)).mul(0.6);
+  // paint lifts in long thin strips along each board, worst low down and under the eaves
+  const blister = fbm(vec3(alongWall().mul(1.1), course.mul(0.9), o.seed), 4);
+  const fine = fbm(vec3(alongWall().mul(7), plan.y.mul(22), o.seed + 2), 3);
+  const flake = smoothstep(0.6, 0.63, blister.mul(0.75).add(fine.mul(0.35)).add(ruin.mul(0.05))).mul(ruin);
+  const paint: N = mix(col(o.fresh), col(o.paint), ruin);
+  let c: N = mix(paint, col(o.wood).mul(float(0.7).add(grain.mul(0.5))), flake);
+  c = c.mul(float(0.78).add(id.mul(0.2))).mul(mix(float(0.35), float(1), shadow));
+  // rain streaks from the sills and eaves, green stain at the foot
+  const streak = pow(n01(vec2(alongWall().mul(3), o.seed)), float(4)).mul(0.6).mul(ruin);
   c = c.mul(float(1).sub(streak));
+  c = mix(c, col(0x26301c), smoothstep(1.0, 0.0, plan.y).mul(0.6).mul(ruin));
   m.colorNode = c;
-  m.roughnessNode = float(0.85);
-  m.normalNode = bump(f.mul(0.5).add(flake.mul(0.08)), 1.2);
+  m.roughnessNode = mix(float(0.6), float(0.9), ruin);
+  m.normalNode = bump(f.mul(0.5).add(flake.mul(0.12)), 1.2);
   return m;
 }
 
@@ -257,26 +266,99 @@ function carpet(o: { a: number; b: number; border: number; seed: number }) {
   return m;
 }
 
+// The hilltop: rank wet grass and weeds, black mud where the path is worn
+// (vertex attribute `wear`), puddles that catch the lightning.
 function ground() {
   const m = new THREE.MeshStandardNodeMaterial();
+  const wear: N = attribute('wear', 'float');
   const p = vec3(plan.x.mul(0.6), plan.z.mul(0.6), 0);
   const t = fbm(p, 5);
-  const grass = smoothstep(0.45, 0.7, fbm(p.mul(2.3).add(5), 4));
-  m.colorNode = mix(mix(col(0x1d1912), col(0x2c261b), t), col(0x1d2416), grass);
-  m.roughnessNode = float(0.95);
-  m.normalNode = bump(t.mul(0.4), 1.0);
+  const fine = fbm(p.mul(9), 3);
+  const grassTone = mix(col(0x1a1d12), col(0x2b2c1a), smoothstep(0.35, 0.75, fbm(p.mul(2.3).add(5), 4)));
+  const grass = grassTone.mul(float(0.7).add(fine.mul(0.5)));
+  const mud = mix(col(0x1a140f), col(0x2b2219), t).mul(float(0.8).add(fine.mul(0.3)));
+  const ruts = smoothstep(0.35, 0.1, abs(fract(plan.x.mul(0.8).add(plan.z.mul(0.05))).sub(0.5)));
+  const pathMask = smoothstep(0.15, 0.7, wear.add(fine.mul(0.3).sub(0.15)));
+  const puddle = smoothstep(0.62, 0.7, fbm(p.mul(1.4).add(9), 4)).mul(pathMask).add(ruts.mul(pathMask).mul(0.4));
+  let c: N = mix(grass, mud, pathMask);
+  c = mix(c, col(0x07090b), clamp(puddle, 0, 1).mul(0.85));
+  m.colorNode = c;
+  m.roughnessNode = mix(mix(float(0.92), float(0.55), pathMask), float(0.04), clamp(puddle, 0, 1));
+  m.normalNode = bump(t.mul(0.3).add(fine.mul(0.15).mul(float(1).sub(pathMask))).sub(puddle.mul(0.2)), 1.0);
   return m;
 }
 
-function slate() {
+// Fish-scale slates in courses (the maps' scalloped roofs), dark plum and
+// slate-blue; the ruined house is missing some, and moss creeps in.
+function shingles(o: { seed: number; cone?: [number, number] }) {
   const m = new THREE.MeshStandardNodeMaterial();
-  const y = plan.z.div(0.22);
-  const course = floor(y);
-  const x = plan.x.div(0.3).add(hash(course).mul(0.5));
-  const id = hash(floor(x).add(course.mul(13)));
-  const e = smoothstep(0.0, 0.06, fract(x)).mul(smoothstep(0.0, 0.15, fract(y)));
-  m.colorNode = col(0x24262b).mul(float(0.7).add(id.mul(0.5))).mul(mix(float(0.3), float(1), e));
-  m.roughnessNode = float(0.6).add(id.mul(0.3));
+  const ruin: N = HOUSE.ruin;
+  const nx = abs(normalWorld.x), nz = abs(normalWorld.z);
+  let u: N;
+  if (o.cone) {
+    const dx = plan.x.sub(o.cone[0]), dz = plan.z.sub(o.cone[1]);
+    u = atan(dz, dx).mul(length(vec2(dx, dz)));
+  } else u = mix(plan.x, plan.z, step(nz, nx));
+  const v = plan.y.div(0.105);
+  const row = floor(v);
+  const uu = u.div(0.19).add(row.mul(0.5));
+  const cell = floor(uu);
+  const fu = fract(uu).sub(0.5), fv = fract(v);
+  // the scalloped lower edge of each slate
+  const edge = fv.sub(float(0.5).sub(pow(clamp(float(0.25).sub(fu.mul(fu)), 0, 1), float(0.5))).mul(0.85));
+  const id = hash(cell.mul(13.1).add(row.mul(7.7)).add(o.seed));
+  const missing = step(float(1).sub(ruin.mul(0.06)), id);
+  const tone = mix(col(0x1e1c20), col(0x2e2427), id).mul(float(0.8).add(fbm(vec3(u.mul(0.6), plan.y.mul(0.6), o.seed), 3).mul(0.35)));
+  let c: N = tone.mul(mix(float(0.35), float(1), smoothstep(0.0, 0.18, edge)));
+  const moss = smoothstep(0.55, 0.75, fbm(vec3(u.mul(0.9), plan.y.mul(0.9), o.seed + 5), 4)).mul(ruin);
+  c = mix(c, col(0x2f3a22), moss.mul(0.7));
+  c = mix(c, col(0x0c0a09), missing);
+  m.colorNode = c;
+  m.roughnessNode = mix(float(0.55), float(0.95), moss.add(missing));
+  m.metalnessNode = float(0);
+  m.normalNode = bump(smoothstep(0.0, 0.25, edge).mul(0.6).add(fv.mul(0.3)).sub(missing.mul(0.6)), 1.0);
+  return m;
+}
+
+function brick(o: { seed: number }) {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const a = alongWall();
+  const v = plan.y.div(0.075);
+  const row = floor(v);
+  const u = a.div(0.21).add(row.mul(0.5));
+  const id = hash(floor(u).mul(9.7).add(row.mul(3.3)).add(o.seed));
+  const mortar = smoothstep(0.0, 0.08, fract(u)).mul(smoothstep(1.0, 0.92, fract(u))).mul(smoothstep(0.0, 0.14, fract(v))).mul(smoothstep(1.0, 0.86, fract(v)));
+  let c: N = mix(col(0x4a2620), col(0x6a3a2c), id).mul(float(0.75).add(fbm(vec3(a.mul(5), plan.y.mul(5), o.seed), 3).mul(0.4)));
+  c = mix(col(0x575249), c, mortar);
+  // soot toward the top, damp toward the bottom
+  const soot = smoothstep(14, 17, plan.y).mul(fbm(vec3(a.mul(2), plan.y, 3), 3));
+  c = mix(c, col(0x111010), soot.mul(0.8));
+  m.colorNode = c;
+  m.roughnessNode = float(0.9);
+  m.normalNode = bump(mortar.mul(0.5), 1.0);
+  return m;
+}
+
+function rubble(o: { seed: number }) {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const p = vec3(alongWall().mul(2.4), plan.y.mul(3.2), o.seed);
+  const w = mx_worley_noise_float(p);
+  const tone = fbm(p.mul(1.7), 4);
+  let c: N = mix(col(0x3b3a35), col(0x5d5a50), tone);
+  c = c.mul(mix(float(0.25), float(1), smoothstep(0.06, 0.16, w)));
+  c = mix(c, col(0x23301c), smoothstep(0.5, 0.8, fbm(p.mul(0.6).add(4), 3)).mul(0.6));
+  m.colorNode = c;
+  m.roughnessNode = float(0.92);
+  m.normalNode = bump(smoothstep(0.04, 0.2, w).add(tone.mul(0.2)), 1.2);
+  return m;
+}
+
+function iron(o: { seed: number }) {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const rust = smoothstep(0.5, 0.8, fbm(positionWorld.mul(4).add(o.seed), 4));
+  m.colorNode = mix(col(0x16161a), col(0x4a2a18), rust);
+  m.metalnessNode = mix(float(0.85), float(0.2), rust);
+  m.roughnessNode = mix(float(0.45), float(0.9), rust);
   return m;
 }
 
@@ -316,6 +398,17 @@ const PAPER: Partial<Record<SurfaceKey, PaperRecipe>> = {
 };
 
 export function makeSurfaceMaterial(key: SurfaceKey): THREE.Material {
+  const m = makeSurfaceMaterialRaw(key) as THREE.NodeMaterial;
+  // the straight house becomes the crooked one as HOUSE.crooked goes 0 -> 1
+  m.positionNode = mix(plan, positionLocal, HOUSE.crooked as N);
+  return m;
+}
+
+// For loose objects (doors, props) that are built in their own space and
+// have no planPos attribute: the same look, without the straight-to-crooked blend.
+export function makeLooseMaterial(key: SurfaceKey): THREE.Material { return makeSurfaceMaterialRaw(key); }
+
+function makeSurfaceMaterialRaw(key: SurfaceKey): THREE.Material {
   const paper = PAPER[key];
   if (paper) return wallpaper(paper);
   switch (key) {
@@ -324,7 +417,7 @@ export function makeSurfaceMaterial(key: SurfaceKey): THREE.Material {
     case 'glasshouse-wall': return plaster({ base: 0x6e7466, seed: 22, stain: 1.0 });
     case 'tile-wall': return checkerTile({ a: 0xb9b8ac, b: 0x9aa79f, size: 0.15, seed: 23, crack: 0.2 });
     case 'boards-wall': return boards({ a: 0x3a2a1c, b: 0x5a4430, width: 0.18, along: 'z', wear: 0, seed: 24, varnish: 0.05 });
-    case 'siding': return siding({ paint: 0x4c4a44, wood: 0x3a2e22, seed: 25 });
+    case 'siding': return siding({ paint: 0x2f312c, fresh: 0x4c5148, wood: 0x221b14, seed: 25 });
     case 'floor-boards': return boards({ a: 0x3b2818, b: 0x6a4a2c, width: 0.16, along: 'x', wear: 0.6, seed: 30 });
     case 'floor-parquet': return boards({ a: 0x4a2c18, b: 0x7a5030, width: 0.09, along: 'z', wear: 0.5, seed: 31, varnish: 0.45 });
     case 'floor-tile': return checkerTile({ a: 0xd8d2c2, b: 0x18181a, size: 0.38, seed: 32, crack: 0.4 });
@@ -335,7 +428,13 @@ export function makeSurfaceMaterial(key: SurfaceKey): THREE.Material {
     case 'ceiling-boards': return boards({ a: 0x2a1e14, b: 0x433222, width: 0.2, along: 'x', wear: 0, seed: 41, varnish: 0.05 });
     case 'porch-ceiling': return boards({ a: 0x2e2c28, b: 0x45413a, width: 0.12, along: 'x', wear: 0, seed: 42, grey: 0.6, varnish: 0.0 });
     case 'ceiling-glass': return glass();
-    case 'roof': return slate();
+    case 'roof': return shingles({ seed: 60 });
+    case 'roof-turret': return shingles({ seed: 61, cone: [(23.42 - 52) * 0.3048, (70.43 - 55) * 0.3048] });
+    case 'soffit': return boards({ a: 0x24221e, b: 0x36322b, width: 0.1, along: 'x', wear: 0, seed: 62, grey: 0.5, varnish: 0.0 });
+    case 'iron': return iron({ seed: 63 });
+    case 'brick': return brick({ seed: 64 });
+    case 'clay': return varnished({ a: 0x5a2c1a, b: 0x7a4026, seed: 65, gloss: 0.1 });
+    case 'foundation': return rubble({ seed: 66 });
     case 'ground': return ground();
     case 'slab-edge': return varnished({ a: 0x2a1d14, b: 0x3e2c1e, seed: 50, gloss: 0.3 });
     case 'deck-edge': case 'fascia': case 'post': return varnished({ a: 0x2e2b26, b: 0x47423a, seed: 51, gloss: 0.1 });
@@ -347,4 +446,37 @@ export function makeSurfaceMaterial(key: SurfaceKey): THREE.Material {
   }
 }
 
-export function makeGlassMaterial() { return glass(); }
+export function makeGlassMaterial() { const m = glass(); m.positionNode = mix(plan, positionLocal, HOUSE.crooked as N); return m; }
+
+// Window glass seen from outside: black, faintly mirrored. Before the house
+// turns, a little lamplight shows behind it; after, only darkness.
+export function makeOutsideGlassMaterial() {
+  const m = new THREE.MeshPhysicalNodeMaterial();
+  const ruin: N = HOUSE.ruin;
+  const grime = fbm(vec3(positionWorld.x.mul(3), positionWorld.y.mul(2), positionWorld.z.mul(3)), 4);
+  m.colorNode = mix(col(0x050607), col(0x15140f), grime);
+  m.roughnessNode = mix(float(0.04), float(0.5), smoothstep(0.55, 0.9, grime));
+  m.metalnessNode = float(0.1);
+  const lamp = fbm(vec3(positionWorld.x.mul(0.7), positionWorld.y.mul(0.5), positionWorld.z.mul(0.7)), 2);
+  m.emissiveNode = vec3(1.0, 0.55, 0.22).mul(float(1).sub(ruin)).mul(lamp.mul(0.9).add(0.1)).mul(0.35);
+  m.positionNode = mix(plan, positionLocal, HOUSE.crooked as N);
+  return m;
+}
+
+// The attic's round window: it always glows, whoever lives here.
+export function makeGlowWindowMaterial(center: THREE.Vector3, radius: number) {
+  // seen from the yard: a hot red-orange disc, brightest low in the middle
+  // (the cauldron's light from below), crossed by the window's spokes
+  const m = new THREE.MeshBasicNodeMaterial();
+  const rel: N = vec2(plan.x.sub(center.x), plan.y.sub(center.y)).div(radius);
+  const r: N = length(rel);
+  const spokes: N = smoothstep(0.035, 0.06, abs(rel.x)).mul(smoothstep(0.035, 0.06, abs(rel.y)));
+  const rim: N = smoothstep(1.0, 0.86, r);
+  const pulse = mx_noise_float(vec3(time.mul(0.5), 0.3, 1.7)).mul(0.25).add(0.85);
+  const flick = mx_noise_float(vec3(time.mul(7.0), 3.1, 0.4)).mul(0.1).add(1);
+  const core: N = smoothstep(1.0, 0.0, length(rel.sub(vec2(0, -0.35))));
+  const hot: N = mix(vec3(0.9, 0.18, 0.05), vec3(3.4, 1.3, 0.35), core);
+  m.colorNode = hot.mul(pulse).mul(flick).mul(mix(float(0.06), float(1), spokes)).mul(rim);
+  m.positionNode = mix(plan, positionLocal, HOUSE.crooked as N);
+  return m;
+}

@@ -13,7 +13,8 @@ export type SurfaceKey =
   | 'floor-boards' | 'floor-parquet' | 'floor-tile' | 'floor-stone' | 'floor-carpet' | 'floor-deck'
   | 'ceiling' | 'ceiling-boards' | 'ceiling-glass' | 'porch-ceiling' | 'roof' | 'fascia' | 'post'
   | 'slab-edge' | 'deck-edge' | 'ground'
-  | 'stair-tread' | 'stair-riser' | 'rail' | 'baluster' | 'newel';
+  | 'stair-tread' | 'stair-riser' | 'rail' | 'baluster' | 'newel'
+  | 'soffit' | 'iron' | 'brick' | 'clay' | 'foundation' | 'roof-turret';
 
 const WALLS: Record<string, SurfaceKey> = {
   H2: 'wallpaper-foyer', H3: 'wallpaper-parlor', H4: 'wallpaper-gallery', H5: 'wallpaper-music', H6: 'wallpaper-dining',

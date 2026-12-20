@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DoorInfo } from './build';
-import { makeSurfaceMaterial } from '../materials/library';
+import { makeLooseMaterial } from '../materials/library';
 
 const OPEN_ANGLE = (100 * Math.PI) / 180;
 
@@ -43,7 +43,7 @@ export interface DoorSystem {
 
 export function createDoors(doors: DoorInfo[]): DoorSystem {
   const group = new THREE.Group();
-  const mat = makeSurfaceMaterial('trim');
+  const mat = makeLooseMaterial('trim');
   const brass = new THREE.MeshStandardNodeMaterial({ color: 0x5a4524, roughness: 0.4, metalness: 0.9 });
   const meshes: THREE.Mesh[] = [];
 
