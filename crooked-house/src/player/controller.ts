@@ -10,6 +10,7 @@ import type { DoorInfo } from '../world/build';
 
 export interface Controller {
   camera: THREE.PerspectiveCamera;
+  bvh: MeshBVH;
   position: THREE.Vector3;        // feet
   yaw: number; pitch: number;
   fly: boolean;
@@ -18,6 +19,7 @@ export interface Controller {
   update(dt: number): void;
   teleport(p: THREE.Vector3, yaw?: number, pitch?: number): void;
   onInteract?: () => void;
+  onStep?: (speed: number) => void;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -36,7 +38,7 @@ export function createController(camera: THREE.PerspectiveCamera, dom: HTMLEleme
   const ray = new THREE.Ray();
 
   const ctl: Controller = {
-    camera, position: pos, yaw: 0, pitch: 0, fly: false, moving: 0, locked: false,
+    camera, bvh, position: pos, yaw: 0, pitch: 0, fly: false, moving: 0, locked: false,
     update, teleport(p, yaw, pitch) { pos.copy(p); vel.set(0, 0, 0); if (yaw !== undefined) ctl.yaw = yaw; if (pitch !== undefined) ctl.pitch = pitch; placeCamera(0); },
   };
 
@@ -169,8 +171,13 @@ export function createController(camera: THREE.PerspectiveCamera, dom: HTMLEleme
     return n.y > 0.6 ? n : null;   // ignore stair ramps and walls
   }
 
+  let lastStepPhase = 0;
   function placeCamera(dt: number) {
     bobT += dt * (4.2 + ctl.moving * 2.2) * Math.min(1, ctl.moving + 0.0001);
+    // a footfall each time the bob reaches its low point
+    const phase = Math.floor((bobT * 2) / Math.PI + 0.5);
+    if (phase !== lastStepPhase && ctl.moving > 0.15 && onGround && !ctl.fly) ctl.onStep?.(ctl.moving);
+    lastStepPhase = phase;
     const n = !ctl.fly ? groundNormal() : null;
     let targetRoll = 0, targetPitch = 0;
     if (n) {

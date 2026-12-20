@@ -39,6 +39,7 @@ export interface DoorSystem {
   update(dt: number): void;
   interact(origin: THREE.Vector3, dir: THREE.Vector3): DoorInfo | null;
   onRattle?: (d: DoorInfo) => void;
+  onSwing?: (d: DoorInfo, rate: number) => void;
 }
 
 export function createDoors(doors: DoorInfo[]): DoorSystem {
@@ -95,9 +96,10 @@ export function createDoors(doors: DoorInfo[]): DoorSystem {
       for (const d of doors) {
         if (Math.abs(d.target - d.open) > 1e-4) {
           const sp = 1.1;   // heavy doors: about a second to swing
+          if (!(d as { swinging?: boolean }).swinging) { (d as { swinging?: boolean }).swinging = true; sys.onSwing?.(d, Math.abs(d.target - d.open)); }
           d.open += THREE.MathUtils.clamp(d.target - d.open, -sp * dt, sp * dt);
           pose(d);
-        }
+        } else (d as { swinging?: boolean }).swinging = false;
         if ((d as { rattle?: number }).rattle) {
           const r = (d as { rattle?: number }).rattle! - dt;
           (d as { rattle?: number }).rattle = Math.max(0, r);

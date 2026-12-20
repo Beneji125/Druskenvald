@@ -39,42 +39,46 @@ export function createLantern(q: Quality): Lantern {
   // --- the object: iron frame, smoked glass chimney, a flame
   const iron = new THREE.MeshStandardNodeMaterial({ color: 0x1c1a17, roughness: 0.55, metalness: 0.85 });
   const brass = new THREE.MeshStandardNodeMaterial({ color: 0x6b5328, roughness: 0.35, metalness: 0.9 });
-  const glassMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x8a7a5a, roughness: 0.15, transparent: true, opacity: 0.25, depthWrite: false });
+  const glassMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x6a5a40, roughness: 0.12, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
   const flameLevel = uniform(1);
   const flameMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const flick: N = mx_noise_float(vec3(time.mul(7.0), 0.3, 0.1)).mul(0.25).add(0.85);
   flameMat.colorNode = vec3(3.2, 1.35, 0.35).mul(flick).mul(flameLevel);
 
+  // A hurricane lantern: tank below, two side tubes carrying the top, a
+  // pear-shaped globe in a wire guard, the vented cap, the bail you hold.
   const lantern = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 12), brass);
-  const font = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.05, 12), brass);
-  font.position.y = 0.035;
-  const chimney = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), glassMat);
-  chimney.scale.set(1, 1.5, 1);
-  chimney.position.y = 0.105;
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.04, 12), iron);
-  cap.position.y = 0.19;
-  const bail = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.004, 6, 24, Math.PI), iron);
-  bail.position.y = 0.2;
-  const guards: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const g = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.14, 4), iron);
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    g.position.set(Math.cos(a) * 0.048, 0.11, Math.sin(a) * 0.048);
-    guards.push(g);
+  const V = (pts: number[][]) => pts.map(([x, y]) => new THREE.Vector2(x, y));
+  const tank = new THREE.Mesh(new THREE.LatheGeometry(V([[0, 0], [0.05, 0], [0.068, 0.01], [0.072, 0.025], [0.06, 0.04], [0.035, 0.048], [0.034, 0.055]]), 24), iron);
+  const burner = new THREE.Mesh(new THREE.LatheGeometry(V([[0.034, 0.055], [0.03, 0.065], [0.018, 0.075], [0.012, 0.08]]), 16), brass);
+  const globe = new THREE.Mesh(new THREE.LatheGeometry(V([[0.028, 0.062], [0.045, 0.08], [0.055, 0.11], [0.052, 0.14], [0.036, 0.17], [0.024, 0.185]]), 24), glassMat);
+  const capLow = new THREE.Mesh(new THREE.LatheGeometry(V([[0.026, 0.183], [0.05, 0.19], [0.052, 0.198], [0.03, 0.212], [0.022, 0.225], [0.03, 0.232], [0, 0.238]]), 20), iron);
+  const tubes: THREE.Mesh[] = [];
+  for (const sx of [-1, 1]) {
+    const pts = [new THREE.Vector3(sx * 0.06, 0.03, 0), new THREE.Vector3(sx * 0.075, 0.1, 0), new THREE.Vector3(sx * 0.07, 0.17, 0), new THREE.Vector3(sx * 0.05, 0.205, 0)];
+    tubes.push(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.0055, 6), iron));
   }
-  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), flameMat);
-  flame.scale.set(0.7, 1.8, 0.7);
-  flame.position.y = 0.09;
-  lantern.add(base, font, chimney, cap, bail, flame, ...guards);
-  for (const m of [base, font, cap, bail, ...guards]) { m.castShadow = false; m.receiveShadow = true; }
-  chimney.castShadow = false;
+  const guards: THREE.Mesh[] = [];
+  for (const y of [0.1, 0.135]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.0016, 4, 28), iron); r.rotation.x = Math.PI / 2; r.position.y = y; guards.push(r); }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.78;
+    const w = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a) * 0.045, 0.075, Math.sin(a) * 0.045), new THREE.Vector3(Math.cos(a) * 0.06, 0.12, Math.sin(a) * 0.06), new THREE.Vector3(Math.cos(a) * 0.04, 0.17, Math.sin(a) * 0.04)]), 8, 0.0014, 4), iron);
+    guards.push(w);
+  }
+  const bail = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.0028, 6, 28, Math.PI), iron);
+  bail.position.y = 0.205;
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), flameMat);
+  flame.scale.set(0.8, 2.2, 0.8);
+  flame.position.y = 0.098;
+  lantern.add(tank, burner, globe, capLow, bail, flame, ...tubes, ...guards);
+  for (const m of [tank, burner, capLow, bail, ...tubes, ...guards]) { m.castShadow = false; m.receiveShadow = true; }
+  globe.castShadow = false;
+  lantern.position.y = -0.215;      // hangs from the top of the bail
 
   const sway = new THREE.Group();        // swings about the bail
   sway.add(lantern);
-  lantern.position.y = -0.2;
   group.add(sway);
-  light.position.set(0, -0.11, 0);       // at the flame
+  light.position.set(0, -0.215 + 0.1, 0);   // at the flame
   sway.add(light);
   group.add(bounce);
   bounce.position.set(0, 0.3, 0.6);   // behind and above the hand: light coming back off the room
@@ -125,7 +129,7 @@ export function createLantern(q: Quality): Lantern {
     bounce.intensity = 1.1 * f * level;
     flameLevel.value = f * level;
     // the flame's light jitters a few millimetres, so shadow edges shiver
-    light.position.set(noise(t, 9.1, 3) * 0.004, -0.11 + noise(t, 7.7, 5) * 0.003, noise(t, 8.3, 7) * 0.004);
+    light.position.set(noise(t, 9.1, 3) * 0.004, -0.115 + noise(t, 7.7, 5) * 0.003, noise(t, 8.3, 7) * 0.004);
   }
 
   return { group, light, bounce, flameLevel, update, setLevel: (v) => { level = v; } };

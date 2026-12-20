@@ -29,7 +29,13 @@ import { createEstate } from './world/estate';
 import { createSky } from './fx/sky';
 import { createRain, roofHeightMap } from './fx/rain';
 import { createGrass } from './fx/grass';
+import { createFoyer } from './foyer/foyer';
+import { createCaptions } from './ui/caption';
+import { createInteraction } from './game/interact';
 import { pathWear } from './world/grounds';
+import { createAudio, type Surface } from './audio/audio';
+import { FLOORS } from './world/house-data';
+import { pointInPoly } from './world/geo';
 
 const params = new URLSearchParams(location.search);
 const q = chooseQuality(params);
@@ -107,6 +113,36 @@ async function main() {
   const fogBase = new THREE.Color(0x07090c);
   scene.fog = new THREE.FogExp2(fogBase.getHex(), 0.012);
 
+  // ------------------------------------------------------------------ sound
+  const audio = createAudio();
+  if (params.get('voice') === 'silent') audio.voiceMode = 'silent';
+  storm.onStrike = (dir, distance) => { sky.bolt(dir); audio.thunder(dir, distance); foyer.thunder(0.15 + distance * 3.2); };
+  const planOf = (p: THREE.Vector3) => ({ x: p.x / FT + WARP.center[0], z: p.z / FT + WARP.center[1], y: p.y / FT });
+  const roofAt = (x: number, z: number) => {
+    const i = Math.floor(x - roofMap.X0), j = Math.floor(z - roofMap.Z0);
+    if (i < 0 || j < 0 || i >= roofMap.W || j >= roofMap.H) return -100;
+    return (roofMap.tex.image.data as Float32Array)[j * roofMap.W + i];
+  };
+  const surfaceAt = (p: THREE.Vector3): Surface => {
+    const { x, z, y } = planOf(p);
+    if (y < -1.2) return pathWear(x, z) > 0.4 ? 'mud' : 'grass';
+    for (const f of FLOORS) {
+      if (Math.abs(y - f.level) > 0.9) continue;
+      const r = f.rooms.find((rm) => pointInPoly(x, z, rm.poly));
+      if (!r) continue;
+      return r.floor === 'deck' ? 'deck' : r.floor === 'tile' ? 'tile' : r.floor === 'stone' ? 'stone' : r.floor === 'carpet' ? 'carpet' : 'boards';
+    }
+    return 'stair';
+  };
+  let insideLevel = 0;
+
+  // ------------------------------------------------------------- the foyer
+  const visitor = (() => { try { return localStorage.getItem('druskenvald_recognized_display'); } catch { return null; } })();
+  const captions = createCaptions();
+  const inter = createInteraction();
+  const foyer = createFoyer(scene, visitor, inter, captions, q);
+  const lampPos = new THREE.Vector3();
+
   // one step of the world (the loop, and the screenshot tool's step())
   const tick = (dt: number, simTime: number) => {
     ctl.update(dt);
@@ -119,6 +155,16 @@ async function main() {
     (scene.fog as THREE.FogExp2).color.copy(fogBase).lerp(new THREE.Color(0x3a4452), Math.min(1, env * 0.3));
     WIND.strength.value = 1 + Math.sin(simTime * 0.21) * 0.3 + Math.max(0, Math.sin(simTime * 0.53 + 1)) * 0.5;
     grass.update(camera, env, WIND.strength.value);
+    // inside = under a roof (the rain map knows); near glass = louder rain
+    const cp = camera.getWorldPosition(new THREE.Vector3());
+    const pl = planOf(cp);
+    insideLevel += ((roofAt(pl.x, pl.z) > cp.y + 0.3 ? 1 : 0) - insideLevel) * Math.min(1, dt * 3);
+    let nearGlass = 0;
+    for (const w of house.windows) { const d = w.center.distanceTo(cp); if (d < 3) nearGlass = Math.max(nearGlass, 1 - d / 3); }
+    audio.update(dt, camera, insideLevel, nearGlass, WIND.strength.value);
+    lantern.light.getWorldPosition(lampPos);
+    foyer.update(dt, camera, lampPos, lantern.flameLevel.value, insideLevel, WIND.strength.value);
+    captions.hint(!!inter.update(camera, blockedRay));
   };
 
   // ----------------------------------------------------------------- player
@@ -136,9 +182,19 @@ async function main() {
     spawnAt(47, 95.6, 'PORCH', 0, 2);     // at the top of the porch steps, facing the front door
   }
   ctl.fly = params.has('fly');
+  ctl.onStep = (speed) => audio.footstep(surfaceAt(ctl.position), speed);
+  doors.onRattle = (d) => audio.rattle(d.hinge);
+  doors.onSwing = (d, rate) => audio.door(d.hinge, rate);
   ctl.onInteract = () => {
+    if (inter.examine()) return;
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     doors.interact(camera.getWorldPosition(new THREE.Vector3()), dir);
+  };
+  const rayTmp = new THREE.Ray();
+  const blockedRay = (o: THREE.Vector3, d: THREE.Vector3, dist: number) => {
+    rayTmp.origin.copy(o); rayTmp.direction.copy(d);
+    const hit = ctl.bvh.raycastFirst(rayTmp, THREE.DoubleSide);
+    return !!hit && hit.distance < dist;
   };
   window.addEventListener('keydown', (e) => {
     if (debug && e.code === 'KeyF') ctl.fly = !ctl.fly;
@@ -168,7 +224,8 @@ async function main() {
   if (params.has('manual')) veil.style.display = 'none'; else stack.renderer.setAnimationLoop(loop);
 
   veilMsg.textContent = ctl.locked ? '' : 'click to begin';
-  veil.addEventListener('click', () => { veil.classList.add('gone'); stack.renderer.domElement.requestPointerLock?.(); });
+  veil.addEventListener('click', () => { audio.start(); veil.classList.add('gone'); stack.renderer.domElement.requestPointerLock?.(); });
+  stack.renderer.domElement.addEventListener('click', () => audio.start());
 
   // ------------------------------------------- hooks for the screenshot tool
   let captureRT: THREE.RenderTarget | null = null;
@@ -240,6 +297,32 @@ async function main() {
       return { x: +(p.x / FT + WARP.center[0]).toFixed(1), z: +(p.z / FT + WARP.center[1]).toFixed(1), y: +(p.y / FT).toFixed(2) };
     },
     use() { ctl.onInteract?.(); },
+    // sound check for tests: run a little scene and report loudness (dBFS) over time
+    async soundCheck() {
+      audio.start();
+      const a = audio.tap()!;
+      const buf = new Float32Array(a.fftSize);
+      const levels: Record<string, number> = {};
+      const measure = async (name: string, ms: number) => {
+        let peak = -200, sum = 0, n = 0;
+        const end = performance.now() + ms;
+        while (performance.now() < end) {
+          for (let i = 0; i < 6; i++) tick(1 / 60, (simT += 1 / 60));
+          a.getFloatTimeDomainData(buf);
+          let rms = 0; for (const v of buf) rms += v * v;
+          const db = 10 * Math.log10(rms / buf.length + 1e-12);
+          peak = Math.max(peak, db); sum += db; n++;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        levels[name + ' avg'] = +(sum / Math.max(1, n)).toFixed(1); levels[name + ' peak'] = +peak.toFixed(1);
+      };
+      await measure('outdoors storm', 1500);
+      audio.thunder(new THREE.Vector3(1, 0, 0), 0.2); await measure('close thunder', 3000);
+      for (let i = 0; i < 4; i++) { audio.footstep('boards', 1); await measure('steps', 300); }
+      audio.door(camera.position.clone().add(new THREE.Vector3(1, 0, 0)), 1); await measure('door', 1200);
+      audio.voice('Welcome to the Crooked House, friends.', 'crooked'); await measure('voice', 2500);
+      return levels;
+    },
     info() { return { doors: house.doors.length, windows: house.windows.length, surfaces: [...house.surfaces.keys()], tris: [...house.surfaces.values()].reduce((a, g) => a + (g.getIndex()?.count ?? 0) / 3, 0) }; },
   };
   console.log(`[crooked-house] ${stack.backend}, ${q.tier}, house built in ${buildMs.toFixed(0)} ms`);

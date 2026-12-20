@@ -94,11 +94,11 @@ function wallpaper(r: PaperRecipe): THREE.MeshStandardNodeMaterial {
   // peeling: sheets lifting off at seams and in damp patches, plaster beneath
   const seam = abs(fract(u.mul(s / 0.53)).sub(0.5)).mul(2);            // ~53 cm drops
   const peelField = fbm(vec3(alongWall().mul(1.8), h.mul(1.1), r.seed + 7), 5);
-  const peelMask = smoothstep(float(1).sub(r.peel * 0.42), float(1).sub(r.peel * 0.42).add(0.03), peelField.add(seam.mul(0.12)).add(damp(h, r.seed, r.damp).mul(0.12)));
-  const plasterCol = mix(col(0x8c8575), col(0x5e594d), fbm(vec3(alongWall().mul(4), h.mul(4), r.seed), 3));
+  const peelMask = smoothstep(float(1).sub(r.peel * 0.3), float(1).sub(r.peel * 0.3).add(0.02), peelField.add(seam.mul(0.16)).add(damp(h, r.seed, r.damp).mul(0.1)));
+  const plasterCol = mix(col(0x4a453b), col(0x2a2620), fbm(vec3(alongWall().mul(4), h.mul(4), r.seed), 3));
   let c: N = mix(paper, plasterCol, peelMask);
   // curled edge: a dark rim round each peel
-  const rim = smoothstep(0.0, 0.025, abs(peelField.add(seam.mul(0.12)).sub(float(1).sub(r.peel * 0.42).add(0.015))));
+  const rim = smoothstep(0.0, 0.02, abs(peelField.add(seam.mul(0.16)).sub(float(1).sub(r.peel * 0.3).add(0.01))));
   c = c.mul(mix(float(0.45), float(1), rim));
 
   // damp, leaks, mould
@@ -420,7 +420,7 @@ function makeSurfaceMaterialRaw(key: SurfaceKey): THREE.Material {
     case 'siding': return siding({ paint: 0x2f312c, fresh: 0x4c5148, wood: 0x221b14, seed: 25 });
     case 'floor-boards': return boards({ a: 0x3b2818, b: 0x6a4a2c, width: 0.16, along: 'x', wear: 0.6, seed: 30 });
     case 'floor-parquet': return boards({ a: 0x4a2c18, b: 0x7a5030, width: 0.09, along: 'z', wear: 0.5, seed: 31, varnish: 0.45 });
-    case 'floor-tile': return checkerTile({ a: 0xd8d2c2, b: 0x18181a, size: 0.38, seed: 32, crack: 0.4 });
+    case 'floor-tile': return checkerTile({ a: 0x8e8674, b: 0x141416, size: 0.38, seed: 32, crack: 0.45 });
     case 'floor-stone': return flagstone({ a: 0x4a463e, b: 0x6c665a, seed: 33 });
     case 'floor-carpet': return carpet({ a: 0x4a2228, b: 0x2a1418, border: 0x6a5030, seed: 34 });
     case 'floor-deck': return boards({ a: 0x3a3630, b: 0x5a554a, width: 0.14, along: 'z', wear: 0.3, seed: 35, grey: 0.7, gap: 0.06, varnish: 0.0 });

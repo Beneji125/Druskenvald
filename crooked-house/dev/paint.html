@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:#111">
+<script type="module">
+import { paintAtlas, paintDruskenvalds, paintGuests, paintPlaque } from '../src/foyer/painter.ts';
+const a = paintAtlas(8, 3, 160, 200, 1);
+a.canvas.style.cssText = 'display:block';
+document.body.appendChild(a.canvas);
+const row = document.createElement('div'); row.style.display = 'flex'; row.style.gap = '8px';
+const d = paintDruskenvalds(400, 500); const g = paintGuests(400, 500, 5); const p = paintPlaque(['EUSTACE LOCKWOOD', 'and family']);
+for (const c of [d.canvas, g.canvas, p]) row.appendChild(c);
+document.body.appendChild(row);
+// mark eye positions so the eyes overlay can be checked
+for (const [cv, eyes] of [[d.canvas, d.eyes], [g.canvas, g.eyes]]) { const x = cv.getContext('2d'); x.strokeStyle = '#0f0'; for (const e of eyes) { x.beginPath(); x.arc(e.u * cv.width, e.v * cv.height, e.r * cv.width, 0, 7); x.stroke(); } }
+window.done = true;
+</script></body></html>
