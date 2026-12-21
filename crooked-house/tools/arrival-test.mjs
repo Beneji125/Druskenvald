@@ -1,6 +1,7 @@
-// The arrival, start to finish: from the gate, up the path, through the
-// house's turn and the Crooked Man's welcome, until the storm breaks and you
-// stand on the porch. Checks each stage is reached, in order.
+// The whole visit, start to finish: from the gate, up the path, through the
+// house's turn and the Crooked Man's welcome, the storm, the porch, into the
+// foyer and up the stair to the ending. Checks each stage, in order, and
+// that the end card appears.
 //   node tools/arrival-test.mjs        (BACKEND=webgl for WebGL2)
 import { createServer } from 'vite';
 import path from 'node:path';
@@ -26,9 +27,15 @@ const p = await page.evaluate(() => window.__ch.walk(['KeyW'], 1.5, 18));
 await note();
 // listen to him, then the storm
 for (let i = 0; i < 70 && seen[seen.length - 1] !== 'porch'; i++) { await page.evaluate(() => window.__ch.walk([], 1, 0)); await note(); }
-const want = ['gate', 'turn', 'chat', 'storm', 'porch'];
-const ok = want.every((s, i) => seen[i] === s);
-console.log(ok ? 'ok  ' : 'FAIL', 'stages:', seen.join(' -> '), ` (ended at x ${p.x}, z ${p.z})`);
+// into the foyer, then up the twisting stair: the ending
+await page.evaluate(() => { window.__ch.view(52.4, 77, 'F1', 0, 0); window.__ch.walk([], 1, 0); });
+await note();
+for (const [yaw, sec] of [[0, 2.5], [30, 2.5], [60, 3], [90, 3]]) { await page.evaluate(([y, s]) => window.__ch.walk(['KeyW'], s, y), [yaw, sec]); await note(); }
+for (let i = 0; i < 12; i++) { await page.evaluate(() => window.__ch.walk([], 1, 90)); await note(); }
+const endShown = await page.evaluate(() => !document.getElementById('end').hidden);
+const want = ['gate', 'turn', 'chat', 'storm', 'porch', 'inside', 'end'];
+const ok = want.every((s, i) => seen[i] === s) && endShown;
+console.log(ok ? 'ok  ' : 'FAIL', 'stages:', seen.join(' -> '), ` (reached the porch at x ${p.x}, z ${p.z}; end card ${endShown ? 'shown' : 'NOT shown'})`);
 if (errors.length) console.log(errors.slice(0, 5));
 await browser.close(); await server.close();
 process.exit(ok ? 0 : 1);

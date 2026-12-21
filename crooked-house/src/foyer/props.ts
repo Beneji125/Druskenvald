@@ -5,11 +5,12 @@
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { positionWorld, mx_noise_float, vec3, float, mix, smoothstep, time, sin, attribute, uniform } from 'three/tsl';
+import { positionWorld, vec3, float, mix, smoothstep, time, sin, attribute, uniform } from 'three/tsl';
 import { toWorld } from '../world/geo';
 import { warpedY } from '../world/warp';
 import { FT } from '../world/plan';
 import { makeLooseMaterial } from '../materials/library';
+import { snoiseT, fbmT } from '../materials/noisetex';
 
 type N = any;
 
@@ -21,8 +22,8 @@ const strip = (g: THREE.BufferGeometry) => { const n = g.index ? g.toNonIndexed(
 
 function brass() {
   const m = new THREE.MeshStandardNodeMaterial();
-  const t: N = smoothstep(0.3, 0.8, mx_noise_float(positionWorld.mul(6)).mul(0.5).add(0.5));
-  const verd: N = smoothstep(0.6, 0.85, mx_noise_float(positionWorld.mul(3).add(9)).mul(0.5).add(0.5));
+  const t: N = smoothstep(0.3, 0.8, snoiseT(positionWorld.mul(6)).mul(0.5).add(0.5));
+  const verd: N = smoothstep(0.6, 0.85, snoiseT(positionWorld.mul(3).add(9)).mul(0.5).add(0.5));
   m.colorNode = mix(mix(vec3(0.38, 0.27, 0.1), vec3(0.1, 0.07, 0.035), t), vec3(0.12, 0.2, 0.15), verd.mul(0.6));
   m.metalnessNode = mix(float(0.9), float(0.3), t.add(verd).clamp(0, 1));
   m.roughnessNode = mix(float(0.3), float(0.75), t);
@@ -182,9 +183,9 @@ export function createFoyerDressing() {
     const m = new THREE.MeshStandardNodeMaterial();
     const pw: N = positionWorld;
     const pat: N = sin(pw.x.mul(14)).mul(sin(pw.z.mul(14))).mul(0.5).add(0.5);
-    const border: N = smoothstep(0.0, 0.03, mx_noise_float(pw.mul(40)).mul(0.01));
-    const worn: N = smoothstep(0.45, 0.8, mx_noise_float(pw.mul(1.2)).mul(0.5).add(0.5));
-    const stain: N = smoothstep(0.6, 0.75, mx_noise_float(pw.mul(0.7).add(4)).mul(0.5).add(0.5));
+    const border: N = smoothstep(0.0, 0.03, fbmT(pw.mul(40), 4).mul(2).sub(1).mul(0.01));
+    const worn: N = smoothstep(0.45, 0.8, snoiseT(pw.mul(1.2)).mul(0.5).add(0.5));
+    const stain: N = smoothstep(0.6, 0.75, snoiseT(pw.mul(0.7).add(4)).mul(0.5).add(0.5));
     let c: N = mix(vec3(0.12, 0.06, 0.12), vec3(0.2, 0.12, 0.18), pat);        // the map's faded purple
     c = mix(c, vec3(0.16, 0.13, 0.1), worn.mul(0.6));
     c = mix(c, vec3(0.04, 0.025, 0.02), stain.mul(0.7));
@@ -241,7 +242,7 @@ export function createFoyerDressing() {
     const pm = new THREE.Mesh(mergeGeometries(plaster, false)!, new THREE.MeshStandardNodeMaterial({ color: 0x8a8272, roughness: 0.95 }));
     pm.castShadow = true; pm.receiveShadow = true; group.add(pm);
     const lm = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.6 });
-    lm.colorNode = mix(vec3(0.12, 0.06, 0.02), vec3(0.2, 0.13, 0.04), mx_noise_float(positionWorld.mul(30)).mul(0.5).add(0.5));
+    lm.colorNode = mix(vec3(0.12, 0.06, 0.02), vec3(0.2, 0.13, 0.04), fbmT(positionWorld.mul(30), 4).mul(2).sub(1).mul(0.5).add(0.5));
     const lmesh = new THREE.Mesh(mergeGeometries(leaves, false)!, lm); lmesh.receiveShadow = true; group.add(lmesh);
   }
 

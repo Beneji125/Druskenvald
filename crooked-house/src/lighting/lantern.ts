@@ -28,9 +28,9 @@ export function createLantern(q: Quality): Lantern {
   light.shadow.mapSize.set(q.shadowMap, q.shadowMap);
   light.shadow.bias = -0.002;
   light.shadow.normalBias = 0.02;
-  light.shadow.radius = 4;
+  light.shadow.radius = 2;
   light.shadow.camera.near = 0.08;
-  light.shadow.camera.far = 25;
+  light.shadow.camera.far = 12;     // the flame's light is spent by then; fewer things to draw
   light.layers.enable(VOLUMETRIC_LAYER);
   // below high quality, the lantern's shadow is redrawn at half rate
   const halfRate = q.tier === 'low' || q.tier === 'medium';

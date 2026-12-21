@@ -3,7 +3,8 @@
 // forking down to the hills on the side the strike came from.
 
 import * as THREE from 'three/webgpu';
-import { Fn, vec3, float, time, mx_fractal_noise_float, normalize, positionLocal, smoothstep, mix, uniform, max, dot, pow, clamp } from 'three/tsl';
+import { fbmT } from '../materials/noisetex';
+import { Fn, vec3, float, time, normalize, positionLocal, smoothstep, mix, uniform, max, dot, pow, clamp } from 'three/tsl';
 
 type N = any;
 
@@ -25,8 +26,8 @@ export function createSky(scene: THREE.Scene): Sky {
     const h: N = max(d.y, float(-0.05));
     // cloud: two layers drifting at different speeds, flattened toward the horizon
     const p: N = vec3(d.x.div(h.add(0.25)), d.z.div(h.add(0.25)), 0).mul(1.6);
-    const c1: N = mx_fractal_noise_float(p.add(vec3(time.mul(0.018), time.mul(0.007), time.mul(0.02))), 5, 2.0, 0.5).mul(0.5).add(0.5);
-    const c2: N = mx_fractal_noise_float(p.mul(2.3).add(vec3(time.mul(-0.03), 1.7, time.mul(0.012))), 4, 2.0, 0.5).mul(0.5).add(0.5);
+    const c1: N = fbmT(p.add(vec3(time.mul(0.018), time.mul(0.007), time.mul(0.02))), 5);
+    const c2: N = fbmT(p.mul(2.3).add(vec3(time.mul(-0.03), 1.7, time.mul(0.012))), 3);
     const cloud: N = c1.mul(0.65).add(c2.mul(0.35));
     // base: black-blue, a faint sick green low on the horizon
     const night: N = mix(vec3(0.012, 0.016, 0.022), vec3(0.03, 0.036, 0.045), cloud);

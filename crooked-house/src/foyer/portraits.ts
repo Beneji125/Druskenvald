@@ -7,11 +7,12 @@
 // the house's warp, so they hang on the crooked walls they belong to.
 
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, vec2, vec3, float, normalize, dot, length, smoothstep, mix, clamp, max, uv, texture, mx_noise_float, positionWorld } from 'three/tsl';
+import { attribute, cameraPosition, vec2, vec3, float, normalize, dot, length, smoothstep, mix, clamp, max, uv, texture, positionWorld } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paintAtlas, paintDruskenvalds, paintGuests, paintPlaque, type Eye } from './painter';
 import { toWorld } from '../world/geo';
 import { FT } from '../world/plan';
+import { snoiseT, fbmT } from '../materials/noisetex';
 
 type N = any;
 type P = [number, number];
@@ -39,7 +40,7 @@ const STRIPS: Strip[] = [
   { a: [34.02, 63.3], b: [34.02, 89.7], n: [1, 0], y0: 2.4, y1: 10.1, skip: [[70.4, 75], [76.2, 87.8]] },           // west, ground floor (Lockwoods hang in the gap)
   { a: [34.8, 67.9], b: [34.8, 85.1], n: [1, 0], y0: 11.4, y1: 20.4 },                                           // west, over the void
   { a: [33.9, 89.72], b: [54.7, 89.72], n: [0, -1], y0: 2.4, y1: 9.6, skip: [[43.3, 49.7]] },                    // south, either side of the front door
-  { a: [34.8, 85.1], b: [54.6, 85.1], n: [0, -1], y0: 11.4, y1: 20.4 },                                          // south, over the void
+  { a: [34.8, 85.1], b: [54.6, 85.1], n: [0, -1], y0: 11.4, y1: 20.4, skip: [[41.3, 48.7]] },                                          // south, over the void
   { a: [54.68, 63.3], b: [54.68, 89.7], n: [-1, 0], y0: 2.4, y1: 10.1, skip: [[78.7, 82.9], [83.4, 89.4], [65.2, 73.6]], stair: true },  // east, with the stair (Druskenvalds, guests)
   { a: [54.6, 62.9], b: [54.6, 85.1], n: [-1, 0], y0: 11.4, y1: 20.4, stair: true },                             // east, over the void
   { a: [33.9, 63.1], b: [54.7, 63.1], n: [0, 1], y0: 2.4, y1: 10.1, skip: [[36.2, 40.8]], stair: true },         // north, with the stair
@@ -136,8 +137,8 @@ function place(g: THREE.BufferGeometry, b: { o: THREE.Vector3; r: THREE.Vector3;
 
 function giltMaterial() {
   const m = new THREE.MeshStandardNodeMaterial();
-  const n: N = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
-  const grime: N = smoothstep(0.35, 0.8, mx_noise_float(positionWorld.mul(2.3)).mul(0.5).add(0.5));
+  const n: N = snoiseT(positionWorld.mul(9)).mul(0.5).add(0.5);
+  const grime: N = smoothstep(0.35, 0.8, snoiseT(positionWorld.mul(2.3)).mul(0.5).add(0.5));
   m.colorNode = mix(vec3(0.3, 0.21, 0.08), vec3(0.07, 0.05, 0.025), grime.mul(0.85)).mul(n.mul(0.4).add(0.7));
   m.metalnessNode = mix(float(0.75), float(0.2), grime);
   m.roughnessNode = mix(float(0.5), float(0.85), grime);
@@ -145,7 +146,7 @@ function giltMaterial() {
 }
 function ebonyMaterial() {
   const m = new THREE.MeshStandardNodeMaterial();
-  const n: N = mx_noise_float(positionWorld.mul(vec3(4, 30, 4))).mul(0.5).add(0.5);
+  const n: N = fbmT(positionWorld.mul(vec3(4, 30, 4)), 4);
   m.colorNode = mix(vec3(0.03, 0.022, 0.016), vec3(0.08, 0.055, 0.035), n);
   m.roughnessNode = float(0.45).add(n.mul(0.3));
   return m;
@@ -155,7 +156,7 @@ function canvasMaterial(tex: THREE.Texture) {
   const m = new THREE.MeshStandardNodeMaterial();
   const t: N = texture(tex, uv());
   m.colorNode = t.rgb.mul(1.15);
-  const craze: N = mx_noise_float(positionWorld.mul(60)).mul(0.5).add(0.5);
+  const craze: N = fbmT(positionWorld.mul(22), 4);   // smooth: value noise this fine shows its grid in the varnish's highlight
   m.roughnessNode = float(0.32).add(craze.mul(0.25));
   return m;
 }

@@ -26,7 +26,7 @@ import type { Captions } from '../ui/caption';
 import type { DoorInfo } from '../world/build';
 import type { Grade } from '../engine/renderer';
 
-export type Stage = 'gate' | 'turn' | 'chat' | 'storm' | 'porch' | 'inside';
+export type Stage = 'gate' | 'turn' | 'chat' | 'storm' | 'porch' | 'inside' | 'end';
 
 const LINES = [
   'Phillip and Adela are inside, waiting for you. They are getting to know the house.',
@@ -47,6 +47,9 @@ interface Deps {
   sky: { dusk: { value: number } }; rain: { amount: { value: number } }; frontDoor: DoorInfo;
   flash: (strength: number) => void;      // white-out overlay
   teleport: (x: number, z: number, floor: string, yaw: number) => void;
+  lantern: { setLevel(v: number): void };
+  finish: () => void;                    // darkness, the title, play again
+  noEnding?: boolean;                    // for tests that roam the house
 }
 
 const PORCH = FIRST.rooms.find((r) => r.id === 'H1')!;
@@ -91,6 +94,7 @@ export function createPrologue(d: Deps, start: Stage): Prologue {
 
   const say = (text: string, seconds?: number) => {
     const dur = d.audio.voice(text, 'crooked', man.root.position.clone().add(new THREE.Vector3(0, 1.9, 0)));
+    man.talk(dur);
     d.captions.say(`\u201c${text}\u201d`, { seconds: Math.max(seconds ?? 0, dur + 1.2) });
     return dur + 1.6;
   };
@@ -178,6 +182,9 @@ export function createPrologue(d: Deps, start: Stage): Prologue {
       d.ctl.shake.roll *= Math.max(0, 1 - dt * 3);
       // inside: once you're well in, the door settles shut behind you
       if (pl.y > -0.5 && pl.z < 85.5 && pl.x > 34 && pl.x < 55 && stage === 'porch') set('inside');
+      // The end of the visit: near the top of the twisting stair the lantern
+      // dies, and in the next flash he is there on the landing.
+      if (stage === 'inside' && pl.y > 7.2 && !d.noEnding) set('end');
       if (stage === 'inside' && !doorClosed && st > 2.5) {
         doorClosed = true;
         d.frontDoor.target = 0;
@@ -187,7 +194,58 @@ export function createPrologue(d: Deps, start: Stage): Prologue {
     }
   }
 
-  const api: Prologue = { stage, update, skipTo };
+  // ------------------------------------------------------------- the ending
+  let endDone = false;
+  // the flash behind him: lightning through the landing window at his back,
+  // so he stands out black against it
+  const backlight = new THREE.PointLight(0xb8c8ff, 0, 9, 1.6);
+  backlight.castShadow = false;
+  function ending(dt: number) {
+    const t = st;
+    d.ctl.frozen = t > 0.6;
+    d.rain.amount.value = 1;
+    if (t < 2.2) d.lantern.setLevel(Math.max(0.06, 1 - t / 2.0 + Math.sin(t * 40) * 0.08 * (t / 2)));
+    if (t > 1.0 && !man.root.visible) {
+      // at the top of the stair, on the landing, looking down at you
+      man.root.position.copy(toWorld(40.0, 11, 65.2));
+      const me = d.ctl.position;
+      man.root.rotation.y = Math.atan2(me.x - man.root.position.x, me.z - man.root.position.z);
+      man.setPose('stand', 0.01);
+      man.fade.value = 0;
+      man.root.visible = true;
+      const back = new THREE.Vector3(Math.sin(man.root.rotation.y), 0, Math.cos(man.root.rotation.y));
+      backlight.position.copy(man.root.position).addScaledVector(back, -1.3).add(new THREE.Vector3(0, 2.2, 0));
+      if (!backlight.parent) d.scene.add(backlight);
+    }
+    // the flare behind him follows the strike, then a weaker second pulse
+    const since = t - 2.6;
+    backlight.intensity = since < 0 ? 0 : 42 * (Math.exp(-since * 2.5) + 0.5 * Math.exp(-Math.max(0, since - 0.35) * 4) * (since > 0.35 ? 1 : 0));
+    // your eyes are drawn up to the top of the stair as the light dies
+    if (t > 0.6 && t < 6.2) {
+      const eye = d.camera.getWorldPosition(new THREE.Vector3());
+      const head = man.root.position.clone().add(new THREE.Vector3(0, 1.85, 0));
+      const dir = head.sub(eye);
+      const wantYaw = Math.atan2(-dir.x, -dir.z), wantPitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+      const k = Math.min(1, dt * 1.6);
+      let dy = wantYaw - d.ctl.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      d.ctl.yaw += dy * k;
+      d.ctl.pitch += (wantPitch - d.ctl.pitch) * k;
+    }
+    if (t > 2.6 && t - dt <= 2.6) {
+      man.fade.value = 1;
+      d.storm.strike(90, 1.5);   // from the front: through the high window, onto the landing
+      d.ctl.shake.pitch = -0.05;
+    }
+    if (t > 3.2 && t - dt <= 3.2) {
+      const dur = d.audio.voice('You will be crooked too.', 'crooked', man.root.position.clone().add(new THREE.Vector3(0, 1.9, 0)));
+      d.captions.say('\u201cYou will be crooked too.\u201d', { seconds: dur + 1.5 });
+    }
+    if (man.root.visible) man.update(dt, t + 100, d.camera.getWorldPosition(new THREE.Vector3()));
+    if (t > 6.2) { d.lantern.setLevel(0); man.fade.value = Math.max(0, man.fade.value - dt * 0.8); }
+    if (t > 7.0 && !endDone) { endDone = true; d.storm.setFrozen(true); d.finish(); }
+  }
+
+  const api: Prologue = { stage, update: (dt: number, t: number) => { update(dt, t); if (stage === 'end') ending(dt); }, skipTo };
   skipTo(start);
   return api;
 }

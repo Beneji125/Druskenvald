@@ -11,17 +11,44 @@
     canvas { display: block; }
     #veil { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
             flex-direction: column; gap: 1.2rem; background: radial-gradient(#0b0a09, #000 70%);
-            cursor: pointer; transition: opacity 1.2s ease; z-index: 2; text-align: center; }
+            transition: opacity 1.2s ease; z-index: 2; text-align: center; }
     #veil.gone { opacity: 0; pointer-events: none; }
     #veil h1 { font-weight: normal; letter-spacing: .35em; font-size: 1.6rem; margin: 0; }
     #veil p { margin: 0; opacity: .6; font-size: .95rem; letter-spacing: .08em; }
+    #veil .sub, #end .sub { font-style: italic; opacity: .75; }
+    #veil-go, #end { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+    #veil button, #end button { font: inherit; letter-spacing: .2em; color: #cdbfa6; background: none; border: 1px solid #5a4e3c; padding: .5rem 1.6rem; cursor: pointer; }
+    #veil button:hover, #end button:hover { border-color: #cdbfa6; }
+    #veil .q { opacity: .7; font-size: .8rem; letter-spacing: .1em; display: flex; gap: .5rem; align-items: center; }
+    #veil .q button { padding: .2rem .7rem; font-size: .75rem; }
+    #veil .q button.on { border-color: #cdbfa6; }
+    .small { font-size: .8rem; opacity: .5; line-height: 1.7; }
+    [hidden] { display: none !important; }
+    #end { position: fixed; inset: 0; justify-content: center; background: #000; z-index: 5; text-align: center; opacity: 0; transition: opacity 3s ease; }
+    #end.shown { opacity: 1; }
+    #end h1 { font-weight: normal; letter-spacing: .35em; font-size: 1.6rem; margin: 0; }
     #status { position: fixed; left: 12px; bottom: 10px; font: 12px/1.4 ui-monospace, monospace;
               color: #8f8; opacity: .8; white-space: pre; z-index: 3; pointer-events: none; }
   </style>
-  <script type="module" crossorigin src="./assets/index-QG3qNmXQ.js"></script>
+  <script type="module" crossorigin src="./assets/index-D6G1SVkX.js"></script>
 </head>
 <body>
-  <div id="veil"><h1>THE CROOKED HOUSE</h1><p id="veil-msg">click to begin</p></div>
+  <div id="veil">
+    <h1>THE CROOKED HOUSE</h1>
+    <p class="sub">The Druskenvalds have asked you up the hill to dinner.</p>
+    <p id="veil-msg">the house is waking</p>
+    <div id="veil-go" hidden>
+      <button id="begin">Begin</button>
+      <div class="q">quality <button data-q="low">low</button><button data-q="medium">medium</button><button data-q="high">high</button></div>
+      <p class="small">Best with headphones, in the dark. About ten minutes.<br>Mouse to look · WASD to walk · Shift to hurry · E to look closely · Esc to pause</p>
+    </div>
+  </div>
+  <div id="end" hidden>
+    <h1>THE CROOKED HOUSE</h1>
+    <p class="sub">The house is getting to know you.</p>
+    <button id="again">Walk up the hill again</button>
+    <p class="small">Thank you for visiting.<br>From chapter 12 of <i>The Crooked Moon</i>.</p>
+  </div>
   <div id="status"></div>
 </body>
 </html>

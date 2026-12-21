@@ -127,7 +127,8 @@ export function createEstate() {
     const geo = mergeGeometries(parts.map((g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; }), false)!;
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.castShadow = mat !== ironMat;   // the fence rings the whole hill: too costly a shadow for what it adds
+    mesh.receiveShadow = true;
     group.add(mesh);
   }
 

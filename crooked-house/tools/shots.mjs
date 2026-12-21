@@ -25,6 +25,7 @@ export const SHOTS = {
   'porch':          { view: [47, 95.6, 'PORCH', 0, 6], strike: null },
   'porch-strike':   { view: [47, 95.6, 'PORCH', 0, 6], strike: [95, 1], wait: 0.12 },
   'foyer-in':       { view: [46.5, 88.2, 'F1', 0, 8] },
+  'foyer-window':   { view: [45, 78, 'F1', 180, 38], strike: [90, 1.2], wait: 0.12 },
   'foyer-west':     { view: [40, 82, 'F1', 90, 4] },
   'foyer-lockwood': { view: [37.5, 82, 'F1', 90, 6] },
   'foyer-drusk':    { view: [51.5, 86.5, 'F1', -90, 4] },
