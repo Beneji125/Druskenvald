@@ -76,7 +76,7 @@ export async function createRenderStack(canvasHost: HTMLElement, scene: THREE.Sc
   if (q.ao) {
     const aoPass: N = ao(depth, sceneNormal, camera);
     aoPass.resolutionScale = q.aoScale;
-    aoPass.samples.value = q.tier === 'ultra' ? 16 : 10;
+    aoPass.samples.value = q.tier === 'ultra' ? 16 : 8;
     aoPass.radius.value = 0.6;
     aoPass.thickness.value = 0.6;
     // keep the darkness detailed: AO deepens contact, never crushes to black

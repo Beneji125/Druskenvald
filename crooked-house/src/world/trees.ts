@@ -4,10 +4,11 @@
 // root it is (`flex`), so the wind bends twigs a lot and trunks hardly at all.
 
 import * as THREE from 'three/webgpu';
-import { attribute, positionLocal, time, sin, vec3, float, mx_noise_float, mix, smoothstep, positionWorld, uniform, normalWorld, abs } from 'three/tsl';
+import { attribute, positionLocal, time, sin, vec3, float, mix, smoothstep, positionWorld, uniform, normalWorld, abs } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundHeight, toWorldFlat } from './grounds';
 import { FT } from './plan';
+import { snoiseT } from '../materials/noisetex';
 
 type N = any;
 
@@ -137,14 +138,14 @@ function barkMaterial() {
   const phase: N = attribute('phase', 'float');
   // wind: a slow lean plus gusting shudders, mostly at the tips
   const bend = flex.mul(flex).mul(WIND.strength);
-  const gust = mx_noise_float(vec3(time.mul(0.35).add(phase), 0.3, 0.7)).mul(0.5).add(0.5);
-  const sway = sin(time.mul(1.3).add(phase).add(positionLocal.y.mul(0.4))).mul(0.12).add(gust.mul(0.35));
-  const shiver = sin(time.mul(9.0).add(positionLocal.x.mul(3)).add(phase)).mul(0.02).mul(gust);
+  const gust: N = snoiseT(vec3(time.mul(0.35).add(phase), float(0.3), float(0.7))).mul(0.5).add(0.5);
+  const sway: N = sin(time.mul(1.3).add(phase).add(positionLocal.y.mul(0.4))).mul(0.12).add(gust.mul(0.35));
+  const shiver: N = sin(time.mul(9.0).add(positionLocal.x.mul(3)).add(phase)).mul(0.02).mul(gust);
   m.positionNode = positionLocal.add(vec3(sway.add(shiver), float(0), sway.mul(0.4).sub(shiver)).mul(bend));
   // bark: grey, fissured, lichen on the north side
   const p: N = positionWorld;
-  const fiss = mx_noise_float(vec3(p.x.mul(9), p.y.mul(1.8), p.z.mul(9))).mul(0.5).add(0.5);
-  const lichen = smoothstep(0.55, 0.8, mx_noise_float(p.mul(2.2)).mul(0.5).add(0.5)).mul(smoothstep(0.0, -0.6, normalWorld.z).add(0.3));
+  const fiss = snoiseT(vec3(p.x.mul(9), p.y.mul(1.8), p.z.mul(9))).mul(0.5).add(0.5);
+  const lichen = smoothstep(0.55, 0.8, snoiseT(p.mul(2.2)).mul(0.5).add(0.5)).mul(smoothstep(0.0, -0.6, normalWorld.z).add(0.3));
   let c: N = mix(vec3(0.03, 0.028, 0.026), vec3(0.075, 0.07, 0.064), fiss);
   c = mix(c, vec3(0.09, 0.11, 0.075), lichen.mul(0.6));
   m.colorNode = c;

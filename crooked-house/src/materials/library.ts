@@ -6,12 +6,10 @@
 // rooms can share a family and still each have their own state of ruin.
 
 import * as THREE from 'three/webgpu';
-import {
-  Fn, attribute, vec2, vec3, float, floor, fract, sin, mix, smoothstep, abs, min, clamp, pow,
-  mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, normalWorld, hash, bumpMap, step, length, positionWorld, atan, time,
-} from 'three/tsl';
+import { Fn, attribute, vec2, vec3, float, floor, fract, sin, mix, smoothstep, abs, min, clamp, pow, normalWorld, hash, bumpMap, step, length, positionWorld, atan, time } from 'three/tsl';
 import type { SurfaceKey } from '../world/surfaces';
 import { HOUSE } from '../world/state';
+import { fbmT, noiseT, worleyT, snoiseT } from './noisetex';
 import { positionLocal } from 'three/tsl';
 
 type N = any; // TSL node (the typings for chained node maths are loose)
@@ -25,8 +23,8 @@ const alongWall = (): N => {
 };
 
 const bump = (h: N, scale: number): N => bumpMap(h, float(scale) as N);
-const fbm = (p: N, oct = 4): N => mx_fractal_noise_float(p, oct, 2.0, 0.5).mul(0.5).add(0.5);
-const n01 = (p: N): N => mx_noise_float(p).mul(0.5).add(0.5);
+const fbm = (p: N, oct = 4): N => fbmT(p, oct);
+const n01 = (p: N): N => noiseT(p);
 const hex = (h: number) => new THREE.Color(h);
 const col = (h: number): N => vec3(hex(h).r, hex(h).g, hex(h).b);
 
@@ -41,7 +39,7 @@ const damp = (height: N, seed: number, amount = 1): N => {
 // Leaks from above: dark streaks running down from the ceiling line.
 const leaks = (height: N, ceiling: number, seed: number): N => {
   const a = alongWall();
-  const streak = pow(n01(vec2(a.mul(2.2), seed)), float(3.0));
+  const streak = pow(n01(vec3(a.mul(2.2), seed, 0.5)), float(3.0));
   const run = smoothstep(float(ceiling).sub(fbm(vec3(a.mul(3), seed, 1), 3).mul(1.6)), float(ceiling), height);
   return streak.mul(run).mul(1.4);
 };
@@ -165,7 +163,7 @@ function checkerTile(o: { a: number; b: number; size: number; seed: number; diag
   c = c.mul(float(0.85).add(id.mul(0.25))).mul(float(0.9).add(fbm(vec3(px.mul(8), pz.mul(8), o.seed), 3).mul(0.15)));
   const grout = smoothstep(0.0, 0.03, fx).mul(smoothstep(1, 0.97, fx)).mul(smoothstep(0, 0.03, fz)).mul(smoothstep(1, 0.97, fz));
   // cracks: worley cell edges on some tiles
-  const w = mx_worley_noise_float(vec3(px.mul(3.5), pz.mul(3.5), o.seed));
+  const w = worleyT(vec3(px.mul(3.5), pz.mul(3.5), o.seed));
   const crack = smoothstep(0.035, 0.0, abs(w.sub(0.45))).mul(step(1 - (o.crack ?? 0.35), id));
   c = mix(c.mul(0.25), c, grout).mul(float(1).sub(crack.mul(0.8)));
   const grime = fbm(vec3(plan.x.mul(0.8), plan.z.mul(0.8), o.seed + 4), 4);
@@ -179,7 +177,7 @@ function checkerTile(o: { a: number; b: number; size: number; seed: number; diag
 function flagstone(o: { a: number; b: number; seed: number }) {
   const m = new THREE.MeshStandardNodeMaterial();
   const p = vec3(plan.x.mul(1.4), plan.z.mul(1.4), o.seed);
-  const w = mx_worley_noise_float(p);
+  const w = worleyT(p);
   const tone = fbm(vec3(plan.x.mul(2), plan.z.mul(2), o.seed), 4);
   let c: N = mix(col(o.a), col(o.b), tone);
   c = c.mul(mix(float(0.3), float(1), smoothstep(0.08, 0.16, w)));
@@ -196,7 +194,7 @@ function plaster(o: { base: number; seed: number; stain?: number; ceiling?: bool
   let c: N = col(o.base).mul(float(0.8).add(t.mul(0.35)));
   if (o.ceiling) {
     // water rings: concentric tide marks round a few leaks
-    const w = mx_worley_noise_float(vec3(plan.x.mul(0.35), plan.z.mul(0.35), o.seed));
+    const w = worleyT(vec3(plan.x.mul(0.35), plan.z.mul(0.35), o.seed));
     const rings = smoothstep(0.02, 0.0, abs(fract(w.mul(5)).sub(0.5))).mul(smoothstep(0.6, 0.2, w));
     c = mix(c, c.mul(col(0x8a6a3c)), rings.mul(o.stain ?? 0.6).add(smoothstep(0.35, 0.05, w).mul(0.5 * (o.stain ?? 0.6))));
   } else {
@@ -230,7 +228,7 @@ function siding(o: { paint: number; fresh: number; wood: number; seed: number })
   let c: N = mix(paint, col(o.wood).mul(float(0.7).add(grain.mul(0.5))), flake);
   c = c.mul(float(0.78).add(id.mul(0.2))).mul(mix(float(0.35), float(1), shadow));
   // rain streaks from the sills and eaves, green stain at the foot
-  const streak = pow(n01(vec2(alongWall().mul(3), o.seed)), float(4)).mul(0.6).mul(ruin);
+  const streak = pow(n01(vec3(alongWall().mul(3), o.seed, 0.5)), float(4)).mul(0.6).mul(ruin);
   c = c.mul(float(1).sub(streak));
   c = mix(c, col(0x26301c), smoothstep(1.0, 0.0, plan.y).mul(0.6).mul(ruin));
   m.colorNode = c;
@@ -342,7 +340,7 @@ function brick(o: { seed: number }) {
 function rubble(o: { seed: number }) {
   const m = new THREE.MeshStandardNodeMaterial();
   const p = vec3(alongWall().mul(2.4), plan.y.mul(3.2), o.seed);
-  const w = mx_worley_noise_float(p);
+  const w = worleyT(p);
   const tone = fbm(p.mul(1.7), 4);
   let c: N = mix(col(0x3b3a35), col(0x5d5a50), tone);
   c = c.mul(mix(float(0.25), float(1), smoothstep(0.06, 0.16, w)));
@@ -373,7 +371,7 @@ function glass() {
   m.roughness = 0.08;
   const p = positionWorld;
   const grime = fbm(vec3(p.x.mul(2.5), p.y.mul(1.2), p.z.mul(2.5)), 4);
-  const runnel = pow(n01(vec2(p.x.add(p.z).mul(14), 3.0)), float(6)).mul(smoothstep(0.3, 0.9, fbm(vec3(p.x.add(p.z).mul(3), p.y.mul(0.6), 1), 3)));
+  const runnel = pow(n01(vec3(p.x.add(p.z).mul(14), 3.0, 0.5)), float(6)).mul(smoothstep(0.3, 0.9, fbm(vec3(p.x.add(p.z).mul(3), p.y.mul(0.6), 1), 3)));
   m.opacityNode = float(0.06).add(smoothstep(0.5, 0.9, grime).mul(0.16)).add(runnel.mul(0.2));
   m.colorNode = mix(col(0x1c2426), col(0x3a3a2c), grime);
   m.roughnessNode = mix(float(0.05), float(0.6), smoothstep(0.5, 0.9, grime));
@@ -473,8 +471,8 @@ export function makeGlowWindowMaterial(center: THREE.Vector3, radius: number) {
   const r: N = length(rel);
   const spokes: N = smoothstep(0.035, 0.06, abs(rel.x)).mul(smoothstep(0.035, 0.06, abs(rel.y)));
   const rim: N = smoothstep(1.0, 0.86, r);
-  const pulse = mx_noise_float(vec3(time.mul(0.5), 0.3, 1.7)).mul(0.25).add(0.85);
-  const flick = mx_noise_float(vec3(time.mul(7.0), 3.1, 0.4)).mul(0.1).add(1);
+  const pulse = snoiseT(vec3(time.mul(0.5), 0.3, 1.7)).mul(0.25).add(0.85);
+  const flick = snoiseT(vec3(time.mul(7.0), 3.1, 0.4)).mul(0.1).add(1);
   const core: N = smoothstep(1.0, 0.0, length(rel.sub(vec2(0, -0.35))));
   const hot: N = mix(vec3(0.9, 0.18, 0.05), vec3(3.4, 1.3, 0.35), core);
   m.colorNode = hot.mul(pulse).mul(flick).mul(mix(float(0.06), float(1), spokes)).mul(rim);

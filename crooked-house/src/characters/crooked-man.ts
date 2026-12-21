@@ -10,9 +10,10 @@
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { positionWorld, mx_noise_float, vec3, float, mix, smoothstep, uniform, pow, abs, dot, normalView, positionViewDirection } from 'three/tsl';
+import { positionWorld, vec3, float, mix, smoothstep, uniform, pow, abs, dot, normalView, positionViewDirection } from 'three/tsl';
 
 type N = any;
+import { snoiseT, fbmT } from '../materials/noisetex';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -37,7 +38,7 @@ function limb(len: number, r0: number, r1: number, seed = 1, sides = 9) {
 // turn away from you, so he reads as a shape cut out of the night.
 function suitMaterial(fade: N) {
   const m = new THREE.MeshBasicNodeMaterial();
-  const n: N = mx_noise_float(positionWorld.mul(14)).mul(0.5).add(0.5);
+  const n: N = fbmT(positionWorld.mul(14), 4).mul(2).sub(1).mul(0.5).add(0.5);
   const rim: N = pow(float(1).sub(abs(dot(normalView, positionViewDirection))), float(3));
   m.colorNode = vec3(0.006, 0.005, 0.006).add(vec3(0.035, 0.04, 0.05).mul(rim).mul(n.mul(0.5).add(0.5)));
   m.alphaHash = true;
@@ -46,8 +47,8 @@ function suitMaterial(fade: N) {
 }
 function skinMaterial(fade: N) {
   const m = new THREE.MeshStandardNodeMaterial();
-  const n: N = mx_noise_float(positionWorld.mul(40)).mul(0.5).add(0.5);
-  const blotch: N = smoothstep(0.55, 0.8, mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5));
+  const n: N = fbmT(positionWorld.mul(40), 4).mul(2).sub(1).mul(0.5).add(0.5);
+  const blotch: N = smoothstep(0.55, 0.8, snoiseT(positionWorld.mul(9)).mul(0.5).add(0.5));
   m.colorNode = mix(vec3(0.34, 0.36, 0.3), vec3(0.2, 0.22, 0.18), n.mul(0.6)).sub(vec3(0.06, 0.07, 0.04).mul(blotch));
   m.roughnessNode = float(0.6);
   m.alphaHash = true;
@@ -56,7 +57,7 @@ function skinMaterial(fade: N) {
 }
 function toothMaterial(fade: N) {
   const m = new THREE.MeshStandardNodeMaterial();
-  const n: N = mx_noise_float(positionWorld.mul(90)).mul(0.5).add(0.5);
+  const n: N = fbmT(positionWorld.mul(90), 4).mul(2).sub(1).mul(0.5).add(0.5);
   m.colorNode = mix(vec3(0.72, 0.62, 0.3), vec3(0.45, 0.36, 0.14), n);
   m.roughnessNode = float(0.4);
   // the grin catches light even in the dark, a little

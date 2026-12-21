@@ -109,8 +109,8 @@ async function main() {
   scene.add(terrain, createTrees(), createEstate());
   const sky = createSky(scene);
   const roofMap = roofHeightMap(house.collider);
-  const rain = createRain(q.tier === 'low' ? 5000 : q.tier === 'medium' ? 9000 : 16000, roofMap);
-  const grass = createGrass(q.tier === 'low' ? 20000 : q.tier === 'medium' ? 45000 : 90000, roofMap.tex, roofMap, pathWear);
+  const rain = createRain(q.tier === 'low' ? 4000 : q.tier === 'medium' ? 7000 : 12000, roofMap);
+  const grass = createGrass(q.tier === 'low' ? 14000 : q.tier === 'medium' ? 28000 : q.tier === 'high' ? 45000 : 70000, roofMap.tex, roofMap, pathWear);
   scene.add(rain.mesh, grass.mesh);
   storm.onStrike = (dir) => sky.bolt(dir);
   // storm-dark air: far things sink into it, and it lightens with each flash
@@ -228,6 +228,18 @@ async function main() {
 
   window.addEventListener('resize', () => stack.resize());
 
+  // Dynamic resolution: hold the frame rate by rendering fewer pixels when
+  // the GPU struggles, and more again when there's room. Slow to react, so it
+  // doesn't pump.
+  const maxRatio = q.pixelRatio;
+  let ratio = maxRatio, low = 0, high = 0;
+  const adapt = (f: number) => {
+    if (params.has('fixedres')) return;
+    if (f < 45) { low++; high = 0; } else if (f > 58) { high++; low = 0; } else { low = high = 0; }
+    if (low >= 3 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.85); stack.renderer.setPixelRatio(ratio); low = 0; }
+    if (high >= 8 && ratio < maxRatio) { ratio = Math.min(maxRatio, ratio * 1.08); stack.renderer.setPixelRatio(ratio); high = 0; }
+  };
+
   // -------------------------------------------------------------- the loop
   let last = performance.now(), frames = 0, fpsT = 0, fps = 0, frozenTime: number | null = null, simT = 0;
   const loop = () => {
@@ -238,11 +250,11 @@ async function main() {
     tick(dt, simT);
     stack.render();
     frames++; fpsT += dt;
-    if (fpsT > 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; }
+    if (fpsT > 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; adapt(fps); }
     if (debug) {
       const p = ctl.position;
       const px = p.x / FT + WARP.center[0], pz = p.z / FT + WARP.center[1];
-      statusEl.textContent = `${stack.backend} ${q.tier}  ${fps.toFixed(0)} fps\nplan ${px.toFixed(1)}, ${pz.toFixed(1)} ft  y ${(p.y / FT).toFixed(1)} ft  yaw ${((ctl.yaw * 180) / Math.PI).toFixed(0)}`;
+      statusEl.textContent = `${stack.backend} ${q.tier}  ${fps.toFixed(0)} fps  res ${(ratio * 100).toFixed(0)}%\nplan ${px.toFixed(1)}, ${pz.toFixed(1)} ft  y ${(p.y / FT).toFixed(1)} ft  yaw ${((ctl.yaw * 180) / Math.PI).toFixed(0)}`;
     }
   };
   // ?manual: the screenshot tool drives frames itself (headless WebGPU can't present to a canvas)
