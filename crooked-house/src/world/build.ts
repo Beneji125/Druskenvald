@@ -213,7 +213,8 @@ function buildWall(gb: GeoBuilder, f: Floor, w: Wall, ops: Placed[], roomAt: (x:
           windows.push({ floor: f.id, center: toWorld(mid[0], (sill + head) / 2, mid[1]), normal: new THREE.Vector3(nrm[0], 0, nrm[1]), width: Math.hypot(pbp[0] - pa[0], pbp[1] - pa[1]) * FT, height: (head - sill) * FT, glass: o.kind === 'glass' });
           const lx = mid[0] + nrm[0] * (t / 2 + 1.2), lz = mid[1] + nrm[1] * (t / 2 + 1.2);
           const rl = roomAt(lx, lz), rr = roomAt(mid[0] - nrm[0] * (t / 2 + 1.2), mid[1] - nrm[1] * (t / 2 + 1.2));
-          const outLeft = !rl || !!rl.outdoor ? true : (!rr || !!rr.outdoor) ? false : null;
+          let outLeft = !rl || !!rl.outdoor ? true : (!rr || !!rr.outdoor) ? false : null;
+          if (o.out) outLeft = (o.out[0] - mid[0]) * nrm[0] + (o.out[1] - mid[1]) * nrm[1] > 0;
           windowFitting(gb, glassB, pa, pbp, t, sill, head, o.kind === 'glass', outLeft);
         }
       }

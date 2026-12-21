@@ -10,7 +10,7 @@
 //   ?warp=0..1                       how crooked (0 = straight, for checking the plan)
 
 import * as THREE from 'three/webgpu';
-import { chooseQuality } from './engine/quality';
+import { chooseQuality, rememberQuality, type Tier } from './engine/quality';
 import { createRenderStack } from './engine/renderer';
 import { buildHouse } from './world/build';
 import { makeSurfaceMaterial, makeGlassMaterial, makeOutsideGlassMaterial, makeGlowWindowMaterial } from './materials/library';
@@ -188,7 +188,7 @@ async function main() {
     const [x, z, f, yaw, pitch] = at.split(',');
     spawnAt(Number(x), Number(z), isNaN(Number(f)) ? f : Number(f), Number(yaw || 0), Number(pitch || 0));
   } else if (start === 'gate') {
-    spawnAt(52, 216, -2, 0, 3);           // inside the open gate, the house up the hill ahead
+    spawnAt(52, 207, -2, 0, 5);           // just inside the open gate, the house up the hill ahead
   } else if (start === 'foyer') {
     spawnAt(46.5, 86, 'F1', 0, 4);
   } else {
@@ -205,10 +205,31 @@ async function main() {
     frontDoor: house.doors.find((d) => d.id === 'front-door')!,
     flash: (k) => { whiteout.style.transition = 'none'; whiteout.style.opacity = String(k); requestAnimationFrame(() => { whiteout.style.transition = 'opacity 1.6s ease-out'; whiteout.style.opacity = '0'; }); },
     teleport: (x, z, f, yaw) => spawnAt(x, z, f, yaw, 0),
+    lantern,
+    noEnding: params.has('free'),
+    finish: () => {
+      const end = document.getElementById('end')!;
+      end.hidden = false;
+      requestAnimationFrame(() => end.classList.add('shown'));
+      document.exitPointerLock?.();
+      audio.volume(0.35);
+    },
   }, start === 'foyer' ? 'inside' : start);
+  // the foyer's other doors won't open: this visit ends in the foyer
+  const STUCK: Record<string, string> = {
+    'parlor-foyer': 'The door won\u2019t move. Something on the other side is leaning against it.',
+    'gallery-foyer': 'The handle turns. The door does not.',
+    'foyer-hall': 'It is shut fast, as if the frame has closed on it.',
+  };
+  let rattles = 0;
+  for (const d of house.doors) if (STUCK[d.id]) d.state = 'stuck';
+  doors.onRattle = (d) => {
+    audio.rattle(d.hinge);
+    if (STUCK[d.id]) captions.say(rattles++ < 3 ? STUCK[d.id] : 'Not yet.', { seconds: 3.5 });
+    else if (d.id === 'front-door') captions.say('It will not open.', { seconds: 3 });
+  };
   if (params.has('still')) storm.setFrozen(true);
   prologueRef = prologue;
-  doors.onRattle = (d) => audio.rattle(d.hinge);
   doors.onSwing = (d, rate) => audio.door(d.hinge, rate);
   ctl.onInteract = () => {
     if (inter.examine()) return;
@@ -260,8 +281,15 @@ async function main() {
   // ?manual: the screenshot tool drives frames itself (headless WebGPU can't present to a canvas)
   if (params.has('manual')) veil.style.display = 'none'; else stack.renderer.setAnimationLoop(loop);
 
-  veilMsg.textContent = ctl.locked ? '' : 'click to begin';
-  veil.addEventListener('click', () => { audio.start(); veil.classList.add('gone'); stack.renderer.domElement.requestPointerLock?.(); });
+  // the start screen: begin, or choose a quality (remembered; reloads)
+  veilMsg.hidden = true;
+  document.getElementById('veil-go')!.hidden = false;
+  document.querySelectorAll<HTMLButtonElement>('#veil .q button').forEach((b) => {
+    if (b.dataset.q === q.tier) b.classList.add('on');
+    b.addEventListener('click', () => { rememberQuality(b.dataset.q as Tier); const u = new URL(location.href); u.searchParams.delete('quality'); location.href = u.toString(); });
+  });
+  document.getElementById('begin')!.addEventListener('click', () => { audio.start(); veil.classList.add('gone'); stack.renderer.domElement.requestPointerLock?.(); });
+  document.getElementById('again')!.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('start', 'gate'); location.href = u.toString(); });
   stack.renderer.domElement.addEventListener('click', () => audio.start());
 
   // ------------------------------------------- hooks for the screenshot tool

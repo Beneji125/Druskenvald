@@ -21,6 +21,7 @@ export interface Controller {
   onInteract?: () => void;
   onStep?: (speed: number) => void;
   shake: { roll: number; pitch: number; yaw: number };   // offsets laid on by events (nausea, a strike)
+  frozen: boolean;                // no walking (the ending)
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -39,7 +40,7 @@ export function createController(camera: THREE.PerspectiveCamera, dom: HTMLEleme
   const ray = new THREE.Ray();
 
   const ctl: Controller = {
-    camera, bvh, position: pos, yaw: 0, pitch: 0, fly: false, moving: 0, locked: false, shake: { roll: 0, pitch: 0, yaw: 0 },
+    camera, bvh, position: pos, yaw: 0, pitch: 0, fly: false, moving: 0, locked: false, shake: { roll: 0, pitch: 0, yaw: 0 }, frozen: false,
     update, teleport(p, yaw, pitch) { pos.copy(p); vel.set(0, 0, 0); if (yaw !== undefined) ctl.yaw = yaw; if (pitch !== undefined) ctl.pitch = pitch; placeCamera(0); },
   };
 
@@ -114,8 +115,17 @@ export function createController(camera: THREE.PerspectiveCamera, dom: HTMLEleme
     if (keys.has('KeyS') || keys.has('ArrowDown')) wish.sub(fwd);
     if (keys.has('KeyD') || keys.has('ArrowRight')) wish.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) wish.sub(right);
+    if (ctl.frozen) wish.set(0, 0, 0);
     const hurry = keys.has('ShiftLeft') || keys.has('ShiftRight');
     if (wish.lengthSq() > 0) wish.normalize();
+
+    if (ctl.frozen) {
+      // held where you stand: no walking, no creeping down a ramp
+      vel.set(0, 0, 0);
+      ctl.moving = 0;
+      placeCamera(dt);
+      return;
+    }
 
     if (ctl.fly) {
       const sp = hurry ? 8 : 3;

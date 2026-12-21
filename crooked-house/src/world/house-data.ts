@@ -172,6 +172,8 @@ export const SECOND: Floor = {
     { kind: 'window', a: [71.2, 62.3], b: [75.6, 62.3] },
     { kind: 'window', a: [34.2, 23], b: [38.2, 23], sill: 3, head: 8 },     // between the little beds
     { kind: 'window', a: [83, 27.5], b: [83, 30.5], sill: 4, head: 7.5 },   // bathroom, small
+    // high over the front door, lighting the foyer's void when the sky flashes
+    { kind: 'window', a: [47.6, 85.5], b: [42.4, 85.5], sill: 2.8, head: 9.2, out: [45, 92] },
     { kind: 'window', ...pair(arcOpening(s.cx, s.cz, s.r, 254, 3)) },
     { kind: 'window', ...pair(arcOpening(s.cx, s.cz, s.r, 214, 3)) },
     { kind: 'window', ...pair(arcOpening(s.cx, s.cz, s.r, 177, 3)) },

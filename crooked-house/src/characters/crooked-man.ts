@@ -10,7 +10,7 @@
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { positionWorld, vec3, float, mix, smoothstep, uniform, pow, abs, dot, normalView, positionViewDirection } from 'three/tsl';
+import { positionWorld, vec3, float, mix, smoothstep, uniform, pow, abs, dot, normalViewGeometry, positionViewDirection } from 'three/tsl';
 
 type N = any;
 import { snoiseT, fbmT } from '../materials/noisetex';
@@ -34,13 +34,15 @@ function limb(len: number, r0: number, r1: number, seed = 1, sides = 9) {
   return clean(new THREE.LatheGeometry(pts.reverse(), sides));
 }
 
-// His clothes drink the light: near-black, only a faint cold rim where they
-// turn away from you, so he reads as a shape cut out of the night.
+// His clothes drink the light: black, only a faint cold rim where they turn
+// away from you, so he reads as a shape cut out of the night. (The tone curve
+// lifts even tiny values toward grey, so the body is true black and the rim
+// is kept very small.)
 function suitMaterial(fade: N) {
   const m = new THREE.MeshBasicNodeMaterial();
   const n: N = fbmT(positionWorld.mul(14), 4).mul(2).sub(1).mul(0.5).add(0.5);
-  const rim: N = pow(float(1).sub(abs(dot(normalView, positionViewDirection))), float(3));
-  m.colorNode = vec3(0.006, 0.005, 0.006).add(vec3(0.035, 0.04, 0.05).mul(rim).mul(n.mul(0.5).add(0.5)));
+  const rim: N = pow(float(1).sub(abs(dot(normalViewGeometry, positionViewDirection))), float(3));
+  m.colorNode = vec3(0.016, 0.018, 0.025).mul(rim).mul(n.mul(0.5).add(0.5));
   m.alphaHash = true;
   m.opacityNode = fade;
   return m;
@@ -78,13 +80,14 @@ export interface CrookedMan {
   fade: { value: number };
   hat: THREE.Group;
   setPose(name: 'stand' | 'wave' | 'bow' | 'gone', blend?: number): void;
+  talk(seconds: number): void;
   update(dt: number, t: number, lookAt?: THREE.Vector3): void;
 }
 
 export function createCrookedMan(): CrookedMan {
   const fade = uniform(1) as N;
   const suit = suitMaterial(fade), skin = skinMaterial(fade), teeth = toothMaterial(fade);
-  const black = plainMaterial(0x010101, fade, 0.9), shirt = plainMaterial(0x0c0b08, fade, 0.9), hatMat = suitMaterial(fade), hair = plainMaterial(0xb8b4a8, fade, 0.9);
+  const black = plainMaterial(0x010101, fade, 0.9), shirt = plainMaterial(0x070605, fade, 0.9), hatMat = suitMaterial(fade), hair = plainMaterial(0xb8b4a8, fade, 0.9);
   const S = 1.0;   // metres; he stands about 2.3 m to the hat's crown
 
   const root = new THREE.Group(); root.name = 'crooked-man';
@@ -231,7 +234,7 @@ export function createCrookedMan(): CrookedMan {
     spine, chest, neck, head, shL: armL.shoulder, elL: armL.elbow, wrL: armL.wrist, shR: armR.shoulder, elR: armR.elbow, wrR: armR.wrist,
     hipL: legL.hip, knL: legL.knee, hipR: legR.hip, knR: legR.knee,
   };
-  let from: Pose = STAND, to: Pose = STAND, k = 1, cur = 'stand';
+  let from: Pose = STAND, to: Pose = STAND, k = 1, cur = 'stand', talkT = 0;
   const hatHome = { p: hat.position.clone(), r: hat.rotation.clone(), parent: head };
 
   const api: CrookedMan = {
@@ -247,6 +250,7 @@ export function createCrookedMan(): CrookedMan {
       if (name === 'bow') { armR.wrist.attach(hat); hat.position.set(0, -0.12, 0.06); hat.rotation.set(Math.PI / 2, 0, 0); }
       else if (hat.parent !== hatHome.parent) { hatHome.parent.add(hat); hat.position.copy(hatHome.p); hat.rotation.copy(hatHome.r); }
     },
+    talk(seconds) { talkT = seconds; },
     update(dt, t, lookAt) {
       const bt = (api as unknown as { blendT?: number }).blendT ?? 0.8;
       k = Math.min(1, k + dt / bt);
@@ -262,7 +266,14 @@ export function createCrookedMan(): CrookedMan {
       for (const f of [...armL.fingers, ...armR.fingers]) f.rotation.x = -0.25 - 0.25 * (Math.sin(t * 2.3 + f.position.x * 90) * 0.5 + 0.5);
       if (cur === 'wave') { armR.elbow.rotation.z = 0.6 + Math.sin(t * 5) * 0.45; }
       spine.rotation.x += Math.sin(t * 0.8) * 0.02;
-      root.position.y = Math.sin(t * 1.1) * 0.005;
+      // never still: the weight shifts from hip to hip, the body sways like something hung
+      spine.rotation.z += Math.sin(t * 0.55) * 0.07 + Math.sin(t * 1.9) * 0.015;
+      hips.rotation.z = Math.sin(t * 0.55 + 0.6) * 0.04;
+      root.rotation.z = Math.sin(t * 0.37) * 0.035;
+      // speaking: the head bobs on the words, the jaw of the grin working
+      talkT = Math.max(0, talkT - dt);
+      if (talkT > 0) { head.rotation.x += Math.abs(Math.sin(t * 11)) * 0.07; neck.rotation.z += Math.sin(t * 3.1) * 0.05; }
+      hips.position.y = 1.02 * S + Math.sin(t * 1.1) * 0.005;
       if (lookAt) {
         // the whole body turns, slowly, to keep facing you
         const p = root.getWorldPosition(new THREE.Vector3());

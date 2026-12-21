@@ -25,6 +25,7 @@ export interface Opening {
   sill?: number;   // above this floor (windows)
   head?: number;   // top of the opening above this floor
   state?: 'open' | 'ajar' | 'closed' | 'locked' | 'stuck';
+  out?: P;         // a point known to be outdoors, for windows with no room on either side
   note?: string;
 }
 

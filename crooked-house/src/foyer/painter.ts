@@ -268,8 +268,11 @@ export function paintDruskenvalds(W: number, H: number): { canvas: HTMLCanvasEle
   ctx.fillStyle = '#0e0e10'; ctx.beginPath(); ctx.arc(mx + hr * 0.09, my - hr * 0.05, hr * 0.2, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   painterlyPass(ctx, rand, W, H);
-  soften(ctx, W, H, 1.6);
-  age(ctx, rand, W, H, 0.5);
+  soften(ctx, W, H, 2.6);
+  soften(ctx, W, H, 1.2);
+  age(ctx, rand, W, H, 0.8);
+  // the cold light from below: the faces go grey-green, the rest sinks
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(150,170,160)'; ctx.fillRect(0, 0, W, H); ctx.restore();
   return { canvas, eyes };
 }
 

@@ -40,7 +40,7 @@ const STRIPS: Strip[] = [
   { a: [34.02, 63.3], b: [34.02, 89.7], n: [1, 0], y0: 2.4, y1: 10.1, skip: [[70.4, 75], [76.2, 87.8]] },           // west, ground floor (Lockwoods hang in the gap)
   { a: [34.8, 67.9], b: [34.8, 85.1], n: [1, 0], y0: 11.4, y1: 20.4 },                                           // west, over the void
   { a: [33.9, 89.72], b: [54.7, 89.72], n: [0, -1], y0: 2.4, y1: 9.6, skip: [[43.3, 49.7]] },                    // south, either side of the front door
-  { a: [34.8, 85.1], b: [54.6, 85.1], n: [0, -1], y0: 11.4, y1: 20.4 },                                          // south, over the void
+  { a: [34.8, 85.1], b: [54.6, 85.1], n: [0, -1], y0: 11.4, y1: 20.4, skip: [[41.3, 48.7]] },                                          // south, over the void
   { a: [54.68, 63.3], b: [54.68, 89.7], n: [-1, 0], y0: 2.4, y1: 10.1, skip: [[78.7, 82.9], [83.4, 89.4], [65.2, 73.6]], stair: true },  // east, with the stair (Druskenvalds, guests)
   { a: [54.6, 62.9], b: [54.6, 85.1], n: [-1, 0], y0: 11.4, y1: 20.4, stair: true },                             // east, over the void
   { a: [33.9, 63.1], b: [54.7, 63.1], n: [0, 1], y0: 2.4, y1: 10.1, skip: [[36.2, 40.8]], stair: true },         // north, with the stair

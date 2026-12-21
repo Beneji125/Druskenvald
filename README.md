@@ -182,18 +182,22 @@ source for anyone determined.
 
 ## The Crooked House
 
-A first-person, solo walk through the Crooked House (chapter 12), in the
-browser: `crooked-house/` is its source, `docs/crooked-house/` the built
-copy GitHub Pages serves. It isn't linked from the map yet. In development:
-Phase 1 is the arrival, the porch and the foyer at final quality (the rest of
-the house is still a lit greybox you can walk).
+A first-person, solo vignette at the Crooked House (chapter 12), in the
+browser, about ten minutes long: `crooked-house/` is its source,
+`docs/crooked-house/` the built copy GitHub Pages serves. It isn't linked
+from the map yet. It was an experiment and is finished at this scope: the
+arrival, the porch and the foyer are built to final quality; the rest of the
+house exists as a lit greybox (reachable with `?free`) and isn't planned.
 
-What's in Phase 1: the walk up from the open gate at dusk, the house twisting
-into its true shape, the Crooked Man's welcome on the porch, the storm
-breaking, No Escape, the door that opens by itself and settles shut behind
-you; the foyer's portraits (their eyes follow you), the Lockwood painting,
-the Druskenvalds and the guests' toothless portrait, the swaying chandelier,
-teeth to find, things to look at closely (E); synthesised sound throughout.
+The visit: a start screen (quality choice), the walk up from the open gate
+at dusk, the house twisting into its true shape, the Crooked Man's welcome
+on the porch, the storm breaking, No Escape, the door that opens by itself
+and settles shut behind you; the foyer's portraits (their eyes follow you),
+the Lockwood painting, the Druskenvalds and the guests' toothless portrait,
+the swaying chandelier, teeth to find, things to look at closely (E). The
+foyer's other doors are stuck. Climbing the stair ends it: the lantern
+dies, he is on the landing in the next flash, and an end card follows.
+Synthesised sound throughout.
 
 It's a separate small project (TypeScript, Vite, Three.js with its WebGPU
 renderer, falling back to WebGL2), because a real-time 3D game needs ES
@@ -214,7 +218,8 @@ hurry (the crooked floors can trip you), E or click to open a door. With
 the whole arrival), `?voice=silent` (subtitles only, no murmur), `?quality=low|medium|high|ultra` (remembered), `?webgl`
 (force WebGL2), `?debug`, `?at=x,z,floor,yaw,pitch` (start at a plan
 position in feet; floor `F1`/`F2`/`F3`/`AT`/`PORCH`), `?still` (no automatic
-lightning), `?warp=0` (a straight house, for checking the plan), and
+lightning), `?free` (no ending: climb on into the greybox upper floors),
+`?fixedres` (no automatic resolution scaling), `?warp=0` (a straight house, for checking the plan), and
 `?scene=lab&set=walls|floors|wood` (the material lab).
 
 **Where things are:**
@@ -248,11 +253,15 @@ lightning), `?warp=0` (a straight house, for checking the plan), and
 - `node tools/check-dist.mjs [webgl]`: checks the built copy boots and renders.
 - `node tools/plan-overlay.mjs`: draws the traced plan over the maps, to
   check the trace by eye.
-- `node tools/arrival-test.mjs`: plays the arrival from the gate and checks
-  every stage happens, in order.
+- `node tools/arrival-test.mjs`: plays the visit from the gate and checks
+  every stage happens, in order, through the ending to the end card.
 - `node tools/sound-check.mjs`: runs the sound in a short scene and prints
   levels (catches silence, clipping and errors; it can't judge how it sounds).
 - `node tools/stats.mjs`: draw calls and triangles per quality tier.
+- `node tools/bench.mjs`: milliseconds per frame at the porch, foyer and
+  yard (on the software renderer, so compare runs, not absolute numbers).
+- `node tools/ending-shots.mjs`: the start screen, the ending's flash and
+  the end card, for review.
 - `node tools/paint-preview.mjs`: the portrait painter's output, as one sheet.
 
 **Art you supply** goes in `crooked-house/public/art/` (currently the Lockwood
