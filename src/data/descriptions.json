@@ -964,6 +964,33 @@
       "body": "<p class=\"panel-body\">A member of a travelling theatre troupe, met on the road between the Drowned Crossroads and Foxwillow.</p>"
     }
   },
+  "GALLERY_SECTIONS": [
+    {
+      "title": "Outsiders",
+      "npcs": [
+        "phillip",
+        "adela",
+        "corran",
+        "dantry",
+        "lotte",
+        "mira",
+        "pip",
+        "vessa"
+      ]
+    },
+    {
+      "places": [
+        "wm_dawns_gate",
+        "wm_crimson"
+      ]
+    },
+    {
+      "places": [
+        "wm_drowned",
+        "wm_murkwater"
+      ]
+    }
+  ],
   "WM_SCENES": {
     "wm_village": [
       "scenes/SCENE_Chapter11_Wickermoor_Village.webp",

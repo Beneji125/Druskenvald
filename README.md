@@ -109,7 +109,14 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   each NPC's `location` in `NPCS` (a Wickermoor id like `wm_village`; if
   left out, the first place their name comes up). Bios are each entry's
   `body`. Someone a group met who isn't named in their story text can be
-  added with `metBy`, e.g. `"metBy": ["1", "3"]`.
+  added with `metBy`, e.g. `"metBy": ["1", "3"]`. The GM sees everyone.
+  `GALLERY_SECTIONS` in `descriptions.json` changes how people are filed:
+  `{ "title": "Outsiders", "npcs": ["phillip", "adela", …] }` puts those
+  people under their own heading, in that order, after the places;
+  `{ "places": ["wm_dawns_gate", "wm_crimson"] }` shows several places'
+  people as one section. Its heading names only the places the visitor
+  has unlocked (group 3 sees just "Dawn's Gate"), so it gives nothing
+  away. People not met by the visitor's party never appear either way.
 - **Chronicle:** each group's story in the order it was played, from
   `STORY_ORDER` in `descriptions.json` — one list per group of beats like
   `{ "place": "wm_village", "beat": "Arrival", "date": "14 Mar 2026" }`.
