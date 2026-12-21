@@ -42,10 +42,7 @@ source-assets/    Large working files, not part of the published site
   originals/       full-quality masters of everything optimize_assets.py
                    has compressed (same folder layout as docs/)
   crooked-house/   maps 12.1-12.4 (clean and gridded) and the Lockwood
-                   family portrait: reference for the 3D Crooked House
-
-crooked-house/    The Crooked House in 3D (see "The Crooked House" below);
-                   builds into docs/crooked-house/
+                   family portrait: chapter 12 reference
 
 build.js          Combines src/* into docs/index.html — run after any edit
                    under src/: `node build.js`
@@ -179,93 +176,6 @@ Character names in `GROUPS` and the admin password reach the page only as
 hashes, and locked lore is never rendered until unlocked — enough to keep
 casual spoilers hidden, though the lore text itself is still in the page
 source for anyone determined.
-
-## The Crooked House
-
-A first-person, solo vignette at the Crooked House (chapter 12), in the
-browser, about ten minutes long: `crooked-house/` is its source,
-`docs/crooked-house/` the built copy GitHub Pages serves. It isn't linked
-from the map yet. It was an experiment and is finished at this scope: the
-arrival, the porch and the foyer are built to final quality; the rest of the
-house exists as a lit greybox (reachable with `?free`) and isn't planned.
-
-The visit: a start screen (quality choice), the walk up from the open gate
-at dusk, the house twisting into its true shape, the Crooked Man's welcome
-on the porch, the storm breaking, No Escape, the door that opens by itself
-and settles shut behind you; the foyer's portraits (their eyes follow you),
-the Lockwood painting, the Druskenvalds and the guests' toothless portrait,
-the swaying chandelier, teeth to find, things to look at closely (E). The
-foyer's other doors are stuck. Climbing the stair ends it: the lantern
-dies, he is on the landing in the next flash, and an end card follows.
-Synthesised sound throughout.
-
-It's a separate small project (TypeScript, Vite, Three.js with its WebGPU
-renderer, falling back to WebGL2), because a real-time 3D game needs ES
-modules, a bundler and shader tooling that the lore site doesn't.
-
-```
-cd crooked-house
-npm install
-npm run dev          # http://localhost:5173/?debug
-npm run build        # type-check and bundle into ../docs/crooked-house (commit it)
-```
-
-**Controls:** click to look around, WASD or the arrows to walk, Shift to
-hurry (the crooked floors can trip you), E or click to open a door. With
-`?debug`: F flies, L calls down lightning.
-
-**URL options:** `?start=gate|porch|foyer` (where to begin; default the gate,
-the whole arrival), `?voice=silent` (subtitles only, no murmur), `?quality=low|medium|high|ultra` (remembered), `?webgl`
-(force WebGL2), `?debug`, `?at=x,z,floor,yaw,pitch` (start at a plan
-position in feet; floor `F1`/`F2`/`F3`/`AT`/`PORCH`), `?still` (no automatic
-lightning), `?free` (no ending: climb on into the greybox upper floors),
-`?fixedres` (no automatic resolution scaling), `?warp=0` (a straight house, for checking the plan), and
-`?scene=lab&set=walls|floors|wood` (the material lab).
-
-**Where things are:**
-
-- `src/world/house-data.ts`: the house, traced from maps 12.1 to 12.4 in
-  feet on the maps' 5 ft grid (x east, z south): walls, doors, windows,
-  rooms, stairs, railings. Move a wall here and it moves in the game.
-- `src/world/warp.ts`: the house's crookedness, one smooth distortion every
-  vertex passes through, so walls lean and floors heave without cracking.
-- `src/world/build.ts` and `geo.ts`: turn the plan into geometry, a
-  collision mesh (stairs as ramps) and door and window records.
-- `src/materials/library.ts`: every surface's material, generated in TSL
-  from the surface's position (no image textures). `src/world/surfaces.ts`
-  says which room uses which.
-- `src/lighting/`: the lantern and the storm. `src/engine/`: renderer, post
-  processing, quality tiers. `src/player/`: movement.
-- `src/world/exterior.ts`, `grounds.ts`, `trees.ts`, `estate.ts`: the outside.
-  `src/fx/`: sky, rain, grass, dust, haze. `src/audio/`: all the sound.
-- `src/foyer/`: the portraits (painted in code by `painter.ts`), chandelier,
-  dressing and teeth. `src/characters/crooked-man.ts`: him.
-- `src/game/prologue.ts`: the arrival, stage by stage. `src/world/state.ts`:
-  the live "how crooked, how ruined" controls the arrival drives.
-
-**Tools** (need Playwright, as for `tests/smoke.js`):
-
-- `node tools/shots.mjs [names]`: renders named viewpoints to `shots/`
-  (`QUALITY`, `WIDTH`, `HEIGHT`, `BACKEND=webgl`; `SCENE=lab SET=walls` for
-  the material lab). `python3 tools/sheet.py out.jpg a b c` makes a contact sheet.
-- `node tools/walk-test.mjs`: walks scripted routes (front door, walls,
-  both staircases, a door, the porch rail) and fails if any goes wrong.
-- `node tools/check-dist.mjs [webgl]`: checks the built copy boots and renders.
-- `node tools/plan-overlay.mjs`: draws the traced plan over the maps, to
-  check the trace by eye.
-- `node tools/arrival-test.mjs`: plays the visit from the gate and checks
-  every stage happens, in order, through the ending to the end card.
-- `node tools/sound-check.mjs`: runs the sound in a short scene and prints
-  levels (catches silence, clipping and errors; it can't judge how it sounds).
-- `node tools/stats.mjs`: draw calls and triangles per quality tier.
-- `node tools/bench.mjs`: milliseconds per frame at the porch, foyer and
-  yard (on the software renderer, so compare runs, not absolute numbers).
-- `node tools/ending-shots.mjs`: the start screen, the ending's flash and
-  the end card, for review.
-- `node tools/paint-preview.mjs`: the portrait painter's output, as one sheet.
-
-**Art you supply** goes in `crooked-house/public/art/` (currently the Lockwood
-family portrait; its master is in `source-assets/crooked-house/`).
 
 ## GitHub Pages
 
