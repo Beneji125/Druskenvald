@@ -25,9 +25,38 @@ jobs:
             echo "::error file=docs/index.html::docs/index.html is out of date — run 'node build.js' and commit the result."
             exit 1
           fi
+      - name: Build the Crooked House (type-check and bundle)
+        working-directory: crooked-house
+        run: |
+          npm ci
+          npm run build
+      - name: docs/crooked-house is up to date
+        run: |
+          if [ -n "$(git status --porcelain -- docs/crooked-house)" ]; then
+            git status --porcelain -- docs/crooked-house
+            echo "::error::docs/crooked-house is out of date: run 'npm run build' in crooked-house/ and commit the result."
+            exit 1
+          fi
       - name: Install a headless browser
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Browser smoke test (every group's panels, Codex and Chronicle)
         run: node tests/smoke.js
+      # The runners have no GPU: WebGL2 runs on SwiftShader reliably, so the
+      # blocking checks use it (the game code is the same on both backends).
+      - name: Crooked House boots from the built files
+        run: node crooked-house/tools/check-dist.mjs webgl
+      - name: Crooked House movement (doors, walls, both staircases, porch rail)
+        working-directory: crooked-house
+        env:
+          BACKEND: webgl
+        run: node tools/walk-test.mjs
+      - name: Crooked House arrival (gate, the turn, the welcome, the storm, the porch)
+        working-directory: crooked-house
+        env:
+          BACKEND: webgl
+        run: node tools/arrival-test.mjs
+      - name: Crooked House on WebGPU (informational)
+        continue-on-error: true
+        run: node crooked-house/tools/check-dist.mjs

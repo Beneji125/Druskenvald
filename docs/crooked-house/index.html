@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Crooked House</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { font-family: Georgia, 'Times New Roman', serif; color: #cdbfa6; }
+    canvas { display: block; }
+    #veil { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            flex-direction: column; gap: 1.2rem; background: radial-gradient(#0b0a09, #000 70%);
+            cursor: pointer; transition: opacity 1.2s ease; z-index: 2; text-align: center; }
+    #veil.gone { opacity: 0; pointer-events: none; }
+    #veil h1 { font-weight: normal; letter-spacing: .35em; font-size: 1.6rem; margin: 0; }
+    #veil p { margin: 0; opacity: .6; font-size: .95rem; letter-spacing: .08em; }
+    #status { position: fixed; left: 12px; bottom: 10px; font: 12px/1.4 ui-monospace, monospace;
+              color: #8f8; opacity: .8; white-space: pre; z-index: 3; pointer-events: none; }
+  </style>
+  <script type="module" crossorigin src="./assets/index-QG3qNmXQ.js"></script>
+</head>
+<body>
+  <div id="veil"><h1>THE CROOKED HOUSE</h1><p id="veil-msg">click to begin</p></div>
+  <div id="status"></div>
+</body>
+</html>
