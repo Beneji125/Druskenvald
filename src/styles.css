@@ -397,6 +397,8 @@
     border-color: var(--cream);
     color: var(--cream);
   }
+  /* (display:flex above would otherwise beat the hidden attribute.) */
+  .zoom-btn[hidden], .zoom-controls-divider[hidden] { display: none; }
   .zoom-controls-divider {
     height: 1px;
     background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
@@ -454,6 +456,19 @@
   /* The outlines live in their own overlay (see refreshHotspots in
      js/map.js) and only the overlay's opacity animates — the GPU fades the
      already-drawn layer instead of the map graphic repainting every frame. */
+  /* The party's route (js/route.js). Sizes are in map pixels (the map is
+     3000 wide), so it scales with zoom like the map's own ink. */
+  .route-overlay { pointer-events: none; display: none; }
+  .route-overlay.shown { display: block; }
+  .route-reveal { fill: none; stroke: #fff; stroke-width: 60; stroke-linecap: round; stroke-linejoin: round; }
+  .route-halo { fill: none; stroke: rgba(13,10,7,0.55); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+  .route-line { fill: none; stroke: #b8382a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 20; }
+  .route-arrow { fill: #b8382a; stroke: rgba(13,10,7,0.7); stroke-width: 4; paint-order: stroke; }
+  .route-marker rect { fill: rgba(13,10,7,0.85); stroke: #c9a96e; stroke-width: 3; }
+  .route-marker text { fill: #e8d5a3; font-family: 'Cinzel', serif; font-size: 30px; font-weight: 600; }
+  .route-markers { transition: opacity 0.6s ease 0.3s; }
+  .route-markers.route-markers-wait { opacity: 0; transition: none; }
+
   .new-lore-overlay { pointer-events: none; display: none; }
   .new-lore-overlay.has-new {
     display: block;
@@ -1305,7 +1320,7 @@
     top: calc(100% + 0.6rem);
     right: 0;
     z-index: 20;
-    width: 300px;
+    width: 340px;
     max-height: min(70vh, 560px);
     flex-direction: column;
     background: var(--panel-bg);
@@ -1364,6 +1379,27 @@
     opacity: 0.75;
     padding: 0.3rem 0.4rem;
   }
+
+  /* Lore search results: where the passage is, then an excerpt. */
+  .index-lore-hit { flex-direction: column; align-items: stretch; gap: 0.15rem; padding: 0.4rem; }
+  .index-lore-hit + .index-lore-hit { border-top: 1px dashed rgba(61,42,26,0.6); }
+  .index-hit-where { font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.05em; color: var(--gold); }
+  .index-hit-section { color: var(--cream-dim); }
+  .index-snippet { font-size: 0.85rem; line-height: 1.4; color: var(--cream-dim); }
+  .index-snippet mark, mark.search-hit {
+    background: rgba(201,169,110,0.28);
+    color: var(--cream);
+    border-radius: 2px;
+    padding: 0 0.1em;
+  }
+  /* In a panel opened from a search, the matches glow briefly, then stay
+     softly marked. */
+  mark.search-hit { animation: search-hit-glow 1.6s ease-out 1; }
+  @keyframes search-hit-glow {
+    0%, 40% { background: rgba(201,169,110,0.6); box-shadow: 0 0 10px rgba(201,169,110,0.6); }
+    100% { background: rgba(201,169,110,0.28); box-shadow: none; }
+  }
+  @media print { mark.search-hit { background: none; color: inherit; } }
 
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }

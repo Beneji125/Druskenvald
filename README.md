@@ -29,7 +29,11 @@ src/              Source files that get combined into docs/index.html
     map.js           hotspots, zoom & pan, switching maps
     panels.js        lore / species / NPC panels and lore images
     unlocks.js       character-name recognition and group unlocks
-    main.js          entry point and page-wide listeners
+    router.js        shareable links and Back/Forward
+    index.js         the 🔍 search: names and the text of readable lore
+    codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
+    route.js         the party's route on the Wickermoor map (👣)
+    main.js          entry point, page-wide listeners and printing
   data/
     descriptions.json   lore text, species, NPCs, groups/unlocks, image
                          and track references, chapters, locked teasers
@@ -59,7 +63,17 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   it). Back/Forward step through panels and maps. A link to a location the
   visitor's group hasn't unlocked just shows its locked "???" panel.
 - **Search:** 🔍 (or press `/`) lists provinces, discovered Wickermoor
-  locations, species, and people met in readable lore.
+  locations, species, and people met in readable lore. Typing three or more
+  letters also searches the *text* of everything the visitor can read
+  (provinces, their party's unlocked lore, species, and the people and
+  creatures they've met) and shows matching passages. Opening one jumps
+  to that passage with the words highlighted. Nothing the visitor can't
+  read is searched, so a search never gives away what's behind a "???".
+- **The party's route (👣):** on the Wickermoor map, draws the way the
+  visitor's party travelled, in the order of `STORY_ORDER`, with each
+  place marked with its Chronicle step numbers. Beings met along the way
+  count as part of the place the party was at. The GM sees the route of
+  whichever group the Chronicle is showing.
 - **Who am I:** 👤 shows which character the visitor is recognised as,
   lets them switch, or "Forget me".
 - **New lore:** Wickermoor locations with lore the visitor hasn't read yet
@@ -133,7 +147,10 @@ node build.js
 
 It needs [ffmpeg](https://ffmpeg.org/download.html). Images become WebP
 (quality 90; no visible difference at the size the site shows them) and
-music is re-encoded at LAME V0 with embedded cover art stripped. Originals
+music is re-encoded at LAME V4 (about 140–165 kbps) with embedded cover
+art stripped. To re-encode every published track from its master (e.g.
+after changing `MP3_VBR_QUALITY` in the script):
+`python optimize_assets.py --rebuild-audio --apply`. Originals
 are moved to `source-assets/originals/`, never deleted, and references in
 `src/` are updated automatically. The two maps and the cover image are
 left untouched.

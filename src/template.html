@@ -75,7 +75,7 @@
       <div id="index-widget">
         <button id="index-btn" class="icon-btn" onclick="toggleIndex()" title="Search the realm ( / )" aria-label="Search the realm" aria-expanded="false" aria-controls="index-popover">🔍</button>
         <div id="index-popover" role="dialog" aria-label="Search the realm">
-          <input type="search" id="index-filter" class="password-input" placeholder="Search places, species, people…" aria-label="Filter" oninput="renderIndex()">
+          <input type="search" id="index-filter" class="password-input" placeholder="Search places, people, lore…" aria-label="Filter" oninput="renderIndex()">
           <div id="index-results"></div>
         </div>
       </div>
@@ -151,6 +151,10 @@
 
     <!-- Zoom & Light Mode Controls -->
     <div id="zoom-controls">
+      <!-- The party's route across Wickermoor Hollow — see js/route.js.
+           Only shown on that map, once the party has been somewhere. -->
+      <button class="zoom-btn" id="route-btn" onclick="toggleRoute()" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
+      <div class="zoom-controls-divider" id="route-divider" hidden></div>
       <button class="zoom-btn" id="light-mode-btn" onclick="cycleLightingMode()" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
       <div class="zoom-controls-divider"></div>
       <button class="zoom-btn" id="zoom-in-btn" onclick="zoomIn()" title="Zoom in" aria-label="Zoom in">+</button>

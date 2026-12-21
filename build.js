@@ -54,6 +54,7 @@ const SCRIPT_FILES = [
   'router.js',
   'index.js',
   'codex.js',
+  'route.js',
   'main.js',
 ];
 

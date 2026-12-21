@@ -427,6 +427,8 @@
     border-color: var(--cream);
     color: var(--cream);
   }
+  /* (display:flex above would otherwise beat the hidden attribute.) */
+  .zoom-btn[hidden], .zoom-controls-divider[hidden] { display: none; }
   .zoom-controls-divider {
     height: 1px;
     background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
@@ -484,6 +486,19 @@
   /* The outlines live in their own overlay (see refreshHotspots in
      js/map.js) and only the overlay's opacity animates — the GPU fades the
      already-drawn layer instead of the map graphic repainting every frame. */
+  /* The party's route (js/route.js). Sizes are in map pixels (the map is
+     3000 wide), so it scales with zoom like the map's own ink. */
+  .route-overlay { pointer-events: none; display: none; }
+  .route-overlay.shown { display: block; }
+  .route-reveal { fill: none; stroke: #fff; stroke-width: 60; stroke-linecap: round; stroke-linejoin: round; }
+  .route-halo { fill: none; stroke: rgba(13,10,7,0.55); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+  .route-line { fill: none; stroke: #b8382a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 20; }
+  .route-arrow { fill: #b8382a; stroke: rgba(13,10,7,0.7); stroke-width: 4; paint-order: stroke; }
+  .route-marker rect { fill: rgba(13,10,7,0.85); stroke: #c9a96e; stroke-width: 3; }
+  .route-marker text { fill: #e8d5a3; font-family: 'Cinzel', serif; font-size: 30px; font-weight: 600; }
+  .route-markers { transition: opacity 0.6s ease 0.3s; }
+  .route-markers.route-markers-wait { opacity: 0; transition: none; }
+
   .new-lore-overlay { pointer-events: none; display: none; }
   .new-lore-overlay.has-new {
     display: block;
@@ -1335,7 +1350,7 @@
     top: calc(100% + 0.6rem);
     right: 0;
     z-index: 20;
-    width: 300px;
+    width: 340px;
     max-height: min(70vh, 560px);
     flex-direction: column;
     background: var(--panel-bg);
@@ -1394,6 +1409,27 @@
     opacity: 0.75;
     padding: 0.3rem 0.4rem;
   }
+
+  /* Lore search results: where the passage is, then an excerpt. */
+  .index-lore-hit { flex-direction: column; align-items: stretch; gap: 0.15rem; padding: 0.4rem; }
+  .index-lore-hit + .index-lore-hit { border-top: 1px dashed rgba(61,42,26,0.6); }
+  .index-hit-where { font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.05em; color: var(--gold); }
+  .index-hit-section { color: var(--cream-dim); }
+  .index-snippet { font-size: 0.85rem; line-height: 1.4; color: var(--cream-dim); }
+  .index-snippet mark, mark.search-hit {
+    background: rgba(201,169,110,0.28);
+    color: var(--cream);
+    border-radius: 2px;
+    padding: 0 0.1em;
+  }
+  /* In a panel opened from a search, the matches glow briefly, then stay
+     softly marked. */
+  mark.search-hit { animation: search-hit-glow 1.6s ease-out 1; }
+  @keyframes search-hit-glow {
+    0%, 40% { background: rgba(201,169,110,0.6); box-shadow: 0 0 10px rgba(201,169,110,0.6); }
+    100% { background: rgba(201,169,110,0.28); box-shadow: none; }
+  }
+  @media print { mark.search-hit { background: none; color: inherit; } }
 
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
@@ -1734,7 +1770,7 @@
       <div id="index-widget">
         <button id="index-btn" class="icon-btn" onclick="toggleIndex()" title="Search the realm ( / )" aria-label="Search the realm" aria-expanded="false" aria-controls="index-popover">🔍</button>
         <div id="index-popover" role="dialog" aria-label="Search the realm">
-          <input type="search" id="index-filter" class="password-input" placeholder="Search places, species, people…" aria-label="Filter" oninput="renderIndex()">
+          <input type="search" id="index-filter" class="password-input" placeholder="Search places, people, lore…" aria-label="Filter" oninput="renderIndex()">
           <div id="index-results"></div>
         </div>
       </div>
@@ -1810,6 +1846,10 @@
 
     <!-- Zoom & Light Mode Controls -->
     <div id="zoom-controls">
+      <!-- The party's route across Wickermoor Hollow — see js/route.js.
+           Only shown on that map, once the party has been somewhere. -->
+      <button class="zoom-btn" id="route-btn" onclick="toggleRoute()" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
+      <div class="zoom-controls-divider" id="route-divider" hidden></div>
       <button class="zoom-btn" id="light-mode-btn" onclick="cycleLightingMode()" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
       <div class="zoom-controls-divider"></div>
       <button class="zoom-btn" id="zoom-in-btn" onclick="zoomIn()" title="Zoom in" aria-label="Zoom in">+</button>
@@ -7308,6 +7348,8 @@ function refreshHotspots() {
     }));
     overlay.classList.toggle('has-new', ds.length > 0);
   });
+  // The party's route depends on who the visitor is, too.
+  refreshRoute();
 }
 
 // The overlay for a map layer, created on first use just beneath that
@@ -7613,6 +7655,7 @@ function openWickermoor() {
   resetZoomState('wickermoor');
   armedHotspot = null;
   hideTooltip();
+  refreshRoute();
   // Keyboard focus was on the main map's (now hidden) Wickermoor hotspot —
   // move it to the "Return" button, from which Tab continues into the
   // hollow's own hotspots.
@@ -7630,6 +7673,7 @@ function returnToMain() {
   resetZoomState('wickermoor');
   armedHotspot = null;
   hideTooltip();
+  refreshRoute();
   closePanel();
   // Coming back from the hollow, land keyboard focus on its hotspot again.
   if (document.activeElement === document.getElementById('back-btn') || document.activeElement === document.body) {
@@ -8557,7 +8601,8 @@ async function copyPanelLink() {
 // can see — the main map's places, Wickermoor locations their group has
 // discovered (undiscovered ones are only counted, never named), species,
 // and the people mentioned in lore they can read. Opened from the topbar,
-// or with the "/" key.
+// or with the "/" key. Typing three or more letters also searches the
+// text of everything the visitor can read ("In the lore", below).
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
@@ -8622,6 +8667,145 @@ function indexSections() {
   ];
 }
 
+// ── Searching the lore itself ─────────────────────────────────────
+// Every passage this visitor can read, split at its headings so a result
+// can say where it is and jump there: the provinces' lore, their party's
+// unlocked Wickermoor lore, the species, and the bios of the people and
+// creatures they've met. Nothing they can't read is searched, so a search
+// never reveals what's behind a "???". Built once per identity and kept.
+const LORE_HEADING_CLASSES = ['panel-subheader', 'panel-section-title', 'panel-subsection-title'];
+let searchDocsCache = { key: null, docs: [] };
+
+// Lowercased with accents dropped, so "sean" finds "Seán". Returns the
+// folded text and, for each of its characters, where it came from in the
+// original (folding can change the length).
+function foldText(text) {
+  let folded = '';
+  const from = [];
+  for (let i = 0; i < text.length; i++) {
+    const f = text[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    for (let k = 0; k < f.length; k++) from.push(i);
+    folded += f;
+  }
+  return { folded, from };
+}
+
+function foldTerm(term) { return foldText(term).folded; }
+
+// Lore HTML -> [{ section, text }], split at its headings. DOMParser,
+// not innerHTML on a live element, so no pictures are fetched.
+function loreTextSections(html) {
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  const sections = [{ section: '', text: '' }];
+  doc.body.childNodes.forEach(node => {
+    const isHeading = node.nodeType === 1 && LORE_HEADING_CLASSES.some(c => node.classList.contains(c));
+    const text = (node.textContent || '').replace(/\[\[[^\]]*\]\]/g, ' ');
+    if (isHeading) sections.push({ section: text.replace(/\s+/g, ' ').trim(), text: '' });
+    else sections[sections.length - 1].text += ' ' + text;
+  });
+  return sections
+    .map(s => ({ section: s.section, text: s.text.replace(/\s+/g, ' ').trim() }))
+    .filter(s => s.text);
+}
+
+function searchDocuments() {
+  const group = getRecognizedGroup();
+  const name = getRecognizedName();
+  const key = `${isAdminUnlocked()}|${group}|${name}`;
+  if (searchDocsCache.key === key) return searchDocsCache.docs;
+
+  const docs = [];
+  const add = (kind, label, html, open) => loreTextSections(html).forEach(({ section, text }) => {
+    docs.push({ kind, label, section, text, ...foldText(text), open });
+  });
+
+  WICKERMOOR_HOTSPOTS.filter(hs => isUnlockedForGroup(hs.id, group)).forEach(hs => add('hollow', hs.label,
+    revealedLoreHtml(hs.id, group, name),
+    () => { if (getActiveMapKey() !== 'wickermoor') openWickermoor(); openPanel(hs.id, hs.label); return 'panel-content'; }));
+  MAIN_HOTSPOTS_SVG.filter(hs => !hs.isWickermoor && LORE[hs.id]).forEach(hs => {
+    const lore = LORE[hs.id];
+    add('province', lore.title || hs.label, `${lore.quote ? `<p>${lore.quote}</p>` : ''}${lore.body || ''}`,
+      () => { if (getActiveMapKey() !== 'main') returnToMain(); openPanel(hs.id, hs.label); return 'panel-content'; });
+  });
+  [...knownNpcIds()].filter(id => NPCS[id]?.body).forEach(id => add('person', NPCS[id].name, NPCS[id].body,
+    () => { openNpcPanel(id); return 'npc-panel-content'; }));
+  Object.keys(BESTIARY).filter(id => hasMetCreature(id) && BESTIARY[id].body).forEach(id => add('creature', BESTIARY[id].name, BESTIARY[id].body,
+    () => { openCreaturePanel(id); return 'creature-panel-content'; }));
+  Object.entries(SPECIES).filter(([, sp]) => sp.body).forEach(([id, sp]) => add('species', sp.name, sp.body,
+    () => { openSpeciesPanel(id); return 'species-panel-content'; }));
+
+  searchDocsCache = { key, docs };
+  return docs;
+}
+
+const LORE_SEARCH_MIN = 3;
+const LORE_SEARCH_LIMIT = 40;
+
+// Passages containing every word of the query (in any order), in the
+// order above — the party's own story first.
+function searchLore(query) {
+  const terms = query.split(/\s+/).map(foldTerm).filter(Boolean);
+  if (!terms.length || query.replace(/\s+/g, '').length < LORE_SEARCH_MIN) return { terms, hits: [], more: 0 };
+  const matches = searchDocuments().filter(d => terms.every(t => d.folded.includes(t)));
+  return { terms, hits: matches.slice(0, LORE_SEARCH_LIMIT), more: Math.max(0, matches.length - LORE_SEARCH_LIMIT) };
+}
+
+// A short excerpt around the first match, with every match marked.
+function snippetHtml(doc, terms) {
+  const at = doc.folded.indexOf(terms[0]);
+  const start0 = doc.from[at] ?? 0;
+  let start = Math.max(0, start0 - 50);
+  let end = Math.min(doc.text.length, start0 + 110);
+  if (start > 0) start = doc.text.indexOf(' ', start) + 1 || start;
+  if (end < doc.text.length) end = doc.text.lastIndexOf(' ', end) > start0 ? doc.text.lastIndexOf(' ', end) : end;
+  const excerpt = doc.text.slice(start, end);
+  return (start > 0 ? '…' : '') + markTerms(excerpt, terms) + (end < doc.text.length ? '…' : '');
+}
+
+// Escapes `text` and wraps each occurrence of any of `terms` in <mark>.
+function markTerms(text, terms) {
+  const { folded, from } = foldText(text);
+  const marks = new Array(text.length).fill(false);
+  terms.forEach(t => {
+    for (let i = folded.indexOf(t); i !== -1; i = folded.indexOf(t, i + 1)) {
+      for (let k = from[i]; k <= from[i + t.length - 1]; k++) marks[k] = true;
+    }
+  });
+  let out = '';
+  for (let i = 0; i < text.length;) {
+    let j = i;
+    while (j < text.length && marks[j] === marks[i]) j++;
+    const chunk = escHtml(text.slice(i, j));
+    out += marks[i] ? `<mark>${chunk}</mark>` : chunk;
+    i = j;
+  }
+  return out;
+}
+
+// After a lore result opens its panel: every match in the panel is
+// highlighted, and the reader is taken to the first one in the passage
+// that matched (just below its heading), not merely the top of the panel.
+function highlightInPanel(contentId, terms, section) {
+  const content = document.getElementById(contentId);
+  if (!content || !terms.length) return;
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    if (!node.nodeValue.trim() || node.parentElement.closest('button, .panel-title')) return;
+    const html = markTerms(node.nodeValue, terms);
+    if (!html.includes('<mark>')) return;
+    const span = document.createElement('span');
+    span.innerHTML = html.replace(/<mark>/g, '<mark class="search-hit">');
+    node.replaceWith(...span.childNodes);
+  });
+  const hits = [...content.querySelectorAll('mark.search-hit')];
+  const heading = section && [...content.querySelectorAll(LORE_HEADING_CLASSES.map(c => '.' + c).join(','))]
+    .find(h => (h.dataset.beat || h.textContent).replace(/\s+/g, ' ').trim() === section);
+  const target = (heading && hits.find(m => heading.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) || hits[0];
+  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'center' }));
+}
+
 // Items rendered by the last renderIndex(), in on-screen order, so Enter in
 // the filter box can open the first match.
 let indexVisibleItems = [];
@@ -8664,6 +8848,34 @@ function renderIndex() {
       results.appendChild(note);
     }
   });
+
+  // Passages of lore containing the words typed.
+  const { terms, hits, more } = searchLore(filter);
+  if (hits.length) {
+    const heading = document.createElement('div');
+    heading.className = 'index-section-title';
+    heading.textContent = 'In the lore';
+    results.appendChild(heading);
+    hits.forEach(doc => {
+      const btn = document.createElement('button');
+      btn.className = 'index-item index-lore-hit';
+      btn.innerHTML = `<span class="index-hit-where">${escHtml(doc.label)}${doc.section ? ` <span class="index-hit-section">· ${escHtml(doc.section)}</span>` : ''}</span>` +
+        `<span class="index-snippet">${snippetHtml(doc, terms)}</span>`;
+      const item = {
+        label: doc.label,
+        go: () => { const contentId = doc.open(); highlightInPanel(contentId, terms, doc.section); },
+      };
+      btn.addEventListener('click', () => openIndexItem(item));
+      results.appendChild(btn);
+      indexVisibleItems.push(item);
+    });
+    if (more) {
+      const note = document.createElement('div');
+      note.className = 'index-note';
+      note.textContent = `…and ${more} more. Add another word to narrow it down.`;
+      results.appendChild(note);
+    }
+  }
 
   if (!indexVisibleItems.length) {
     const empty = document.createElement('div');
@@ -9233,6 +9445,7 @@ document.addEventListener('click', e => {
   if (pick) {
     chronicleGroupChoice = pick.dataset.chronicleGroup;
     renderCodex();
+    refreshRoute(); // the GM's route follows the group being read
   }
 });
 
@@ -9294,6 +9507,226 @@ document.addEventListener('keydown', e => {
   showCodexTab(next);
   document.getElementById(`codex-tab-${next}`)?.focus();
 });
+
+// ─── src/js/route.js ────────────────────────────────────────────────
+// The party's route (👣): the way the visitor's party travelled across
+// Wickermoor Hollow, drawn on the map in the order it happened — the
+// places in their STORY_ORDER, joined by a dashed, hand-drawn-looking line
+// with arrows, and a marker at each place with the Chronicle step numbers
+// that happened there (the same numbers as in the Chronicle and in each
+// place's panel). Toggled by the 👣 button, which only shows on the
+// Wickermoor map once the visitor's party has been to two or more places;
+// the choice is remembered. For the GM, it follows whichever group the
+// Chronicle's switcher is showing.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+const ROUTE_STORAGE_KEY = 'druskenvald_show_route';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// The beings drawn around the map's border aren't places anyone travels
+// to: meeting one counts as happening wherever the party already was (the
+// Harvest Terror while they were in Foxwillow, say).
+const WM_BEING_IDS = new Set([...FALLEN_IDS, 'wm_horned_king', 'wm_crooked_queen']);
+
+function routeVisible() {
+  return store.get(ROUTE_STORAGE_KEY) === 'true';
+}
+
+// [{ place, steps: [n, ...] }]: one entry per stop, in travel order, with
+// a place's consecutive beats (and any being met there) folded together.
+// Only places the group's STORY_ORDER actually lists are used — anything
+// unlocked but not yet placed in the story has no known position in it.
+function routeStops(group) {
+  const listed = new Set(((typeof STORY_ORDER !== 'undefined' && STORY_ORDER[group]) || []).map(b => b.place));
+  const stops = [];
+  timelineSteps(group).filter(s => listed.has(s.place)).forEach(s => {
+    const last = stops[stops.length - 1];
+    if (WM_BEING_IDS.has(s.place)) { if (last) last.steps.push(s.step); return; }
+    if (last && last.place === s.place) last.steps.push(s.step);
+    else stops.push({ place: s.place, steps: [s.step] });
+  });
+  return stops;
+}
+
+// Where on the map a place's marker sits: the middle of its outline.
+const routePointCache = {};
+function routePoint(place) {
+  if (!routePointCache[place]) {
+    const hs = WICKERMOOR_HOTSPOTS.find(h => h.id === place);
+    if (!hs) return null;
+    const b = shapeBoundsFromD(hs.d);
+    routePointCache[place] = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+  }
+  return routePointCache[place];
+}
+
+// "3, 4, 5, 9" -> "3–5, 9"
+function stepRanges(steps) {
+  const sorted = [...new Set(steps)].sort((a, b) => a - b);
+  const out = [];
+  sorted.forEach(n => {
+    const last = out[out.length - 1];
+    if (last && n === last[1] + 1) last[1] = n;
+    else out.push([n, n]);
+  });
+  return out.map(([a, b]) => a === b ? `${a}` : `${a}–${b}`).join(', ');
+}
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  return el;
+}
+
+// The overlay, created on first use just beneath the Wickermoor hotspots
+// (same viewBox, so it lines up; pointer-events off, so the places stay
+// clickable) and above the night-lighting canvases, so it shows at night.
+function routeOverlay() {
+  let overlay = document.getElementById('route-wickermoor');
+  if (overlay) return overlay;
+  const hotspotSvg = document.getElementById('hotspots-wickermoor-svg');
+  if (!hotspotSvg) return null;
+  overlay = svgEl('svg', {
+    id: 'route-wickermoor',
+    class: 'hotspot-svg route-overlay',
+    viewBox: hotspotSvg.getAttribute('viewBox'),
+    preserveAspectRatio: hotspotSvg.getAttribute('preserveAspectRatio'),
+    'aria-hidden': 'true',
+  });
+  hotspotSvg.before(overlay);
+  return overlay;
+}
+
+// Each leg is a gentle curve, bowed to the left of the direction of travel —
+// so going back the way you came bows the other way, and a there-and-back
+// trip reads as two lines instead of one.
+function legGeometry(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const bow = Math.min(0.2 * len, 160);
+  const c = { x: (a.x + b.x) / 2 - (dy / len) * bow, y: (a.y + b.y) / 2 + (dx / len) * bow };
+  // The curve's midpoint and its direction there, for the arrowhead.
+  const mid = { x: 0.25 * a.x + 0.5 * c.x + 0.25 * b.x, y: 0.25 * a.y + 0.5 * c.y + 0.25 * b.y };
+  return { curve: `Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, mid, angle: Math.atan2(dy, dx) * 180 / Math.PI };
+}
+
+// Markers for places close together on the map (Moonsong Lake and
+// Memory's Rest, say) would overlap: push any overlapping pair apart until
+// none do. The line still runs to each place's true position.
+function spreadMarkers(markers) {
+  const gap = 24;
+  for (let pass = 0; pass < 40; pass++) {
+    let moved = false;
+    for (let i = 0; i < markers.length; i++) {
+      for (let j = i + 1; j < markers.length; j++) {
+        const a = markers[i], b = markers[j];
+        const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x);
+        const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y);
+        if (ox <= 0 || oy <= 0) continue;
+        // Apart along whichever axis needs less movement.
+        if (oy <= ox) { const d = (oy / 2 + 0.5) * (a.y <= b.y ? 1 : -1); a.y -= d; b.y += d; }
+        else { const d = (ox / 2 + 0.5) * (a.x <= b.x ? 1 : -1); a.x -= d; b.x += d; }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return markers;
+}
+
+function drawRoute(overlay, stops, animate) {
+  const points = stops.map(s => routePoint(s.place)).filter(Boolean);
+  const legs = [];
+  for (let i = 1; i < points.length; i++) legs.push(legGeometry(points[i - 1], points[i]));
+  // One continuous path (each leg starts where the last ended), so the
+  // draw-in below runs from the first step to the last rather than every
+  // leg at once.
+  const whole = points.length ? `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)} ` + legs.map(l => l.curve).join(' ') : '';
+
+  // Drawn in once, from the start of the journey to the end: a solid copy
+  // of the line in a mask, its dash offset animated (the visible line is
+  // itself dashed, so it can't animate its own dashes).
+  const defs = svgEl('defs');
+  const mask = svgEl('mask', { id: 'route-reveal', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 3000, height: 1951 });
+  const reveal = svgEl('path', { d: whole, class: 'route-reveal' });
+  mask.appendChild(reveal);
+  defs.appendChild(mask);
+
+  const line = svgEl('g', { mask: 'url(#route-reveal)' });
+  line.appendChild(svgEl('path', { d: whole, class: 'route-halo' }));
+  line.appendChild(svgEl('path', { d: whole, class: 'route-line' }));
+  legs.forEach(l => line.appendChild(svgEl('path', {
+    d: 'M -16 -13 L 14 0 L -16 13 Z',
+    class: 'route-arrow',
+    transform: `translate(${l.mid.x.toFixed(1)} ${l.mid.y.toFixed(1)}) rotate(${l.angle.toFixed(1)})`,
+  })));
+
+  // One marker per place, however many times it was visited.
+  const byPlace = new Map();
+  stops.forEach(s => byPlace.set(s.place, [...(byPlace.get(s.place) || []), ...s.steps]));
+  const markers = svgEl('g', { class: 'route-markers' });
+  const placed = spreadMarkers([...byPlace].filter(([place]) => routePoint(place)).map(([place, steps]) => {
+    const label = stepRanges(steps);
+    return { ...routePoint(place), label, w: 30 + label.length * 19, h: 48 };
+  }));
+  placed.forEach(({ x, y, label, w, h }) => {
+    const g = svgEl('g', { class: 'route-marker', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
+    g.appendChild(svgEl('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2 }));
+    const text = svgEl('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+    text.textContent = label;
+    g.appendChild(text);
+    markers.appendChild(g);
+  });
+
+  overlay.replaceChildren(defs, line, markers);
+
+  const total = reveal.getTotalLength ? reveal.getTotalLength() : 0;
+  if (animate && total && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    reveal.style.strokeDasharray = `${total}`;
+    reveal.style.strokeDashoffset = `${total}`;
+    markers.classList.add('route-markers-wait');
+    reveal.getBoundingClientRect(); // start from fully hidden
+    reveal.style.transition = `stroke-dashoffset ${Math.min(4, 1 + legs.length * 0.18).toFixed(2)}s ease-in-out`;
+    reveal.style.strokeDashoffset = '0';
+    requestAnimationFrame(() => markers.classList.remove('route-markers-wait'));
+  }
+}
+
+// Brings the button and the drawing in line with who the visitor is, the
+// map showing, and the remembered on/off choice. `animate` draws the line
+// in (when it's just been switched on).
+function refreshRoute({ animate = false } = {}) {
+  const btn = document.getElementById('route-btn');
+  const overlay = routeOverlay();
+  if (!btn || !overlay) return;
+  const group = typeof chronicleGroup === 'function' ? chronicleGroup() : getRecognizedGroup();
+  const stops = group ? routeStops(group) : [];
+  const available = getActiveMapKey() === 'wickermoor' && stops.length >= 2;
+  const on = available && routeVisible();
+
+  btn.hidden = !available;
+  document.getElementById('route-divider').hidden = !available;
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', String(on));
+  const title = on ? "Hide your party's route" : "Show your party's route";
+  btn.title = title;
+  btn.setAttribute('aria-label', title);
+
+  overlay.classList.toggle('shown', on);
+  const key = on ? `${group}|${stops.map(s => s.place + ':' + s.steps.join('.')).join('>')}` : '';
+  if (!on) { overlay.replaceChildren(); overlay.dataset.key = ''; return; }
+  if (overlay.dataset.key === key && !animate) return;
+  overlay.dataset.key = key;
+  drawRoute(overlay, stops, animate);
+}
+
+function toggleRoute() {
+  const on = !routeVisible();
+  store.set(ROUTE_STORAGE_KEY, String(on));
+  refreshRoute({ animate: on });
+}
 
 // ─── src/js/main.js ─────────────────────────────────────────────────
 // Entry point and page-wide listeners: entering from the title screen,
