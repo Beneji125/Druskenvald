@@ -152,6 +152,8 @@ function refreshHotspots() {
     }));
     overlay.classList.toggle('has-new', ds.length > 0);
   });
+  // The party's route depends on who the visitor is, too.
+  refreshRoute();
 }
 
 // The overlay for a map layer, created on first use just beneath that
@@ -457,6 +459,7 @@ function openWickermoor() {
   resetZoomState('wickermoor');
   armedHotspot = null;
   hideTooltip();
+  refreshRoute();
   // Keyboard focus was on the main map's (now hidden) Wickermoor hotspot —
   // move it to the "Return" button, from which Tab continues into the
   // hollow's own hotspots.
@@ -474,6 +477,7 @@ function returnToMain() {
   resetZoomState('wickermoor');
   armedHotspot = null;
   hideTooltip();
+  refreshRoute();
   closePanel();
   // Coming back from the hollow, land keyboard focus on its hotspot again.
   if (document.activeElement === document.getElementById('back-btn') || document.activeElement === document.body) {

@@ -7,7 +7,8 @@
 //   - lore left with unexpanded {{npc:…}} / [[image]] tokens or a
 //     "missing image" warning,
 //   - a Chronicle beat with no text, or a Chronicle that doesn't match the
-//     group's timeline.
+//     group's timeline,
+//   - a party route missing places, or a lore search that finds nothing.
 //
 //   node build.js && node tests/smoke.js
 //
@@ -70,6 +71,25 @@ function walkGroup() {
     collect(panel);
   }));
   closePanel();
+
+  // The party's route: one marker per place they travelled to.
+  attempt('route', () => {
+    store.set(ROUTE_STORAGE_KEY, 'true');
+    refreshRoute();
+    const places = new Set(routeStops(group).map(s => s.place));
+    const shown = document.querySelectorAll('#route-wickermoor .route-marker').length;
+    if (places.size >= 2 && shown !== places.size) problems.push(`route: ${shown} markers drawn for ${places.size} places`);
+    store.set(ROUTE_STORAGE_KEY, 'false');
+    refreshRoute();
+  });
+
+  // Searching the lore finds a word from the party's own story.
+  attempt('search', () => {
+    const docs = searchDocuments();
+    if (!docs.length) { problems.push('search: nothing searchable'); return; }
+    const word = (docs.find(d => d.kind === 'hollow') || docs[0]).text.split(/\s+/).find(w => w.length > 6);
+    if (word && !searchLore(word).hits.length) problems.push(`search: "${word}" finds nothing`);
+  });
 
   const content = document.getElementById('codex-content');
   ['bestiary', 'gallery', 'chronicle'].forEach(tab => attempt(`codex ${tab}`, () => {

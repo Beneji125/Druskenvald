@@ -507,6 +507,7 @@ document.addEventListener('click', e => {
   if (pick) {
     chronicleGroupChoice = pick.dataset.chronicleGroup;
     renderCodex();
+    refreshRoute(); // the GM's route follows the group being read
   }
 });
 
