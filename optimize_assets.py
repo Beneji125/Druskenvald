@@ -6,6 +6,10 @@ music has been dropped into docs/, then `node build.js`.
 
   python optimize_assets.py            # dry run: report what would change
   python optimize_assets.py --apply    # do it
+  python optimize_assets.py --rebuild-audio --apply
+                                       # re-encode every published track from
+                                       # its master (after changing
+                                       # MP3_VBR_QUALITY below)
 
 Requires ffmpeg on the PATH (https://ffmpeg.org/download.html).
 
@@ -15,9 +19,11 @@ What it does:
     zoom, the difference isn't visible, and the site shows these images at
     roughly half size anyway. Transparency is kept. An image is only
     converted when that saves at least 15%.
-  - Music (.mp3): re-encoded with LAME's highest-quality VBR setting (V0,
-    ~245 kbps) when it's above that bitrate or carries embedded cover art
-    (which browsers never show); song tags are kept.
+  - Music (.mp3): re-encoded with LAME's VBR setting V4 (~140-165 kbps)
+    when it's above MP3_MAX_BITRATE or carries embedded cover art (which
+    browsers never show); song tags are kept. V4 is about 40% smaller than
+    V0 and, for background music at the site's low default volume, not
+    noticeably different; the 320 kbps masters are kept regardless.
   - Originals are MOVED (never deleted) to source-assets/originals/<same
     path>, which is not part of the published site.
   - Updating an existing image or track works either way:
@@ -61,8 +67,11 @@ KEEP = {"MAP_Druskenvald.jpeg", "MAP_Wickermoor_Hollow.jpeg", "CrookedMoon_Cover
 IMAGE_EXTS = {".png", ".jpg", ".jpeg"}
 WEBP_QUALITY = 90
 MIN_SAVING = 0.15
-MP3_VBR_QUALITY = 0          # LAME -V0
-MP3_MAX_BITRATE = 260_000    # above this (or with cover art) gets re-encoded
+MP3_VBR_QUALITY = 4          # LAME -V4 (was -V0 until December 2026)
+# A track above this (or with cover art) dropped into docs/ gets re-encoded.
+# Must stay above what V4 itself produces, or published tracks would be
+# re-encoded again (and replace their masters) on every run.
+MP3_MAX_BITRATE = 220_000
 
 
 def run(cmd):
@@ -180,6 +189,8 @@ def rewrite_references(renames, apply):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apply", action="store_true", help="make the changes (default: dry run)")
+    parser.add_argument("--rebuild-audio", action="store_true",
+                        help="re-encode every published track from its master in source-assets/originals/")
     args = parser.parse_args()
 
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -191,8 +202,29 @@ def main():
     refreshed = 0
     tmp = Path(tempfile.mkdtemp())
     try:
+        # 0. On request: every track rebuilt from its master, e.g. after
+        # changing MP3_VBR_QUALITY. Always from the master, never by
+        # re-encoding the already-compressed published copy.
+        rebuilt = set()
+        if args.rebuild_audio:
+            for original in sorted(ORIGINALS.rglob("*.mp3")):
+                target = published_copy(original)
+                if not target:
+                    continue
+                rebuilt.add(target)
+                out = tmp / "out.mp3"
+                encode_mp3(original, out)
+                old_size, new_size = target.stat().st_size, out.stat().st_size
+                print(f"audio {target.relative_to(DOCS).as_posix()}: {human(old_size)} -> {human(new_size)} (from master)")
+                before += old_size
+                after += new_size
+                if args.apply:
+                    shutil.move(str(out), str(target))
+
         # 1. Masters that were replaced in source-assets/originals/.
         for original, target in stale_masters(manifest):
+            if target in rebuilt:
+                continue
             rel = original.relative_to(ORIGINALS).as_posix()
             print(f"update {rel}: master changed, rebuilding {target.relative_to(DOCS).as_posix()}")
             refreshed += 1
@@ -236,7 +268,7 @@ def main():
                     master = move_original(path, True)
                     manifest[master.relative_to(ORIGINALS).as_posix()] = fingerprint(master)
 
-            elif ext == ".mp3" and mp3_needs_work(path):
+            elif ext == ".mp3" and path not in rebuilt and mp3_needs_work(path):
                 out = tmp / "out.mp3"
                 encode_mp3(path, out)
                 old_size, new_size = path.stat().st_size, out.stat().st_size
@@ -272,7 +304,7 @@ def main():
     if not args.apply:
         print("Dry run only — re-run with --apply to make these changes.")
     elif before or refreshed:
-        print(f"Originals moved to {ORIGINALS.relative_to(ROOT)}/. Now run: node build.js")
+        print(f"Masters are in {ORIGINALS.relative_to(ROOT)}/. Now run: node build.js")
 
 
 if __name__ == "__main__":
