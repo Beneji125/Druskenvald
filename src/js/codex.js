@@ -27,10 +27,6 @@ const CREATURE_KIND_LABELS = {
   familiar:  { section: 'Familiars', single: 'Familiar' },
 };
 
-function escHtml(str) {
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 function hasMetCreature(id) {
   const c = BESTIARY[id];
   if (!c) return false;
@@ -389,6 +385,7 @@ function chronicleHtml() {
 
   const resume = chronicleResumeStep(entries);
   html += `<nav class="chronicle-toc" aria-label="Chapters">` +
+    `<button class="chronicle-print" data-print-top title="Print the Chronicle, or save it as a PDF">Print / PDF</button>` +
     (resume ? `<button class="chronicle-resume" data-chronicle-jump="chronicle-step-${resume}">Continue reading · step ${resume}</button>` : '') +
     `<details><summary>Chapters</summary><ol>` +
     runs.map((r, i) => `<li><button data-chronicle-jump="chronicle-ch-${i}">${escHtml(r.label)}<span class="chronicle-toc-steps">${r.from === r.to ? r.from : `${r.from}–${r.to}`}</span></button></li>`).join('') +
@@ -505,6 +502,7 @@ document.addEventListener('click', e => {
   if (figure) { openLightbox(figure.dataset.lightbox); return; }
   const jump = e.target.closest?.('[data-chronicle-jump]');
   if (jump) { document.getElementById(jump.dataset.chronicleJump)?.scrollIntoView({ block: 'start' }); return; }
+  if (e.target.closest?.('[data-print-top]')) { printTopLayer(); return; }
   const pick = e.target.closest?.('[data-chronicle-group]');
   if (pick) {
     chronicleGroupChoice = pick.dataset.chronicleGroup;
@@ -512,26 +510,48 @@ document.addEventListener('click', e => {
   }
 });
 
-// A Chronicle picture shown full size over everything; any click or
-// Escape closes it (before Escape reaches the Codex itself).
+// A picture (from the Chronicle or any lore panel) shown full size over
+// everything; any click or Escape closes it (before Escape reaches the
+// panel or Codex underneath), and focus goes back to the picture it came
+// from.
+let lightboxReturnFocus = null;
+
 function openLightbox(src) {
   let box = document.getElementById('lightbox');
   if (!box) {
     box = document.createElement('div');
     box.id = 'lightbox';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Picture');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Picture (click or press Escape to close)');
+    box.tabIndex = -1;
     box.innerHTML = '<img alt="">';
     box.addEventListener('click', closeLightbox);
     document.body.appendChild(box);
   }
+  lightboxReturnFocus = document.activeElement;
   box.querySelector('img').src = src;
   box.classList.add('open');
+  box.focus({ preventScroll: true });
 }
 
 function closeLightbox() {
-  document.getElementById('lightbox')?.classList.remove('open');
+  const box = document.getElementById('lightbox');
+  if (!box?.classList.contains('open')) return;
+  box.classList.remove('open');
+  if (lightboxReturnFocus?.isConnected) lightboxReturnFocus.focus({ preventScroll: true });
+  lightboxReturnFocus = null;
 }
+
+// Panel pictures are <img role="button"> rather than real buttons (so the
+// frame's styling stays as it is), so Enter/Space are handled here.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const pic = e.target.closest?.('img[data-lightbox]');
+  if (!pic) return;
+  e.preventDefault();
+  openLightbox(pic.dataset.lightbox);
+});
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !document.getElementById('lightbox')?.classList.contains('open')) return;

@@ -5,9 +5,21 @@
 # a player would notice in the browser (tests/smoke.js).
 name: Check build
 
+# Every push to any branch, once. (No separate pull_request trigger: a pull
+# request shows the result of the push run for its latest commit, so a
+# second run of the same commit would only double the wait.) It can also be
+# started by hand from the Actions tab.
 on:
   push:
-  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the run it makes out of date.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT_VERSION: 1.63.0
 
 jobs:
   build:
@@ -25,9 +37,21 @@ jobs:
             echo "::error file=docs/index.html::docs/index.html is out of date — run 'node build.js' and commit the result."
             exit 1
           fi
-      - name: Install a headless browser
-        run: |
-          npm install --no-save --no-package-lock playwright@1.63.0
-          npx playwright install --with-deps chromium
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      # The browser download is kept between runs; only the system
+      # libraries it needs are installed fresh each time.
+      - name: Restore the headless browser
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - name: Download the headless browser
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install the browser's system libraries
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Browser smoke test (every group's panels, Codex and Chronicle)
         run: node tests/smoke.js

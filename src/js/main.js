@@ -1,5 +1,6 @@
 // Entry point and page-wide listeners: entering from the title screen,
-// clicks/keys on lore links, keyboard shortcuts, and Escape handling.
+// clicks/keys on lore links, keyboard shortcuts, Escape handling, and
+// printing.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
@@ -105,3 +106,39 @@ document.addEventListener('pointerdown', e => {
     closeReenterNamePrompt();
   }
 });
+
+// ── Printing ──────────────────────────────────────────────────────
+// Printing (Ctrl/Cmd+P, or the Chronicle's own button) prints just the
+// top-most open panel or the Codex, laid out as plain pages — see the
+// PRINTING section of styles.css, keyed off body[data-print]. With
+// nothing open, the browser's default printout is left alone.
+const PRINT_LAYERS = ['creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
+
+// Marks what to print, and switches its lazy-loaded pictures to load now —
+// otherwise any the reader never scrolled to would print as blanks.
+// Returns those pictures, so printTopLayer can wait for them.
+function preparePrint() {
+  const top = PRINT_LAYERS.find(id => isPanelOpen(id));
+  if (!top) { delete document.body.dataset.print; return []; }
+  document.body.dataset.print = top;
+  const lazy = [...document.getElementById(top).querySelectorAll('img[loading="lazy"]')];
+  lazy.forEach(img => { img.loading = 'eager'; });
+  return lazy;
+}
+
+window.addEventListener('beforeprint', preparePrint);
+window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+
+// The browser doesn't wait for pictures still loading when printing
+// starts, so the button waits for them first (for up to 10 seconds).
+async function printTopLayer() {
+  const pending = preparePrint().filter(img => !img.complete);
+  if (pending.length) {
+    const loaded = Promise.all(pending.map(img => new Promise(done => {
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    })));
+    await Promise.race([loaded, new Promise(done => setTimeout(done, 10000))]);
+  }
+  window.print();
+}

@@ -3,7 +3,7 @@
 // one character of each group and walks through everything that group can
 // read, failing on anything a player would notice as broken:
 //   - a script error or console error,
-//   - an image or track that doesn't exist under docs/,
+//   - an image, track or font that doesn't exist under docs/,
 //   - lore left with unexpanded {{npc:…}} / [[image]] tokens or a
 //     "missing image" warning,
 //   - a Chronicle beat with no text, or a Chronicle that doesn't match the
@@ -27,7 +27,8 @@ const DOCS = path.join(ROOT, 'docs');
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/descriptions.json'), 'utf8'));
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp',
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2' };
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -76,6 +77,12 @@ function walkGroup() {
     checkText(`codex ${tab}`, content);
     collect(content);
   }));
+  // Printing with the Chronicle open prints the Codex (see preparePrint).
+  attempt('print', () => {
+    preparePrint();
+    if (document.body.dataset.print !== 'codex') problems.push(`print: would print "${document.body.dataset.print}", not the Codex`);
+    delete document.body.dataset.print;
+  });
   const steps = timelineSteps(group);
   const entries = [...content.querySelectorAll('.chronicle-entry')];
   if (entries.length !== steps.length) problems.push(`chronicle: ${entries.length} beats shown, timeline has ${steps.length}`);
@@ -103,6 +110,12 @@ function walkGroup() {
     await page.goto(base);
     await page.click('.enter-btn');
     await page.waitForTimeout(800);
+    // The self-hosted fonts (docs/fonts/) all load.
+    const badFonts = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter(f => f.status === 'error').map(f => `${f.family} ${f.style} ${f.weight}`);
+    });
+    badFonts.forEach(f => failures.push(`group ${group}: font failed to load: ${f}`));
     const recognized = await page.evaluate(n => {
       document.getElementById('reenter-name-input').value = n;
       submitReenterName();

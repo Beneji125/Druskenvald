@@ -8,9 +8,7 @@
 function panelImageHtml(id, label) {
   const src = SCENE_IMAGES[id];
   if (src) {
-    return `<div class="panel-image-frame">
-      <img src="${src}" alt="${label}" class="panel-image">
-    </div>`;
+    return imageFrameHtml(src, label);
   }
   return `<div class="panel-image-placeholder">
     <div class="placeholder-icon">⬡</div>
@@ -152,7 +150,7 @@ function buildSpeciesPanelContent(id) {
   if (sp.pronunciation) {
     html += `<div class="panel-pronunciation">${sp.pronunciation}</div>`;
   }
-  html += `<div class="panel-image-frame"><img src="${sp.image}" alt="${sp.name}" class="panel-image"></div>`;
+  html += imageFrameHtml(sp.image, sp.name);
   html += '<div class="panel-divider"></div>';
   html += sp.body;
   return html;
@@ -174,7 +172,7 @@ function buildNpcPanelContent(id) {
   let html = '';
   html += `<div class="panel-eyebrow">Wickermoor Hollow</div>`;
   html += `<div class="panel-title">${npc.name}</div>`;
-  html += `<div class="panel-image-frame"><img src="${npc.image}" alt="${npc.name}" class="panel-image"></div>`;
+  html += imageFrameHtml(npc.image, npc.name);
   if (npc.body) {
     html += '<div class="panel-divider"></div>';
     html += npc.body;
@@ -262,8 +260,15 @@ function buildPanelContent(id, label) {
 // images, or that are still locked, show nothing here at all — no
 // "coming soon" placeholder — rather than implying art is pending for
 // every one of the 25 locations/beings.
-function imageFrameHtml(src, alt) {
-  return `<div class="panel-image-frame"><img src="${src}" alt="${alt}" class="panel-image"></div>`;
+//
+// Every panel picture can be clicked (or focused and Enter pressed) to see
+// it full size — the same lightbox as the Chronicle's (see openLightbox in
+// js/codex.js). `lazy` is for pictures placed further down inside the lore
+// text, which needn't be fetched until the reader scrolls near them; a
+// panel's leading picture loads straight away.
+function imageFrameHtml(src, alt, { lazy = false } = {}) {
+  const loading = lazy ? ' loading="lazy" decoding="async"' : '';
+  return `<div class="panel-image-frame"><img src="${src}" alt="${escAttr(alt)}" class="panel-image"${loading} data-lightbox="${escAttr(src)}" tabindex="0" role="button" aria-label="${escAttr(alt ? `${alt}: show the picture larger` : 'Show the picture larger')}"></div>`;
 }
 
 // Lets an entry's own prose (WM_LORE in data/descriptions.json) decide
@@ -314,7 +319,7 @@ function interleaveImages(html, id) {
       return `<span style="color:#c0392b; font-style:italic;">[[missing image: ${name}]]</span>`;
     }
     used.add(idx);
-    return imageFrameHtml(images[idx], '');
+    return imageFrameHtml(images[idx], '', { lazy: true });
   });
 
   // Only images claimed by a *different group's* own text stay hidden —

@@ -10,7 +10,8 @@ lore panels, day/night lighting effects, and ambient music.
 docs/            The published site — this is what GitHub Pages serves
   index.html       generated; never edit directly (see Building, below)
   MAP_*.jpeg       map art
-  CrookedMoon_Cover.jpg
+  CrookedMoon_Cover.jpg   link-preview image; .webp copy is the title screen's
+  fonts/           the site's fonts (self-hosted) and their OFL licences
   scenes/          province/story illustrations
   chapter-art/     chapter header art
   species/         species portraits
@@ -65,6 +66,14 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   (or that has changed since) get a pulsing outline until opened.
 - **The Codex (📜):** Bestiary, Faces of the Hollow and Chronicle (see below).
 - **Lighting:** the 🌙 button cycles night, dusk and day (no darkness).
+- **Pictures:** click (or focus and press Enter) any picture in a panel or
+  the Chronicle to see it full size.
+- **Printing:** printing (Ctrl/Cmd+P) prints just the panel or Codex tab on
+  top, as plain dark-on-white pages; the Chronicle has its own "Print / PDF"
+  button for a session recap. With nothing open, the browser's usual
+  printout is left as it is.
+- **Music:** on phones the track and cover show on the lock screen, and
+  its play/pause (or a keyboard's media keys) work like 🔊/🔇.
 - **Phones:** in portrait the map opens zoomed to fill the screen (swipe
   to explore, pinch out for the whole map, ⟲ to return). First tap on a
   place shows its name, second tap opens it; double-tap empty map to zoom
@@ -129,6 +138,13 @@ are moved to `source-assets/originals/`, never deleted, and references in
 `src/` are updated automatically. The two maps and the cover image are
 left untouched.
 
+The cover stays a JPEG for link previews, but the title screen shows a
+lighter WebP copy of it. If you replace the cover, remake that copy too:
+
+```
+ffmpeg -y -i docs/CrookedMoon_Cover.jpg -c:v libwebp -quality 90 docs/CrookedMoon_Cover.webp
+```
+
 To **update** an existing image or track, either replace its master in
 `source-assets/originals/` (same name) or drop the new version into `docs/`
 under the same name as before — then run the same two commands. The script
@@ -160,8 +176,9 @@ node build.js --hash WORD  print the hash for a new admin password
 On every push, GitHub also runs `tests/smoke.js`: it opens the built site
 in a headless browser as one character of each group and goes through
 every panel they can read, the Bestiary, the Gallery and the Chronicle,
-failing on script errors, missing images or tracks, leftover `{{…}}` /
-`[[…]]` tags, or a Chronicle beat with no text. To run it yourself:
+failing on script errors, missing images, tracks or fonts, leftover `{{…}}` /
+`[[…]]` tags, or a Chronicle beat with no text. (One run per push; a pull
+request shows the result for its latest commit.) To run it yourself:
 `npm install --no-save playwright && npx playwright install chromium`,
 then `node tests/smoke.js`.
 

@@ -20,12 +20,95 @@
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' font-size='90'><text y='.9em'>🌙</text></svg>">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<!-- Self-hosted fonts (see the FONTS section of styles.css). The title
+     screen's three are fetched straight away, so it doesn't first show in
+     fallback fonts. -->
+<link rel="preload" href="fonts/cinzel-decorative-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/im-fell-english-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
 
 <style>
-/* ─── RESET & BASE ─────────────────────────────────────────── */
+/* ─── FONTS ────────────────────────────────────────────────── */
+  /* Served from docs/fonts/ rather than Google Fonts: no third-party
+     request, and the site keeps its look offline. Each family is split
+     into a latin and a latin-ext file, as Google ships them — the
+     unicode-range means the latin-ext one is only fetched if a page
+     actually uses one of its characters. Cinzel is a single variable
+     font covering both weights used. Licences: docs/fonts/OFL-*.txt. */
+  /* latin-ext */
+  @font-face {
+    font-family: 'Cinzel';
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url('fonts/cinzel-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'Cinzel';
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url('fonts/cinzel-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin-ext */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-400-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin-ext */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-700-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-700-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'IM Fell English';
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/im-fell-english-italic-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'IM Fell English';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/im-fell-english-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  /* ─── RESET & BASE ─────────────────────────────────────────── */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
@@ -57,7 +140,7 @@
     position: fixed; inset: 0; z-index: 100;
     background:
       linear-gradient(rgba(10,8,6,0.6), rgba(10,8,6,0.6)),
-      url('CrookedMoon_Cover.jpg') center center / cover no-repeat;
+      url('CrookedMoon_Cover.webp') center center / cover no-repeat;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     gap: 2rem;
@@ -658,6 +741,10 @@
     height: auto;
     display: block;
   }
+  /* Click (or Enter) for the full-size picture — see openLightbox. The
+     frame clips an outside outline, so the focus ring sits inside. */
+  .panel-image[data-lightbox] { cursor: zoom-in; }
+  .panel-image[data-lightbox]:focus-visible { outline: 1px dashed var(--gold); outline-offset: -4px; }
 
   .panel-image-placeholder {
     width: 100%;
@@ -1203,6 +1290,7 @@
     background: rgba(201,169,110,0.08);
   }
   .chronicle-entry, .chronicle-chapter { scroll-margin-top: 0.8rem; }
+  .chronicle-toc .chronicle-print { float: right; margin-top: 0.1rem; }
 
   /* The GM's "whose story" switcher. */
   .chronicle-groups { display: flex; justify-content: center; gap: 0.4rem; margin: 0.8rem 0 0.2rem; }
@@ -1524,6 +1612,62 @@
     /* An infinite animation shortened to 0.01ms would flicker — show the
        "new lore" outline steadily instead. */
     .new-lore-overlay.has-new { animation: none; opacity: 0.8; }
+  }
+
+  /* ─── PRINTING ─────────────────────────────────────────────── */
+  /* Printing (or "Save as PDF") prints whatever is on top — the Codex
+     (e.g. the Chronicle, as a session recap), a lore panel, or a species/
+     NPC/creature panel — as plain dark-on-white pages. preparePrint()
+     (js/main.js) marks which one with body[data-print]; with nothing open,
+     printing is left as the browser's default. */
+  @media print {
+    @page { margin: 1.5cm; }
+    body[data-print] {
+      --ink: #fff; --panel-bg: #fff; --panel-mid: #f4efe6;
+      --cream: #1a140c; --cream-dim: #4a3c2a;
+      --gold: #5a4320; --gold-dim: #6b5530;
+      --oak: #b9a888; --crimson-lt: #7a3b2e;
+      background: #fff; color: #1a140c;
+    }
+    body[data-print], body[data-print] #app { height: auto; overflow: visible; }
+    body[data-print] #app { position: static; display: block; opacity: 1; }
+    body[data-print] #app > *, body[data-print] #title-screen, body[data-print] #lightbox { display: none !important; }
+    body[data-print="codex"] #codex,
+    body[data-print="lore-panel"] #lore-panel,
+    body[data-print="species-panel"] #species-panel,
+    body[data-print="npc-panel"] #npc-panel,
+    body[data-print="creature-panel"] #creature-panel {
+      display: block !important;
+      position: static; inset: auto;
+      width: auto; height: auto; max-width: none;
+      transform: none; opacity: 1; visibility: visible;
+      background: none; border: none; box-shadow: none;
+      overflow: visible;
+    }
+    body[data-print] #codex-content, body[data-print] #panel-content,
+    body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
+    body[data-print] #creature-panel-content {
+      overflow: visible; height: auto; max-height: none; padding: 0;
+    }
+    body[data-print] button:not(.codex-card),
+    body[data-print] .panel-border-top,
+    body[data-print] .codex-tabs,
+    body[data-print] .codex-hint,
+    body[data-print] .chronicle-toc,
+    body[data-print] .chronicle-actions,
+    body[data-print] .chronicle-groups,
+    body[data-print] .wm-track-player { display: none !important; }
+    /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
+    body[data-print] button.chronicle-figure { display: block !important; border: none; padding: 0; background: none; }
+    body[data-print] .codex-card { background: none; }
+    body[data-print] .panel-image-frame, body[data-print] .chronicle-figure,
+    body[data-print] .codex-card { break-inside: avoid; box-shadow: none; }
+    body[data-print] .panel-image-frame::after { display: none; }
+    /* Tall portraits would otherwise fill a page of their own. */
+    body[data-print] .panel-image-frame { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+    body[data-print] .panel-image { width: auto; max-width: 100%; max-height: 11cm; }
+    body[data-print] .chronicle-chapter, body[data-print] .chronicle-head { break-after: avoid; }
+    body[data-print] .chronicle-entry + .chronicle-entry { border-top-color: #b9a888; }
   }
 
   /* ─── CORNER ORNAMENTS ─────────────────────────────────────── */
@@ -6158,6 +6302,12 @@ function hexToRgb(hex) {
 
 function clampNum(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
+// HTML-escapes text for putting between tags (or inside a "-quoted
+// attribute).
+function escHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 // HTML-attribute-escapes a string (order matters: & must go first, or it
 // would double-encode the entities produced by the other replacements).
 function escAttr(str) {
@@ -6201,6 +6351,7 @@ function initMusic() {
   updateMusicButton();
   updateNowPlayingLabel(DEFAULT_TRACK_TITLE);
   setupMusicProgressBar();
+  setupMediaSession();
   if (!musicMuted) {
     audio.play().catch(() => {
       // Autoplay can still be refused in some browsers/settings even after
@@ -6224,6 +6375,7 @@ function setMusicMuted(muted) {
   }
   store.set(MUSIC_MUTED_STORAGE_KEY, String(muted));
   updateMusicButton();
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = muted ? 'paused' : 'playing';
   if (currentTrackId) setTrackButtonState(currentTrackId, !muted);
 }
 
@@ -6353,8 +6505,36 @@ function setupMusicProgressBar() {
 
 function updateNowPlayingLabel(title) {
   const label = document.getElementById('music-now-playing');
-  if (!label) return;
-  label.textContent = title || '';
+  if (label) label.textContent = title || '';
+  updateMediaSessionTrack(title);
+}
+
+// ── Lock screen / media keys ──────────────────────────────────────
+// The Media Session API puts the track's name and the cover art on a
+// phone's lock screen and in the OS's media controls, and routes their
+// play/pause (and keyboard media keys) through setMusicMuted, so the
+// topbar's 🔊/🔇 and the remembered preference stay in step with them.
+function setupMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  const handlers = {
+    play: () => setMusicMuted(false),
+    pause: () => setMusicMuted(true),
+    stop: () => setMusicMuted(true),
+  };
+  Object.entries(handlers).forEach(([action, handler]) => {
+    try { navigator.mediaSession.setActionHandler(action, handler); }
+    catch { /* an action this browser doesn't support */ }
+  });
+  navigator.mediaSession.playbackState = musicMuted ? 'paused' : 'playing';
+}
+
+function updateMediaSessionTrack(title) {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: title || DEFAULT_TRACK_TITLE,
+    artist: 'Druskenvald',
+    artwork: [{ src: new URL('CrookedMoon_Cover.webp', location.href).href, sizes: '2200x1393', type: 'image/webp' }],
+  });
 }
 
 // ── Per-location ambience tracks ──────────────────────────────────
@@ -7468,9 +7648,7 @@ function returnToMain() {
 function panelImageHtml(id, label) {
   const src = SCENE_IMAGES[id];
   if (src) {
-    return `<div class="panel-image-frame">
-      <img src="${src}" alt="${label}" class="panel-image">
-    </div>`;
+    return imageFrameHtml(src, label);
   }
   return `<div class="panel-image-placeholder">
     <div class="placeholder-icon">⬡</div>
@@ -7612,7 +7790,7 @@ function buildSpeciesPanelContent(id) {
   if (sp.pronunciation) {
     html += `<div class="panel-pronunciation">${sp.pronunciation}</div>`;
   }
-  html += `<div class="panel-image-frame"><img src="${sp.image}" alt="${sp.name}" class="panel-image"></div>`;
+  html += imageFrameHtml(sp.image, sp.name);
   html += '<div class="panel-divider"></div>';
   html += sp.body;
   return html;
@@ -7634,7 +7812,7 @@ function buildNpcPanelContent(id) {
   let html = '';
   html += `<div class="panel-eyebrow">Wickermoor Hollow</div>`;
   html += `<div class="panel-title">${npc.name}</div>`;
-  html += `<div class="panel-image-frame"><img src="${npc.image}" alt="${npc.name}" class="panel-image"></div>`;
+  html += imageFrameHtml(npc.image, npc.name);
   if (npc.body) {
     html += '<div class="panel-divider"></div>';
     html += npc.body;
@@ -7722,8 +7900,15 @@ function buildPanelContent(id, label) {
 // images, or that are still locked, show nothing here at all — no
 // "coming soon" placeholder — rather than implying art is pending for
 // every one of the 25 locations/beings.
-function imageFrameHtml(src, alt) {
-  return `<div class="panel-image-frame"><img src="${src}" alt="${alt}" class="panel-image"></div>`;
+//
+// Every panel picture can be clicked (or focused and Enter pressed) to see
+// it full size — the same lightbox as the Chronicle's (see openLightbox in
+// js/codex.js). `lazy` is for pictures placed further down inside the lore
+// text, which needn't be fetched until the reader scrolls near them; a
+// panel's leading picture loads straight away.
+function imageFrameHtml(src, alt, { lazy = false } = {}) {
+  const loading = lazy ? ' loading="lazy" decoding="async"' : '';
+  return `<div class="panel-image-frame"><img src="${src}" alt="${escAttr(alt)}" class="panel-image"${loading} data-lightbox="${escAttr(src)}" tabindex="0" role="button" aria-label="${escAttr(alt ? `${alt}: show the picture larger` : 'Show the picture larger')}"></div>`;
 }
 
 // Lets an entry's own prose (WM_LORE in data/descriptions.json) decide
@@ -7774,7 +7959,7 @@ function interleaveImages(html, id) {
       return `<span style="color:#c0392b; font-style:italic;">[[missing image: ${name}]]</span>`;
     }
     used.add(idx);
-    return imageFrameHtml(images[idx], '');
+    return imageFrameHtml(images[idx], '', { lazy: true });
   });
 
   // Only images claimed by a *different group's* own text stay hidden —
@@ -8568,10 +8753,6 @@ const CREATURE_KIND_LABELS = {
   familiar:  { section: 'Familiars', single: 'Familiar' },
 };
 
-function escHtml(str) {
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 function hasMetCreature(id) {
   const c = BESTIARY[id];
   if (!c) return false;
@@ -8930,6 +9111,7 @@ function chronicleHtml() {
 
   const resume = chronicleResumeStep(entries);
   html += `<nav class="chronicle-toc" aria-label="Chapters">` +
+    `<button class="chronicle-print" data-print-top title="Print the Chronicle, or save it as a PDF">Print / PDF</button>` +
     (resume ? `<button class="chronicle-resume" data-chronicle-jump="chronicle-step-${resume}">Continue reading · step ${resume}</button>` : '') +
     `<details><summary>Chapters</summary><ol>` +
     runs.map((r, i) => `<li><button data-chronicle-jump="chronicle-ch-${i}">${escHtml(r.label)}<span class="chronicle-toc-steps">${r.from === r.to ? r.from : `${r.from}–${r.to}`}</span></button></li>`).join('') +
@@ -9046,6 +9228,7 @@ document.addEventListener('click', e => {
   if (figure) { openLightbox(figure.dataset.lightbox); return; }
   const jump = e.target.closest?.('[data-chronicle-jump]');
   if (jump) { document.getElementById(jump.dataset.chronicleJump)?.scrollIntoView({ block: 'start' }); return; }
+  if (e.target.closest?.('[data-print-top]')) { printTopLayer(); return; }
   const pick = e.target.closest?.('[data-chronicle-group]');
   if (pick) {
     chronicleGroupChoice = pick.dataset.chronicleGroup;
@@ -9053,26 +9236,48 @@ document.addEventListener('click', e => {
   }
 });
 
-// A Chronicle picture shown full size over everything; any click or
-// Escape closes it (before Escape reaches the Codex itself).
+// A picture (from the Chronicle or any lore panel) shown full size over
+// everything; any click or Escape closes it (before Escape reaches the
+// panel or Codex underneath), and focus goes back to the picture it came
+// from.
+let lightboxReturnFocus = null;
+
 function openLightbox(src) {
   let box = document.getElementById('lightbox');
   if (!box) {
     box = document.createElement('div');
     box.id = 'lightbox';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Picture');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Picture (click or press Escape to close)');
+    box.tabIndex = -1;
     box.innerHTML = '<img alt="">';
     box.addEventListener('click', closeLightbox);
     document.body.appendChild(box);
   }
+  lightboxReturnFocus = document.activeElement;
   box.querySelector('img').src = src;
   box.classList.add('open');
+  box.focus({ preventScroll: true });
 }
 
 function closeLightbox() {
-  document.getElementById('lightbox')?.classList.remove('open');
+  const box = document.getElementById('lightbox');
+  if (!box?.classList.contains('open')) return;
+  box.classList.remove('open');
+  if (lightboxReturnFocus?.isConnected) lightboxReturnFocus.focus({ preventScroll: true });
+  lightboxReturnFocus = null;
 }
+
+// Panel pictures are <img role="button"> rather than real buttons (so the
+// frame's styling stays as it is), so Enter/Space are handled here.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const pic = e.target.closest?.('img[data-lightbox]');
+  if (!pic) return;
+  e.preventDefault();
+  openLightbox(pic.dataset.lightbox);
+});
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !document.getElementById('lightbox')?.classList.contains('open')) return;
@@ -9092,7 +9297,8 @@ document.addEventListener('keydown', e => {
 
 // ─── src/js/main.js ─────────────────────────────────────────────────
 // Entry point and page-wide listeners: entering from the title screen,
-// clicks/keys on lore links, keyboard shortcuts, and Escape handling.
+// clicks/keys on lore links, keyboard shortcuts, Escape handling, and
+// printing.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
@@ -9198,6 +9404,42 @@ document.addEventListener('pointerdown', e => {
     closeReenterNamePrompt();
   }
 });
+
+// ── Printing ──────────────────────────────────────────────────────
+// Printing (Ctrl/Cmd+P, or the Chronicle's own button) prints just the
+// top-most open panel or the Codex, laid out as plain pages — see the
+// PRINTING section of styles.css, keyed off body[data-print]. With
+// nothing open, the browser's default printout is left alone.
+const PRINT_LAYERS = ['creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
+
+// Marks what to print, and switches its lazy-loaded pictures to load now —
+// otherwise any the reader never scrolled to would print as blanks.
+// Returns those pictures, so printTopLayer can wait for them.
+function preparePrint() {
+  const top = PRINT_LAYERS.find(id => isPanelOpen(id));
+  if (!top) { delete document.body.dataset.print; return []; }
+  document.body.dataset.print = top;
+  const lazy = [...document.getElementById(top).querySelectorAll('img[loading="lazy"]')];
+  lazy.forEach(img => { img.loading = 'eager'; });
+  return lazy;
+}
+
+window.addEventListener('beforeprint', preparePrint);
+window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+
+// The browser doesn't wait for pictures still loading when printing
+// starts, so the button waits for them first (for up to 10 seconds).
+async function printTopLayer() {
+  const pending = preparePrint().filter(img => !img.complete);
+  if (pending.length) {
+    const loaded = Promise.all(pending.map(img => new Promise(done => {
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    })));
+    await Promise.race([loaded, new Promise(done => setTimeout(done, 10000))]);
+  }
+  window.print();
+}
 </script>
 </body>
 </html>

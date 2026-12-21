@@ -41,6 +41,12 @@ function hexToRgb(hex) {
 
 function clampNum(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
+// HTML-escapes text for putting between tags (or inside a "-quoted
+// attribute).
+function escHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 // HTML-attribute-escapes a string (order matters: & must go first, or it
 // would double-encode the entities produced by the other replacements).
 function escAttr(str) {
