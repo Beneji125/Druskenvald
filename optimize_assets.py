@@ -33,7 +33,8 @@ What it does:
 
 Left alone on purpose (see KEEP): the two maps, which can be zoomed to 4x
 and are the site's centrepiece, and the cover image, which stays a JPEG for
-link previews.
+link previews (the title screen uses CrookedMoon_Cover.webp, a copy made by
+hand — see the README).
 """
 
 import argparse

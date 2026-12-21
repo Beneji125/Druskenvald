@@ -1,4 +1,84 @@
-/* ─── RESET & BASE ─────────────────────────────────────────── */
+/* ─── FONTS ────────────────────────────────────────────────── */
+  /* Served from docs/fonts/ rather than Google Fonts: no third-party
+     request, and the site keeps its look offline. Each family is split
+     into a latin and a latin-ext file, as Google ships them — the
+     unicode-range means the latin-ext one is only fetched if a page
+     actually uses one of its characters. Cinzel is a single variable
+     font covering both weights used. Licences: docs/fonts/OFL-*.txt. */
+  /* latin-ext */
+  @font-face {
+    font-family: 'Cinzel';
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url('fonts/cinzel-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'Cinzel';
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url('fonts/cinzel-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin-ext */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-400-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin-ext */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-700-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'Cinzel Decorative';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('fonts/cinzel-decorative-700-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'IM Fell English';
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/im-fell-english-italic-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* latin */
+  @font-face {
+    font-family: 'IM Fell English';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/im-fell-english-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  /* ─── RESET & BASE ─────────────────────────────────────────── */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
@@ -30,7 +110,7 @@
     position: fixed; inset: 0; z-index: 100;
     background:
       linear-gradient(rgba(10,8,6,0.6), rgba(10,8,6,0.6)),
-      url('CrookedMoon_Cover.jpg') center center / cover no-repeat;
+      url('CrookedMoon_Cover.webp') center center / cover no-repeat;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     gap: 2rem;
@@ -631,6 +711,10 @@
     height: auto;
     display: block;
   }
+  /* Click (or Enter) for the full-size picture — see openLightbox. The
+     frame clips an outside outline, so the focus ring sits inside. */
+  .panel-image[data-lightbox] { cursor: zoom-in; }
+  .panel-image[data-lightbox]:focus-visible { outline: 1px dashed var(--gold); outline-offset: -4px; }
 
   .panel-image-placeholder {
     width: 100%;
@@ -1176,6 +1260,7 @@
     background: rgba(201,169,110,0.08);
   }
   .chronicle-entry, .chronicle-chapter { scroll-margin-top: 0.8rem; }
+  .chronicle-toc .chronicle-print { float: right; margin-top: 0.1rem; }
 
   /* The GM's "whose story" switcher. */
   .chronicle-groups { display: flex; justify-content: center; gap: 0.4rem; margin: 0.8rem 0 0.2rem; }
@@ -1497,6 +1582,62 @@
     /* An infinite animation shortened to 0.01ms would flicker — show the
        "new lore" outline steadily instead. */
     .new-lore-overlay.has-new { animation: none; opacity: 0.8; }
+  }
+
+  /* ─── PRINTING ─────────────────────────────────────────────── */
+  /* Printing (or "Save as PDF") prints whatever is on top — the Codex
+     (e.g. the Chronicle, as a session recap), a lore panel, or a species/
+     NPC/creature panel — as plain dark-on-white pages. preparePrint()
+     (js/main.js) marks which one with body[data-print]; with nothing open,
+     printing is left as the browser's default. */
+  @media print {
+    @page { margin: 1.5cm; }
+    body[data-print] {
+      --ink: #fff; --panel-bg: #fff; --panel-mid: #f4efe6;
+      --cream: #1a140c; --cream-dim: #4a3c2a;
+      --gold: #5a4320; --gold-dim: #6b5530;
+      --oak: #b9a888; --crimson-lt: #7a3b2e;
+      background: #fff; color: #1a140c;
+    }
+    body[data-print], body[data-print] #app { height: auto; overflow: visible; }
+    body[data-print] #app { position: static; display: block; opacity: 1; }
+    body[data-print] #app > *, body[data-print] #title-screen, body[data-print] #lightbox { display: none !important; }
+    body[data-print="codex"] #codex,
+    body[data-print="lore-panel"] #lore-panel,
+    body[data-print="species-panel"] #species-panel,
+    body[data-print="npc-panel"] #npc-panel,
+    body[data-print="creature-panel"] #creature-panel {
+      display: block !important;
+      position: static; inset: auto;
+      width: auto; height: auto; max-width: none;
+      transform: none; opacity: 1; visibility: visible;
+      background: none; border: none; box-shadow: none;
+      overflow: visible;
+    }
+    body[data-print] #codex-content, body[data-print] #panel-content,
+    body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
+    body[data-print] #creature-panel-content {
+      overflow: visible; height: auto; max-height: none; padding: 0;
+    }
+    body[data-print] button:not(.codex-card),
+    body[data-print] .panel-border-top,
+    body[data-print] .codex-tabs,
+    body[data-print] .codex-hint,
+    body[data-print] .chronicle-toc,
+    body[data-print] .chronicle-actions,
+    body[data-print] .chronicle-groups,
+    body[data-print] .wm-track-player { display: none !important; }
+    /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
+    body[data-print] button.chronicle-figure { display: block !important; border: none; padding: 0; background: none; }
+    body[data-print] .codex-card { background: none; }
+    body[data-print] .panel-image-frame, body[data-print] .chronicle-figure,
+    body[data-print] .codex-card { break-inside: avoid; box-shadow: none; }
+    body[data-print] .panel-image-frame::after { display: none; }
+    /* Tall portraits would otherwise fill a page of their own. */
+    body[data-print] .panel-image-frame { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+    body[data-print] .panel-image { width: auto; max-width: 100%; max-height: 11cm; }
+    body[data-print] .chronicle-chapter, body[data-print] .chronicle-head { break-after: avoid; }
+    body[data-print] .chronicle-entry + .chronicle-entry { border-top-color: #b9a888; }
   }
 
   /* ─── CORNER ORNAMENTS ─────────────────────────────────────── */

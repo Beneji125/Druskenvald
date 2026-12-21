@@ -20,9 +20,12 @@
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' font-size='90'><text y='.9em'>🌙</text></svg>">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<!-- Self-hosted fonts (see the FONTS section of styles.css). The title
+     screen's three are fetched straight away, so it doesn't first show in
+     fallback fonts. -->
+<link rel="preload" href="fonts/cinzel-decorative-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/im-fell-english-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
 
 <style>
 /*__STYLES__*/

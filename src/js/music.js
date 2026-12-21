@@ -25,6 +25,7 @@ function initMusic() {
   updateMusicButton();
   updateNowPlayingLabel(DEFAULT_TRACK_TITLE);
   setupMusicProgressBar();
+  setupMediaSession();
   if (!musicMuted) {
     audio.play().catch(() => {
       // Autoplay can still be refused in some browsers/settings even after
@@ -48,6 +49,7 @@ function setMusicMuted(muted) {
   }
   store.set(MUSIC_MUTED_STORAGE_KEY, String(muted));
   updateMusicButton();
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = muted ? 'paused' : 'playing';
   if (currentTrackId) setTrackButtonState(currentTrackId, !muted);
 }
 
@@ -177,8 +179,36 @@ function setupMusicProgressBar() {
 
 function updateNowPlayingLabel(title) {
   const label = document.getElementById('music-now-playing');
-  if (!label) return;
-  label.textContent = title || '';
+  if (label) label.textContent = title || '';
+  updateMediaSessionTrack(title);
+}
+
+// ── Lock screen / media keys ──────────────────────────────────────
+// The Media Session API puts the track's name and the cover art on a
+// phone's lock screen and in the OS's media controls, and routes their
+// play/pause (and keyboard media keys) through setMusicMuted, so the
+// topbar's 🔊/🔇 and the remembered preference stay in step with them.
+function setupMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  const handlers = {
+    play: () => setMusicMuted(false),
+    pause: () => setMusicMuted(true),
+    stop: () => setMusicMuted(true),
+  };
+  Object.entries(handlers).forEach(([action, handler]) => {
+    try { navigator.mediaSession.setActionHandler(action, handler); }
+    catch { /* an action this browser doesn't support */ }
+  });
+  navigator.mediaSession.playbackState = musicMuted ? 'paused' : 'playing';
+}
+
+function updateMediaSessionTrack(title) {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: title || DEFAULT_TRACK_TITLE,
+    artist: 'Druskenvald',
+    artwork: [{ src: new URL('CrookedMoon_Cover.webp', location.href).href, sizes: '2200x1393', type: 'image/webp' }],
+  });
 }
 
 // ── Per-location ambience tracks ──────────────────────────────────
