@@ -78,7 +78,9 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
 - **The party's route (👣):** on the Wickermoor map, draws the way the
   visitor's party travelled, in the order of `STORY_ORDER`, with each
   place marked with its Chronicle step numbers. Beings met along the way
-  count as part of the place the party was at. Clicking a marker opens its
+  count as part of the place the party was at. The line follows the map's
+  roads, and likely paths where none is drawn (`WM_ROADS` in
+  `src/js/route.js`; move a point there to move the path). Clicking a marker opens its
   step of the story, or a list to pick from if there are several. A lantern
   marks the latest stop, and older legs of the journey are fainter. The GM
   sees the route of whichever group the Chronicle is showing.
