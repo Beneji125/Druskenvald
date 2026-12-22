@@ -35,6 +35,51 @@ function buildHotspots() {
   refreshHotspots();
 }
 
+// ── The page's buttons ────────────────────────────────────────────
+// Buttons in template.html say what they do with data-action="<name>"
+// rather than inline onclick="…" handlers: one listener here runs the
+// matching entry. (Each takes the clicked element, though only the Codex
+// tabs need it.) A data-action not listed here does nothing, and a
+// warning in the console says so.
+const ACTIONS = {
+  enterSite: () => enterSite(),
+  toggleMusic: () => toggleMusic(),
+  resetToDefaultTrack: () => resetToDefaultTrack(),
+  openCodex: () => openCodex(),
+  closeCodex: () => closeCodex(),
+  showCodexTab: el => showCodexTab(el.dataset.tab),
+  toggleIndex: () => toggleIndex(),
+  toggleReenterNamePrompt: () => toggleReenterNamePrompt(),
+  submitReenterName: () => submitReenterName(),
+  forgetIdentity: () => forgetIdentity(),
+  returnToMain: () => returnToMain(),
+  toggleRoute: () => toggleRoute(),
+  cycleLightingMode: () => cycleLightingMode(),
+  zoomIn: () => zoomIn(),
+  zoomOut: () => zoomOut(),
+  resetZoomView: () => resetZoomView(),
+  copyPanelLink: () => copyPanelLink(),
+  closePanel: () => closePanel(),
+  closeSpeciesPanel: () => closeSpeciesPanel(),
+  closeNpcPanel: () => closeNpcPanel(),
+  closeCreaturePanel: () => closeCreaturePanel(),
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest?.('[data-action]');
+  if (!el) return;
+  const action = ACTIONS[el.dataset.action];
+  if (action) action(el);
+  else console.warn(`No action "${el.dataset.action}" (see ACTIONS in js/main.js)`);
+});
+
+// The inputs: music volume, the search filter, and Enter in the 👤 name box.
+document.getElementById('music-volume-slider')?.addEventListener('input', e => setMusicVolume(e.target.value));
+document.getElementById('index-filter')?.addEventListener('input', () => renderIndex());
+document.getElementById('reenter-name-input')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitReenterName();
+});
+
 // Species/NPC mentions inside lore text are plain markup carrying
 // data-species / data-npc (written by hand, or expanded by build.js from
 // the {{species:id}} / {{npc:id}} shorthand) rather than inline onclick

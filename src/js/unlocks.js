@@ -217,8 +217,8 @@ function buildPasswordSection(id) {
         <div class="password-label">Restricted Lore</div>
         <p class="password-flavor">Some knowledge must be found, not given. If your party has explored this place, enter one of your characters' names below.</p>
         <div class="password-input-row">
-          <input type="text" class="password-input" id="pw-${id}" placeholder="Enter a character's name…" onkeydown="if(event.key==='Enter') checkPassword('${id}')">
-          <button class="password-btn" onclick="checkPassword('${id}')">Unlock</button>
+          <input type="text" class="password-input" id="pw-${id}" placeholder="Enter a character's name…" aria-label="Character name" data-unlock="${id}">
+          <button class="password-btn" data-unlock="${id}">Unlock</button>
         </div>
         <div class="password-error" id="pw-err-${id}"></div>
       </div>
@@ -276,6 +276,16 @@ function checkPassword(id) {
     input.value = '';
   }
 }
+
+// The lock's Unlock button, or Enter in its name box (one delegated
+// listener each, since locked panels are rebuilt whenever they open).
+document.addEventListener('click', e => {
+  const btn = e.target.closest?.('button[data-unlock]');
+  if (btn) checkPassword(btn.dataset.unlock);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches?.('input[data-unlock]')) checkPassword(e.target.dataset.unlock);
+});
 
 // Global "re-enter a character's name" widget in the topbar (see
 // template.html) — the per-location password boxes above only ever come

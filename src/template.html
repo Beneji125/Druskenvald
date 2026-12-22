@@ -40,7 +40,7 @@
   <h1 class="title-main">Druskenvald</h1>
   <p class="title-subtitle">The Land Between Life and Death</p>
   <div class="title-divider"></div>
-  <button class="enter-btn" onclick="enterSite()">Enter the Realm</button>
+  <button class="enter-btn" data-action="enterSite">Enter the Realm</button>
 </div>
 
 <!-- ═══ MAIN APP ════════════════════════════════════════════════ -->
@@ -52,10 +52,10 @@
     <div id="breadcrumb">
       <span id="breadcrumb-text">The Thirteen Provinces</span>
       <div class="music-player">
-        <button id="music-toggle-btn" class="icon-btn" onclick="toggleMusic()" title="Mute music" aria-label="Mute music">🔊</button>
-        <input type="range" id="music-volume-slider" min="0" max="1" step="0.01" oninput="setMusicVolume(this.value)" title="Music volume" aria-label="Music volume">
+        <button id="music-toggle-btn" class="icon-btn" data-action="toggleMusic" title="Mute music" aria-label="Mute music">🔊</button>
+        <input type="range" id="music-volume-slider" min="0" max="1" step="0.01" title="Music volume" aria-label="Music volume">
         <span id="music-now-playing" class="music-now-playing"></span>
-        <button id="music-reset-btn" class="icon-btn" onclick="resetToDefaultTrack()" title="Return to Creaking Bones" aria-label="Return to Creaking Bones">⟲</button>
+        <button id="music-reset-btn" class="icon-btn" data-action="resetToDefaultTrack" title="Return to Creaking Bones" aria-label="Return to Creaking Bones">⟲</button>
         <!-- Stylized waveform seek bar — bars are generated once by
              buildWaveformBars() (js/music.js) into #music-waveform-bars, then
              re-colored (not re-laid-out) on each timeupdate to show
@@ -68,14 +68,14 @@
         <span id="music-time" class="music-time">0:00 / 0:00</span>
       </div>
       <!-- The Codex: Bestiary, Faces of the Hollow and Chronicle. See js/codex.js. -->
-      <button id="codex-btn" class="icon-btn" onclick="openCodex()" title="The Codex" aria-label="Open the Codex: bestiary, rogues' gallery and chronicle">📜</button>
+      <button id="codex-btn" class="icon-btn" data-action="openCodex" title="The Codex" aria-label="Open the Codex: bestiary, rogues' gallery and chronicle">📜</button>
       <!-- Quick-jump index of everything the visitor can see — provinces,
            discovered Wickermoor locations, species, and NPCs met in
            unlocked lore. See js/index.js. -->
       <div id="index-widget">
-        <button id="index-btn" class="icon-btn" onclick="toggleIndex()" title="Search the realm ( / )" aria-label="Search the realm" aria-expanded="false" aria-controls="index-popover">🔍</button>
+        <button id="index-btn" class="icon-btn" data-action="toggleIndex" title="Search the realm ( / )" aria-label="Search the realm" aria-expanded="false" aria-controls="index-popover">🔍</button>
         <div id="index-popover" role="dialog" aria-label="Search the realm">
-          <input type="search" id="index-filter" class="password-input" placeholder="Search places, people, lore…" aria-label="Filter" oninput="renderIndex()">
+          <input type="search" id="index-filter" class="password-input" placeholder="Search places, people, lore…" aria-label="Filter">
           <div id="index-results"></div>
         </div>
       </div>
@@ -84,18 +84,18 @@
            locked panel's own password box. See toggleReenterNamePrompt()/
            submitReenterName() in js/unlocks.js. -->
       <div id="reenter-name-widget">
-        <button id="reenter-name-btn" class="icon-btn" onclick="toggleReenterNamePrompt()" title="Enter a character's name" aria-label="Enter a character's name" aria-expanded="false" aria-controls="reenter-name-prompt">👤</button>
+        <button id="reenter-name-btn" class="icon-btn" data-action="toggleReenterNamePrompt" title="Enter a character's name" aria-label="Enter a character's name" aria-expanded="false" aria-controls="reenter-name-prompt">👤</button>
         <div id="reenter-name-prompt" role="dialog" aria-label="Who are you?">
           <!-- Who this visitor is currently recognized as, if anyone, with a
                way to forget it — see updateIdentityUi() in js/unlocks.js. -->
           <div id="identity-status"></div>
-          <button id="forget-me-btn" class="password-btn" onclick="forgetIdentity()">Forget me</button>
-          <input type="text" id="reenter-name-input" class="password-input" placeholder="Enter a character's name…" aria-label="Character name" onkeydown="if(event.key==='Enter') submitReenterName()">
-          <button class="password-btn" onclick="submitReenterName()">Confirm</button>
+          <button id="forget-me-btn" class="password-btn" data-action="forgetIdentity">Forget me</button>
+          <input type="text" id="reenter-name-input" class="password-input" placeholder="Enter a character's name…" aria-label="Character name">
+          <button class="password-btn" data-action="submitReenterName">Confirm</button>
           <div class="password-error" id="reenter-name-error"></div>
         </div>
       </div>
-      <button id="back-btn" onclick="returnToMain()">↩ Return to Druskenvald</button>
+      <button id="back-btn" data-action="returnToMain">↩ Return to Druskenvald</button>
     </div>
   </div>
 
@@ -153,19 +153,19 @@
     <div id="zoom-controls">
       <!-- The party's route across Wickermoor Hollow — see js/route.js.
            Only shown on that map, once the party has been somewhere. -->
-      <button class="zoom-btn" id="route-btn" onclick="toggleRoute()" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
+      <button class="zoom-btn" id="route-btn" data-action="toggleRoute" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
       <div class="zoom-controls-divider" id="route-divider" hidden></div>
-      <button class="zoom-btn" id="light-mode-btn" onclick="cycleLightingMode()" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
+      <button class="zoom-btn" id="light-mode-btn" data-action="cycleLightingMode" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
       <div class="zoom-controls-divider"></div>
-      <button class="zoom-btn" id="zoom-in-btn" onclick="zoomIn()" title="Zoom in" aria-label="Zoom in">+</button>
-      <button class="zoom-btn" id="zoom-out-btn" onclick="zoomOut()" title="Zoom out" aria-label="Zoom out">−</button>
-      <button class="zoom-btn" id="zoom-reset-btn" onclick="resetZoomView()" title="Reset zoom" aria-label="Reset zoom">⟲</button>
+      <button class="zoom-btn" id="zoom-in-btn" data-action="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button class="zoom-btn" id="zoom-out-btn" data-action="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <button class="zoom-btn" id="zoom-reset-btn" data-action="resetZoomView" title="Reset zoom" aria-label="Reset zoom">⟲</button>
     </div>
 
   </div>
 
   <!-- Overlay -->
-  <div id="overlay" onclick="closePanel()"></div>
+  <div id="overlay" data-action="closePanel"></div>
 
   <!-- SVG hotspot tooltip -->
   <div id="svg-tooltip" aria-hidden="true"></div>
@@ -175,18 +175,18 @@
        closed); see updatePanelInertness() in js/panels.js. -->
   <div id="lore-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
-    <button id="panel-link" onclick="copyPanelLink()" title="Copy a link to this page" aria-label="Copy a link to this page">🔗</button>
-    <button id="panel-close" onclick="closePanel()" title="Close" aria-label="Close">✕</button>
+    <button id="panel-link" data-action="copyPanelLink" title="Copy a link to this page" aria-label="Copy a link to this page">🔗</button>
+    <button id="panel-close" data-action="closePanel" title="Close" aria-label="Close">✕</button>
     <div id="panel-content" tabindex="-1"></div>
   </div>
 
   <!-- Species Overlay -->
-  <div id="species-overlay" onclick="closeSpeciesPanel()"></div>
+  <div id="species-overlay" data-action="closeSpeciesPanel"></div>
 
   <!-- Species Panel -->
   <div id="species-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
-    <button id="species-panel-close" onclick="closeSpeciesPanel()" title="Close" aria-label="Close">✕</button>
+    <button id="species-panel-close" data-action="closeSpeciesPanel" title="Close" aria-label="Close">✕</button>
     <div id="species-panel-content" tabindex="-1"></div>
   </div>
 
@@ -201,13 +201,13 @@
        on top of it. -->
   <div id="codex" role="dialog" aria-modal="true" aria-labelledby="codex-title" inert>
     <div class="panel-border-top"></div>
-    <button id="codex-close" onclick="closeCodex()" title="Close" aria-label="Close the Codex">✕</button>
+    <button id="codex-close" data-action="closeCodex" title="Close" aria-label="Close the Codex">✕</button>
     <div class="codex-header">
       <div class="panel-eyebrow" id="codex-title">The Codex</div>
       <div class="codex-tabs" role="tablist" aria-label="Codex sections">
-        <button role="tab" class="codex-tab" id="codex-tab-bestiary" data-tab="bestiary" aria-controls="codex-content" onclick="showCodexTab('bestiary')">Bestiary</button>
-        <button role="tab" class="codex-tab" id="codex-tab-gallery" data-tab="gallery" aria-controls="codex-content" onclick="showCodexTab('gallery')">Faces of the Hollow</button>
-        <button role="tab" class="codex-tab" id="codex-tab-chronicle" data-tab="chronicle" aria-controls="codex-content" onclick="showCodexTab('chronicle')">Chronicle</button>
+        <button role="tab" class="codex-tab" id="codex-tab-bestiary" data-tab="bestiary" aria-controls="codex-content" data-action="showCodexTab">Bestiary</button>
+        <button role="tab" class="codex-tab" id="codex-tab-gallery" data-tab="gallery" aria-controls="codex-content" data-action="showCodexTab">Faces of the Hollow</button>
+        <button role="tab" class="codex-tab" id="codex-tab-chronicle" data-tab="chronicle" aria-controls="codex-content" data-action="showCodexTab">Chronicle</button>
       </div>
     </div>
     <div id="codex-content" role="tabpanel" tabindex="-1"></div>
@@ -215,17 +215,17 @@
 
   <!-- Creature panel — a Bestiary entry, opened from the Codex or from a
        {{creature:id}} link in lore. Same pattern as the NPC panel. -->
-  <div id="creature-overlay" onclick="closeCreaturePanel()"></div>
+  <div id="creature-overlay" data-action="closeCreaturePanel"></div>
   <div id="creature-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
-    <button id="creature-panel-close" onclick="closeCreaturePanel()" title="Close" aria-label="Close">✕</button>
+    <button id="creature-panel-close" data-action="closeCreaturePanel" title="Close" aria-label="Close">✕</button>
     <div id="creature-panel-content" tabindex="-1"></div>
   </div>
 
-  <div id="npc-overlay" onclick="closeNpcPanel()"></div>
+  <div id="npc-overlay" data-action="closeNpcPanel"></div>
   <div id="npc-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
-    <button id="npc-panel-close" onclick="closeNpcPanel()" title="Close" aria-label="Close">✕</button>
+    <button id="npc-panel-close" data-action="closeNpcPanel" title="Close" aria-label="Close">✕</button>
     <div id="npc-panel-content" tabindex="-1"></div>
   </div>
 

@@ -136,6 +136,10 @@ function walkGroup() {
       return [...document.fonts].filter(f => f.status === 'error').map(f => `${f.family} ${f.style} ${f.weight}`);
     });
     badFonts.forEach(f => failures.push(`group ${group}: font failed to load: ${f}`));
+    // Every button's data-action has an entry in ACTIONS (js/main.js).
+    const unwired = await page.evaluate(() => [...document.querySelectorAll('[data-action]')]
+      .map(el => el.dataset.action).filter(a => !ACTIONS[a]));
+    unwired.forEach(a => failures.push(`group ${group}: button action "${a}" isn't in ACTIONS`));
     const recognized = await page.evaluate(n => {
       document.getElementById('reenter-name-input').value = n;
       submitReenterName();
