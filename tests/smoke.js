@@ -8,6 +8,7 @@
 //     "missing image" warning,
 //   - a Chronicle beat with no text, or a Chronicle that doesn't match the
 //     group's timeline,
+//   - "new" markers that flood a first visit, or don't clear,
 //   - a party route missing places, or a lore search that finds nothing.
 //
 //   node build.js && node tests/smoke.js
@@ -92,6 +93,37 @@ function walkGroup() {
   });
 
   const content = document.getElementById('codex-content');
+
+  // "New" creatures and people: none on a first visit; one added since is
+  // marked until opened; "Mark all as seen" clears the rest.
+  [['creature', 'bestiary', openCreaturePanel, closeCreaturePanel], ['npc', 'gallery', openNpcPanel, closeNpcPanel]].forEach(([kind, tab, open, close]) => attempt(`new ${kind}`, () => {
+    const expect = (n, when) => {
+      const shown = content.querySelectorAll('.codex-card .index-new').length;
+      const onTab = document.querySelectorAll(`#codex-tab-${tab} .index-new`).length;
+      const button = content.querySelectorAll('.codex-mark-row').length;
+      if (shown !== n || onTab !== Math.min(n, 1) || button !== Math.min(n, 1)) problems.push(`new ${kind}, ${when}: ${shown} marked (tab ${onTab}, button ${button}), expected ${n}`);
+    };
+    openCodex(tab);
+    expect(0, 'first visit');
+    const added = metCodexIds(kind).slice(0, 3);
+    const all = JSON.parse(store.get(SEEN_CODEX_STORAGE_KEY));
+    all[group][kind] = all[group][kind].filter(id => !added.includes(id));
+    store.set(SEEN_CODEX_STORAGE_KEY, JSON.stringify(all));
+    renderCodex();
+    expect(added.length, 'after additions');
+    open(added[0]);
+    close();
+    expect(added.length - 1, 'after opening one');
+    markCodexTabSeen();
+    expect(0, 'after marking all');
+    closeCodex();
+  }));
+  attempt('mark places read', () => {
+    store.remove(SEEN_STORAGE_KEY);
+    if (!anyNewWickermoorLore()) problems.push('places: nothing new on a first visit');
+    markPlacesRead();
+    if (anyNewWickermoorLore()) problems.push('places: still new after "Mark all as read"');
+  });
   ['bestiary', 'gallery', 'chronicle'].forEach(tab => attempt(`codex ${tab}`, () => {
     openCodex(tab);
     checkText(`codex ${tab}`, content);
