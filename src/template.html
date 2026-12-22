@@ -169,6 +169,7 @@
       <!-- The party's route across Wickermoor Hollow — see js/route.js.
            Only shown on that map, once the party has been somewhere. -->
       <button class="zoom-btn" id="route-btn" data-action="toggleRoute" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
+      <button class="zoom-btn" id="walk-btn" data-action="startWalk" title="Walk your party's journey" aria-label="Walk your party's journey" hidden>▶</button>
       <div class="zoom-controls-divider" id="route-divider" hidden></div>
       <button class="zoom-btn" id="light-mode-btn" data-action="cycleLightingMode" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
       <div class="zoom-controls-divider"></div>
@@ -177,7 +178,21 @@
       <button class="zoom-btn" id="zoom-reset-btn" data-action="resetZoomView" title="Reset zoom" aria-label="Reset zoom">⟲</button>
     </div>
 
+    <!-- The step being shown while walking the party's journey (▶). -->
+    <div id="route-walk" role="group" aria-label="Your party's journey" hidden>
+      <button id="walk-step" data-action="readWalkStep" title="Read this part of the story"></button>
+      <div class="walk-controls">
+        <button class="zoom-btn" data-action="walkBack" id="walk-back" title="Previous step" aria-label="Previous step">‹</button>
+        <button class="zoom-btn" data-action="toggleWalk" id="walk-play"></button>
+        <button class="zoom-btn" data-action="walkOn" id="walk-on" title="Next step" aria-label="Next step">›</button>
+        <button class="zoom-btn" data-action="stopWalk" title="Stop walking" aria-label="Stop walking">✕</button>
+      </div>
+    </div>
+
   </div>
+
+  <!-- The steps at one of the route's markers. -->
+  <div id="route-steps" role="dialog" aria-label="Steps of the story"></div>
 
   <!-- Overlay -->
   <div id="overlay" data-action="closePanel"></div>

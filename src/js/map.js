@@ -410,7 +410,7 @@ function initZoomPan() {
   // around that spot, or back to the home view once fully zoomed in.
   let lastTap = null;
   function handleTap(e) {
-    if (e.pointerType !== 'touch' || e.target.closest?.('.hotspot-poly')) { lastTap = null; return; }
+    if (e.pointerType !== 'touch' || e.target.closest?.('.hotspot-poly, .route-marker, #route-walk')) { lastTap = null; return; }
     const now = performance.now();
     if (lastTap && now - lastTap.time < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
       lastTap = null;

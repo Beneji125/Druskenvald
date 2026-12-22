@@ -100,7 +100,7 @@ const BLINK_SECONDS = 0.45;
 function setupBlinkingEyes() {
   const blinks = {};
   Object.values(MAP_LAYERS).forEach(layer => layer.lights.forEach(light => {
-    const creature = light.name.match(EYE_LIGHT_RE)?.[0];
+    const creature = light.name?.match(EYE_LIGHT_RE)?.[0];
     if (creature) light._blink = blinks[creature] ??= { at: 2 + Math.random() * 8 };
   }));
 }

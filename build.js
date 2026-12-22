@@ -227,6 +227,7 @@ function validate(data, hotspots) {
     beats.forEach((b, i) => {
       const where = `STORY_ORDER.${g}[${i}]`;
       if (!(hotspots.WICKERMOOR_HOTSPOTS || []).some(h => h.id === b.place)) { errors.push(`${where}: "${b.place}" is not a Wickermoor hotspot id`); return; }
+      if (b.at && !(data.WM_SPOTS || {})[b.at] && !(hotspots.WICKERMOOR_HOTSPOTS || []).some(h => h.id === b.at)) errors.push(`${where}: at "${b.at}" is neither a Wickermoor hotspot id nor in WM_SPOTS`);
       const rule = UNLOCKS[b.place];
       if (!(rule === 'all' || (Array.isArray(rule) && rule.includes(g)))) warnings.push(`${where}: "${b.place}" isn't unlocked for group ${g}, so it won't show`);
       if (!b.beat) return;

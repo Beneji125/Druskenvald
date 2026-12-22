@@ -178,14 +178,7 @@ function setupLightFlicker() {
   Object.values(MAP_LAYERS).forEach(layer => {
     layer.lights.forEach(light => {
       light._rgb = hexToRgb(light.color);
-      light._flicker = {
-        f1: 1.6 + Math.random() * 1.2,
-        f2: 3.6 + Math.random() * 2.2,
-        f3: 7.6 + Math.random() * 3.6,
-        p1: Math.random() * Math.PI * 2,
-        p2: Math.random() * Math.PI * 2,
-        p3: Math.random() * Math.PI * 2,
-      };
+      light._flicker = randomFlicker();
       if (light.shape) {
         // A shape's own traced size can be smaller than (or comparable to)
         // its tier's blur radius — e.g. a single small icon rather than a
@@ -203,14 +196,38 @@ function setupLightFlicker() {
         light._glowDark = buildShapeGlowCache(light.shape, blur, 'rgba(0,0,0,1)', layer.CW, layer.CH, scale);
         light._glowTint = buildShapeGlowCache(light.shape, blur * 0.55, `rgba(${cr},${cg},${cb},1)`, layer.CW, layer.CH, scale);
       } else {
-        const { r: cr, g: cg, b: cb } = light._rgb;
-        light._darkR = light.r * (TIER_RADIUS_MULT[light.tier] ?? 1.8);
-        light._tintR = light._darkR * 0.55;
-        light._darkSprite = glowSprite(light._darkR, '0,0,0', DARK_GLOW_STOPS);
-        light._tintSprite = glowSprite(light._tintR, `${cr},${cg},${cb}`, TINT_GLOW_STOPS);
+        preparePointLight(light);
       }
     });
   });
+}
+
+function randomFlicker() {
+  return {
+    f1: 1.6 + Math.random() * 1.2,
+    f2: 3.6 + Math.random() * 2.2,
+    f3: 7.6 + Math.random() * 3.6,
+    p1: Math.random() * Math.PI * 2,
+    p2: Math.random() * Math.PI * 2,
+    p3: Math.random() * Math.PI * 2,
+  };
+}
+
+function preparePointLight(light) {
+  const { r: cr, g: cg, b: cb } = light._rgb;
+  light._darkR = light.r * (TIER_RADIUS_MULT[light.tier] ?? 1.8);
+  light._tintR = light._darkR * 0.55;
+  light._darkSprite = glowSprite(light._darkR, '0,0,0', DARK_GLOW_STOPS);
+  light._tintSprite = glowSprite(light._tintR, `${cr},${cg},${cb}`, TINT_GLOW_STOPS);
+}
+
+// A light that isn't part of the map's art and can come, go and move (the
+// party's lantern, see js/route.js): add it to its layer's `lights`, and
+// change its x and y freely.
+function movableLight({ x = 0, y = 0, r, color, tier = 'capital' }) {
+  const light = { x, y, r, color, tier, _rgb: hexToRgb(color), _flicker: randomFlicker() };
+  preparePointLight(light);
+  return light;
 }
 
 // Sum of three sine waves at different frequencies/phases per light — an
@@ -401,6 +418,7 @@ function cycleLightingMode() {
 function setLightingMode(mode) {
   lightingMode = mode;
   lightModeOn = mode === 'day';
+  document.body.dataset.lighting = mode; // for styles that depend on it
   const btn = document.getElementById('light-mode-btn');
   if (btn) {
     const info = LIGHTING_MODE_INFO[mode];
