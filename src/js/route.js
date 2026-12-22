@@ -1,7 +1,7 @@
 // The party's route (👣): the way the visitor's party travelled across
 // Wickermoor Hollow, drawn on the map in the order it happened — the
-// places in their STORY_ORDER, joined by a dotted line that follows the
-// map's roads (see WM_ROADS), with arrows, and a marker at each place with the Chronicle step numbers
+// places in their STORY_ORDER, joined by a trail of footprints that follows
+// the map's roads (see WM_ROADS), with arrows, and a marker at each place with the Chronicle step numbers
 // that happened there (the same numbers as in the Chronicle and in each
 // place's panel). A marker opens its steps, or a list of them if there are
 // several; the latest stop has a lantern, and legs fade with age. Toggled
@@ -132,12 +132,14 @@ function routeOverlay() {
 // cemetery, through the stream and by the forest road; to the lake and back
 // by way of Dawn's Gate, and over it by boat. Each is
 // [from, to, points in between]; an end is a place's id or one of WM_SPOTS,
-// meaning its marker, or one of WM_JUNCTIONS. Nothing here is drawn until a party travels it.
+// meaning its marker, or one of WM_JUNCTIONS. The ways to one of WM_SPOTS are
+// only for parties that stopped there: others don't take the raft. Nothing here is drawn until a party travels it.
 const WM_JUNCTIONS = {
   square:     [1925, 1190], // the village's north side, where its road starts
   tower_fork: [1955, 1156],
   bridge:     [2050, 1218], // the village end of the bridge
   gate:       [2090, 1262], // over the bridge, before the cemetery's gate
+  south_bank: [1825, 1562], // between the Silverbell and the Webwoods
   wood_edge:  [1480, 1574], // where the forest road enters the Webwoods
   windmill:   [2342, 826],  // the north end of Foxwillow's fields
   gate_road:  [905, 1500],  // Dawn's Gate, where the monastery road starts
@@ -155,7 +157,10 @@ const WM_ROADS = [
   ['gate', 'wm_maidenmist', [[2112, 1290], [2135, 1325], [2140, 1355], [2118, 1400], [2130, 1450]]],
   ['tower_fork', 'wm_rowans_rise', [[1922, 1146], [1926, 1122], [1890, 1090], [1868, 1020]]],
   ['wm_ghostlight_express', 'wm_village', [[1765, 1408], [1822, 1370], [1836, 1320]]],
-  ['gate', 'wood_edge', [[2052, 1292], [2010, 1338], [1965, 1382], [1922, 1422], [1902, 1470], [1893, 1525], [1878, 1572], [1825, 1562], [1740, 1550], [1640, 1552], [1550, 1576]]],
+  ['gate', 'south_bank', [[2052, 1292], [2010, 1338], [1965, 1382], [1922, 1422], [1902, 1470], [1893, 1525], [1878, 1572]]],
+  ['south_bank', 'wood_edge', [[1740, 1550], [1640, 1552], [1550, 1576]]],
+  ['wm_village', 'raft', [[1838, 1335], [1856, 1400], [1850, 1460]]],
+  ['raft', 'south_bank', []],
   ['wood_edge', 'wm_webwoods', [[1445, 1598]]],
   ['wood_edge', 'wm_dawns_gate', [[1400, 1572], [1320, 1572], [1230, 1560], [1130, 1558], [1040, 1572]]],
   ['wm_dawns_gate', 'gate_road', [[915, 1530]]],
@@ -172,10 +177,18 @@ const WM_ROADS = [
   ['wm_moonsong', 'wm_howlers', [[780, 1130], [690, 1090], [620, 1020]]],
   ['wm_foxwillow', 'windmill', [[2297, 972], [2297, 915], [2312, 868]]],
   ['windmill', 'wm_drowned', [[2332, 775], [2318, 720], [2285, 675], [2235, 640]]],
+  ['windmill', 'wm_murkwater', [[2290, 792], [2220, 798], [2165, 782], [2115, 750]]],
   ['windmill', 'swamp_road', [[2290, 792]]],
   ['swamp_road', 'wm_murkwater', [[2165, 782], [2115, 750]]],
   ['wm_murkwater', 'ferry', [[2048, 655], [2058, 612], [2095, 580]]],
   ['wm_murkwater', 'wm_drowned', [[2110, 672], [2150, 640]]],
+];
+
+// Where those ways are over water (circles: x, y, radius), so there are
+// ripples there rather than footprints.
+const WM_WATER = [
+  [905, 1122, 76],  // the boat over Moonsong Lake
+  [1815, 1522, 24], // the raft over the Silverbell
 ];
 
 // The shortest way between two places along WM_ROADS, as points; null if
@@ -193,6 +206,7 @@ function roadBetween(from, to) {
     if (here === null) return null;
     if (here === to) return best.get(here).points;
     done.add(here);
+    if (WM_SPOTS[here] && here !== from) continue;
     WM_ROADS.forEach(([a, b, via]) => {
       if (a !== here && b !== here) return;
       const next = a === here ? b : a;
@@ -224,7 +238,7 @@ function smoothThrough(points) {
 // One leg, from place to place along the roads. It keeps a little to one
 // side of the road, so going back the way you came reads as a second line
 // beside the first rather than on top of it.
-const ROAD_SIDE = 9;
+const ROAD_SIDE = 13;
 function legGeometry(from, to) {
   const a = routePoint(from), b = routePoint(to);
   const middle = smoothThrough(roadBetween(from, to) || [a, b]);
@@ -243,9 +257,36 @@ function legGeometry(from, to) {
   return {
     from: a,
     curve: 'L ' + line.slice(1).map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' '),
+    prints: footprints(line, lengths, lengths[half]),
     mid: line[half],
     angle: Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI,
   };
+}
+
+// The footprints along a leg, left and right in turn, as one path: a sole
+// and a heel each. Over water, a ripple instead. `skip` is where along the
+// leg the arrowhead goes.
+const STRIDE = 30;
+function footprints(line, lengths, skip) {
+  const ellipse = (x, y, rx, ry, angle) => {
+    const ex = Math.cos(angle) * rx, ey = Math.sin(angle) * rx, turn = (angle * 180 / Math.PI).toFixed(0);
+    const arc = (dx, dy) => `a ${rx} ${ry} ${turn} 1 0 ${dx.toFixed(1)} ${dy.toFixed(1)}`;
+    return `M ${(x - ex).toFixed(1)} ${(y - ey).toFixed(1)} ${arc(2 * ex, 2 * ey)} ${arc(-2 * ex, -2 * ey)} Z`;
+  };
+  let out = '', i = 1, foot = 1;
+  for (let at = STRIDE / 2; at < lengths[lengths.length - 1]; at += STRIDE, foot = -foot) {
+    while (lengths[i] < at) i++;
+    if (Math.abs(at - skip) < 28) continue;
+    const a = line[i - 1], b = line[i];
+    const t = (at - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1);
+    const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const [fx, fy] = [Math.cos(angle), Math.sin(angle)];
+    const spot = (ahead, side) => [x + fx * ahead - fy * side, y + fy * ahead + fx * side];
+    if (WM_WATER.some(([wx, wy, r]) => Math.hypot(x - wx, y - wy) < r)) out += ellipse(x, y, 2.5, 8, angle);
+    else out += ellipse(...spot(4, 6.5 * foot), 8, 5, angle + 0.12 * foot) + ellipse(...spot(-9, 6 * foot), 4, 3.6, angle);
+  }
+  return out;
 }
 
 // Markers for places close together on the map (Moonsong Lake and
@@ -283,9 +324,9 @@ function drawRoute(overlay, group, allStops, animate) {
   const start = p => `M ${p.x.toFixed(1)} ${p.y.toFixed(1)} `;
   const whole = start(routePoint(stops[0].place)) + legs.map(l => l.curve).join(' ');
 
-  // Drawn in once, from the start of the journey to the end: a solid copy
-  // of the line in a mask, its dash offset animated (the visible line is
-  // itself dashed, so it can't animate its own dashes).
+  // Drawn in once, from the start of the journey to the end: the footprints
+  // show through a mask, a line along the whole route whose dash offset is
+  // animated.
   const defs = svgEl('defs');
   const mask = svgEl('mask', { id: 'route-reveal', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 3000, height: 1951 });
   const reveal = svgEl('path', { d: whole, class: 'route-reveal' });
@@ -301,16 +342,14 @@ function drawRoute(overlay, group, allStops, animate) {
     const d = start(l.from) + l.curve;
     const age = legs.length - 1 - i;
     const leg = svgEl('g', { class: 'route-leg', style: `--leg-opacity: ${Math.max(0.4, 1 - age * 0.09).toFixed(2)}` });
-    leg.appendChild(svgEl('path', { d, class: 'route-halo' }));
-    const dots = svgEl('path', { d, class: 'route-line' });
-    leg.appendChild(dots);
+    leg.appendChild(svgEl('path', { d: l.prints, class: 'route-prints' }));
     leg.appendChild(svgEl('path', {
       d: 'M -16 -13 L 14 0 L -16 13 Z',
       class: 'route-arrow',
       transform: `translate(${l.mid.x.toFixed(1)} ${l.mid.y.toFixed(1)}) rotate(${l.angle.toFixed(1)})`,
     }));
     line.appendChild(leg);
-    at += dots.getTotalLength();
+    at += svgEl('path', { d }).getTotalLength();
     travelled.push({ ...stops[i + 1], at });
   });
 

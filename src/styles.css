@@ -461,12 +461,10 @@
   .route-overlay { pointer-events: none; display: none; }
   .route-overlay.shown { display: block; }
   .route-reveal { fill: none; stroke: #fff; stroke-width: 60; stroke-linecap: round; stroke-linejoin: round; }
-  .route-halo { fill: none; stroke: rgba(13,10,7,0.55); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
-  .route-line { fill: none; stroke: #b8382a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 20; }
+  .route-prints { fill: #cf4433; stroke: rgba(13,10,7,0.7); stroke-width: 5; paint-order: stroke; }
   .route-arrow { fill: #b8382a; stroke: rgba(13,10,7,0.7); stroke-width: 4; paint-order: stroke; }
-  /* On the bare map, a dark edge would turn the red dots to mud. */
-  body[data-lighting="day"] .route-halo { stroke: rgba(255,244,214,0.6); }
-  body[data-lighting="day"] .route-line { stroke: #a01f14; stroke-width: 9; }
+  /* On the bare map, a dark edge would turn the red to mud. */
+  body[data-lighting="day"] .route-prints { fill: #a01f14; stroke: rgba(255,244,214,0.75); }
   body[data-lighting="day"] .route-arrow { fill: #a01f14; stroke: rgba(255,244,214,0.9); }
   .route-leg { opacity: var(--leg-opacity); } /* fainter with age */
   [data-lighting="day"] .route-leg { opacity: max(var(--leg-opacity), 0.7); }

@@ -1669,6 +1669,11 @@
       "x": 2150,
       "y": 562
     },
+    "raft": {
+      "label": "By raft over the Silverbell",
+      "x": 1815,
+      "y": 1522
+    },
     "swamp_road": {
       "label": "The road to Murkwater Bend",
       "x": 2220,
@@ -1923,7 +1928,8 @@
         "beat": "The Ruined Temple"
       },
       {
-        "place": "wm_silverbell"
+        "place": "wm_silverbell",
+        "at": "raft"
       }
     ],
     "3": [
