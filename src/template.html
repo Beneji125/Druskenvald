@@ -35,6 +35,12 @@
 
 <!-- ═══ TITLE SCREEN ═══════════════════════════════════════════ -->
 <div id="title-screen">
+  <!-- Embers, mist and glowing eyes over the cover art. See js/ambient.js. -->
+  <div id="title-scene" aria-hidden="true">
+    <div id="title-art"></div>
+    <div class="title-mist"></div>
+    <div class="title-mist title-mist-high"></div>
+  </div>
   <div class="title-ornament">— The Crooked Moon —</div>
   <div class="title-divider"></div>
   <h1 class="title-main">Druskenvald</h1>
@@ -129,13 +135,15 @@
              wash sitting on top of the map's own painted colors. -->
         <canvas id="tint-canvas" class="hotspot-svg" style="pointer-events:none; mix-blend-mode:color;"></canvas>
         <canvas id="hover-canvas"    class="hotspot-svg" style="pointer-events:none; opacity:0; transition:opacity 0.25s ease;"></canvas>
+        <!-- Where the crow crosses the moon (js/ambient.js). -->
+        <div class="map-sky" aria-hidden="true"><div id="main-sky"></div></div>
         <svg id="hotspots-main-svg" class="hotspot-svg" viewBox="0 0 3000 1953" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
     </div>
 
     <!-- ── WICKERMOOR HOLLOW MAP LAYER ── -->
     <!-- data-src, not src: this 3MB image is only fetched the first time
-         openWickermoor() is called, not on initial page load. Mirrors the
+         someone heads there (see loadWickermoorMap() in js/map.js), not on initial page load. Mirrors the
          main map layer's canvas/svg structure — viewBox height is 1951, not
          1953, matching this image's actual pixel dimensions (see
          MAP_LAYERS.wickermoor in js/lighting.js). -->
@@ -147,6 +155,13 @@
         <canvas id="wickermoor-hover-canvas"    class="hotspot-svg" style="pointer-events:none; opacity:0; transition:opacity 0.25s ease;"></canvas>
         <svg id="hotspots-wickermoor-svg" class="hotspot-svg" viewBox="0 0 3000 1951" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
+    </div>
+
+    <!-- The mist between the two maps. See enterHollow() in js/ambient.js. -->
+    <div id="hollow-mist" aria-hidden="true">
+      <div class="hollow-veil"></div>
+      <div class="hollow-bank"><div></div></div>
+      <div class="hollow-bank"><div></div></div>
     </div>
 
     <!-- Zoom & Light Mode Controls -->

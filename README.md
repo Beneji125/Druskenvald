@@ -33,6 +33,8 @@ src/              Source files that get combined into docs/index.html
     index.js         the 🔍 search: names and the text of readable lore
     codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
     route.js         the party's route on the Wickermoor map (👣)
+    ambient.js       atmosphere: the moving title screen, blinking eyes and
+                     the crow on the maps, the mist into the Hollow
     main.js          entry point, page-wide listeners and printing; the
                      page's buttons say what they do with data-action="…",
                      run from ACTIONS here (no inline onclick handlers)
@@ -96,6 +98,11 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   if the visitor has unlocked it. (For the GM the links open the Chronicle
   of the group it's showing.)
 - **Lighting:** the 🌙 button cycles night, dusk and day (no darkness).
+- **Atmosphere:** embers, mist and glowing eyes on the title screen; at
+  night and dusk the maps' eyes blink and a crow sometimes crosses the moon;
+  choosing Wickermoor on the main map flies in through mist (links and
+  search still go straight there). All off for visitors whose device is set
+  to reduce motion.
 - **Pictures:** click (or focus and press Enter) any picture in a panel or
   the Chronicle to see it full size.
 - **Printing:** printing (Ctrl/Cmd+P) prints just the panel or Codex tab on

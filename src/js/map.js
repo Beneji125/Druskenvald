@@ -46,7 +46,7 @@ function activateHotspot(layerKey, hs) {
   armedHotspot = null;
   hideTooltip();
   if (hs.isWickermoor) {
-    openWickermoor();
+    enterHollow(hs.d); // zooms in through the mist (js/ambient.js)
   } else {
     openPanel(hs.id, hs.label);
   }
@@ -462,12 +462,18 @@ function initZoomPan() {
   });
 }
 
-function openWickermoor() {
+// The Hollow's 3 MB map is only fetched once someone heads there.
+function loadWickermoorMap() {
   const wmImg = document.getElementById('wickermoor-map-img');
   if (wmImg && wmImg.dataset.src) {
     wmImg.src = wmImg.dataset.src;
     delete wmImg.dataset.src;
   }
+}
+
+function openWickermoor() {
+  endHollowEntrance();
+  loadWickermoorMap();
   document.getElementById('layer-main').classList.add('hidden');
   document.getElementById('layer-wickermoor').classList.remove('hidden');
   document.getElementById('back-btn').classList.add('visible');
@@ -486,6 +492,7 @@ function openWickermoor() {
 }
 
 function returnToMain() {
+  endHollowEntrance();
   document.getElementById('layer-wickermoor').classList.add('hidden');
   document.getElementById('layer-main').classList.remove('hidden');
   document.getElementById('back-btn').classList.remove('visible');
