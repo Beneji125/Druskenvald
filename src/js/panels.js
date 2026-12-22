@@ -164,7 +164,10 @@ function buildSpeciesPanelContent(id) {
 // WM_LORE in data/descriptions.json). NPCS entries hold a name + portrait,
 // plus an optional `body` — buildNpcPanelContent only adds a bio section
 // when one is present, rather than showing an empty one.
-function openNpcPanel(id) { openSecondaryPanel('npc', buildNpcPanelContent(id)); }
+function openNpcPanel(id) {
+  openSecondaryPanel('npc', buildNpcPanelContent(id));
+  markCodexSeen('npc', [id]);
+}
 function closeNpcPanel()  { closeSecondaryPanel('npc'); }
 
 function buildNpcPanelContent(id) {
