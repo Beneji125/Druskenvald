@@ -28,6 +28,10 @@ function routeVisible() {
 
 // [{ place, steps: [n, ...] }]: one entry per stop, in travel order, with
 // a place's consecutive beats (and any being met there) folded together.
+// A beat that happened somewhere other than the place its text is filed
+// under says so with `at`: another place's id, or one of WM_SPOTS (points on
+// the map that aren't places of their own, like the Ferry). A stop's `place`
+// can be either.
 // Only places the group's STORY_ORDER actually lists are used — anything
 // unlocked but not yet placed in the story has no known position in it.
 function routeStops(group) {
@@ -35,9 +39,10 @@ function routeStops(group) {
   const stops = [];
   timelineSteps(group).filter(s => listed.has(s.place)).forEach(s => {
     const last = stops[stops.length - 1];
-    if (WM_BEING_IDS.has(s.place)) { if (last) last.steps.push(s.step); return; }
-    if (last && last.place === s.place) last.steps.push(s.step);
-    else stops.push({ place: s.place, steps: [s.step] });
+    if (!s.at && WM_BEING_IDS.has(s.place)) { if (last) last.steps.push(s.step); return; }
+    const place = s.at || s.place;
+    if (last && last.place === place) last.steps.push(s.step);
+    else stops.push({ place, steps: [s.step] });
   });
   return stops;
 }
@@ -47,6 +52,7 @@ function routeStops(group) {
 // nearest spot that's properly inside it.
 const routePointCache = {};
 function routePoint(place) {
+  if (WM_SPOTS[place]) return WM_SPOTS[place];
   if (!routePointCache[place]) {
     const hs = WICKERMOOR_HOTSPOTS.find(h => h.id === place);
     if (!hs) return null;
@@ -55,6 +61,10 @@ function routePoint(place) {
     routePointCache[place] = nearestInside(new Path2D(hs.d), b, middle);
   }
   return routePointCache[place];
+}
+
+function routeLabel(place) {
+  return (WM_SPOTS[place] || WICKERMOOR_HOTSPOTS.find(h => h.id === place)).label;
 }
 
 function nearestInside(shape, bounds, from) {
@@ -121,8 +131,8 @@ function routeOverlay() {
 // Crossroads through Foxwillow; to Dawn's Gate over the bridge, along the
 // cemetery, through the stream and by the forest road; to the lake and back
 // by way of Dawn's Gate, and over it by boat. Each is
-// [from, to, points in between]; an end is a place's id, meaning its marker,
-// or one of WM_JUNCTIONS. Nothing here is drawn until a party travels it.
+// [from, to, points in between]; an end is a place's id or one of WM_SPOTS,
+// meaning its marker, or one of WM_JUNCTIONS. Nothing here is drawn until a party travels it.
 const WM_JUNCTIONS = {
   square:     [1925, 1190], // the village's north side, where its road starts
   tower_fork: [1955, 1156],
@@ -162,7 +172,9 @@ const WM_ROADS = [
   ['wm_moonsong', 'wm_howlers', [[780, 1130], [690, 1090], [620, 1020]]],
   ['wm_foxwillow', 'windmill', [[2297, 972], [2297, 915], [2312, 868]]],
   ['windmill', 'wm_drowned', [[2332, 775], [2318, 720], [2285, 675], [2235, 640]]],
-  ['windmill', 'wm_murkwater', [[2290, 792], [2220, 798], [2165, 782], [2115, 750]]],
+  ['windmill', 'swamp_road', [[2290, 792]]],
+  ['swamp_road', 'wm_murkwater', [[2165, 782], [2115, 750]]],
+  ['wm_murkwater', 'ferry', [[2048, 655], [2058, 612], [2095, 580]]],
   ['wm_murkwater', 'wm_drowned', [[2110, 672], [2150, 640]]],
 ];
 
@@ -307,19 +319,24 @@ function drawRoute(overlay, group, allStops, animate) {
   stops.forEach(s => byPlace.set(s.place, [...(byPlace.get(s.place) || []), ...s.steps]));
   const latest = stops[stops.length - 1].place;
   const markers = svgEl('g', { class: 'route-markers' });
-  const placed = spreadMarkers([...byPlace].map(([place, steps]) => {
+  const boxes = [...byPlace].map(([place, steps]) => {
+    const { x, y } = routePoint(place);
     const label = stepRanges(steps);
-    return { ...routePoint(place), place, steps, label, w: 30 + label.length * 19, h: 48 };
-  }));
+    return { x, y, place, steps, label, w: 30 + label.length * 19, h: 48 };
+  });
+  // The latest stop needs room for the lantern on top of its marker, too.
+  const latestBox = boxes.find(m => m.place === latest);
+  latestBox.y -= LANTERN_HEIGHT / 2; latestBox.h += LANTERN_HEIGHT;
+  const placed = spreadMarkers(boxes);
+  latestBox.y += LANTERN_HEIGHT / 2; latestBox.h -= LANTERN_HEIGHT;
   placed.forEach(m => markers.appendChild(routeMarker(m, m.place === latest)));
 
-  const home = placed.find(m => m.place === latest);
   const lantern = lanternGlyph();
   markers.appendChild(lantern);
 
   overlay.replaceChildren(defs, line);
   document.getElementById('route-markers-wickermoor').replaceChildren(markers);
-  routeDrawn = { group, stops: travelled, line, markers, reveal, total: reveal.getTotalLength(), lantern, home: { x: home.x, y: home.y - home.h / 2 } };
+  routeDrawn = { group, stops: travelled, line, markers, reveal, total: reveal.getTotalLength(), lantern, home: { x: latestBox.x, y: latestBox.y - latestBox.h / 2 } };
   placeLantern(routeDrawn.home, LANTERN_RADIUS);
 
   if (animate && !reducedMotion()) {
@@ -345,8 +362,7 @@ function showRouteUpTo(at) {
 }
 
 function routeMarker({ x, y, w, h, place, steps, label }, isLatest) {
-  const hs = WICKERMOOR_HOTSPOTS.find(p => p.id === place);
-  const name = isLatest ? `${hs.label} (the party's latest stop)` : hs.label;
+  const name = isLatest ? `${routeLabel(place)} (the party's latest stop)` : routeLabel(place);
   const g = svgEl('g', {
     class: 'route-marker', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
     tabindex: 0, role: 'button', 'data-place': place, 'data-steps': steps.join(','),
@@ -381,14 +397,13 @@ function openRouteMarker(marker) {
   if (steps.length === 1) { openRouteStep(steps[0]); return; }
 
   const all = timelineSteps(routeDrawn.group);
-  const placeName = id => WICKERMOOR_HOTSPOTS.find(h => h.id === id).label;
   const box = document.getElementById('route-steps');
-  box.innerHTML = `<div class="panel-section-title">${escHtml(placeName(marker.dataset.place))}</div><ul class="met-list">` +
+  box.innerHTML = `<div class="panel-section-title">${escHtml(routeLabel(marker.dataset.place))}</div><ul class="met-list">` +
     steps.map(n => {
       const s = all[n - 1];
       return `<li><button class="met-link" data-action="openRouteStep" data-step="${n}">
         <span class="chronicle-step">${n}</span>
-        <span>${escHtml(s.beat || placeName(s.place))}${s.date ? `<span class="met-place">${escHtml(s.date)}</span>` : ''}</span>
+        <span>${escHtml(s.beat || routeLabel(s.place))}${s.date ? `<span class="met-place">${escHtml(s.date)}</span>` : ''}</span>
       </button></li>`;
     }).join('') + `</ul>`;
   box.classList.add('open');
@@ -477,6 +492,7 @@ function toggleRoute() {
 // Stands at the party's latest stop, or travels during a walk. Its glow is
 // one of the map's own lights (js/lighting.js), so it flickers and lights
 // up the night map like the rest.
+const LANTERN_HEIGHT = 74;
 const LANTERN_RADIUS = 60;
 const WALK_LANTERN_RADIUS = 130;
 let lanternLight = null;
@@ -534,10 +550,9 @@ function startWalk() {
   hideTooltip();
   hideProvinceReveal('wickermoor');
   const all = timelineSteps(routeDrawn.group);
-  const label = id => WICKERMOOR_HOTSPOTS.find(h => h.id === id).label;
   const steps = routeDrawn.stops.flatMap(stop => stop.steps.map(n => ({
-    step: n, at: stop.at, place: label(stop.place), date: all[n - 1].date,
-    title: all[n - 1].beat || label(all[n - 1].place),
+    step: n, at: stop.at, place: routeLabel(stop.place), date: all[n - 1].date,
+    title: all[n - 1].beat || routeLabel(all[n - 1].place),
   })));
   walk = { steps, at: 0, along: 0, playing: !reducedMotion(), last: performance.now() };
   document.getElementById('route-walk').hidden = false;

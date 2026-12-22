@@ -87,11 +87,12 @@ function walkGroup() {
     // Each place's point is inside its own outline.
     const ctx = document.createElement('canvas').getContext('2d');
     places.forEach(place => {
+      if (WM_SPOTS[place]) return;
       const p = routePoint(place);
       if (!ctx.isPointInPath(new Path2D(WICKERMOOR_HOTSPOTS.find(h => h.id === place).d), p.x, p.y)) problems.push(`route: ${place}'s marker isn't on ${place}`);
     });
     // Roads join every place on the map, not just those travelled so far.
-    const onMap = WICKERMOOR_HOTSPOTS.map(h => h.id).filter(id => !WM_BEING_IDS.has(id));
+    const onMap = WICKERMOOR_HOTSPOTS.map(h => h.id).filter(id => !WM_BEING_IDS.has(id)).concat(Object.keys(WM_SPOTS));
     onMap.forEach(id => { if (!roadBetween(onMap[0], id)) problems.push(`route: no road leads to ${id}`); });
     // Between them, the markers offer every step travelled, each opening
     // its own part of the story.

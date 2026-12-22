@@ -1663,6 +1663,18 @@
       "source": "a mourner at the crossroads"
     }
   },
+  "WM_SPOTS": {
+    "ferry": {
+      "label": "The Ferry",
+      "x": 2150,
+      "y": 562
+    },
+    "swamp_road": {
+      "label": "The road to Murkwater Bend",
+      "x": 2220,
+      "y": 798
+    }
+  },
   "STORY_ORDER": {
     "1": [
       {
@@ -1785,7 +1797,8 @@
       },
       {
         "place": "wm_murkwater",
-        "beat": "A Withered Arm"
+        "beat": "A Withered Arm",
+        "at": "wm_village"
       },
       {
         "place": "wm_foxwillow",
@@ -1793,23 +1806,28 @@
       },
       {
         "place": "wm_drowned",
-        "beat": "Need a Hand?"
+        "beat": "Need a Hand?",
+        "at": "swamp_road"
       },
       {
         "place": "wm_drowned",
-        "beat": "Crooked Fortune"
+        "beat": "Crooked Fortune",
+        "at": "swamp_road"
       },
       {
         "place": "wm_drowned",
-        "beat": "Alligator's Smile"
+        "beat": "Alligator's Smile",
+        "at": "swamp_road"
       },
       {
         "place": "wm_drowned",
-        "beat": "Moonshine"
+        "beat": "Moonshine",
+        "at": "swamp_road"
       },
       {
         "place": "wm_drowned",
-        "beat": "And Stay Dead."
+        "beat": "And Stay Dead.",
+        "at": "swamp_road"
       },
       {
         "place": "wm_murkwater",
@@ -1820,7 +1838,8 @@
         "beat": "Screams in the Night"
       },
       {
-        "place": "wm_grinning_sinner"
+        "place": "wm_grinning_sinner",
+        "at": "ferry"
       },
       {
         "place": "wm_drowned",

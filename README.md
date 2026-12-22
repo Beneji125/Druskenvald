@@ -156,7 +156,9 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   `{ "place": "wm_village", "beat": "Arrival", "date": "14 Mar 2026" }`.
   `beat` is one of the section headings in that group's write-up for the
   place (leave it out to mean the whole place); `date` is optional. The
-  build stops if a beat's heading doesn't exist. Places a group has
+  build stops if a beat's heading doesn't exist. If a beat happened somewhere
+  other than its `place`, add `"at"` with another place's id or a point from
+  `WM_SPOTS` (such as `"ferry"`), and the route on the map stops there. Places a group has
   unlocked but the list doesn't mention yet appear at the end. Beats are
   filed under chapter headings from `WM_CHAPTERS` (chapter number, title,
   art, or a custom `heading` such as "Interlude · The Webwoods"). Each
