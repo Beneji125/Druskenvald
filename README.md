@@ -33,7 +33,9 @@ src/              Source files that get combined into docs/index.html
     index.js         the 🔍 search: names and the text of readable lore
     codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
     route.js         the party's route on the Wickermoor map (👣)
-    main.js          entry point, page-wide listeners and printing
+    main.js          entry point, page-wide listeners and printing; the
+                     page's buttons say what they do with data-action="…",
+                     run from ACTIONS here (no inline onclick handlers)
   data/
     descriptions.json   lore text, species, NPCs, groups/unlocks, image
                          and track references, chapters, locked teasers
@@ -48,6 +50,8 @@ source-assets/    Large working files, not part of the published site
                    has compressed (same folder layout as docs/)
   crooked-house/   maps 12.1-12.4 (clean and gridded) and the Lockwood
                    family portrait: chapter 12 reference
+  book-section-art/  the book's section art (Feats, Spells, Treasures…),
+                   which isn't tied to a story chapter, so not published
 
 build.js          Combines src/* into docs/index.html — run after any edit
                    under src/: `node build.js`

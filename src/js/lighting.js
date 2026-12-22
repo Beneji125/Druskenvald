@@ -369,7 +369,7 @@ let lightingAnimationRunning = false;
 let lightingAnimationStart = null;
 let lastLightingRenderTime = 0;
 
-// Lighting mode, cycled by the 💡 button: "night" (full darkness), "dusk"
+// Lighting mode, cycled by the 🌙 button: "night" (full darkness), "dusk"
 // (a softer twilight veil, lights still flickering) and "day" — light
 // mode, which removes the overlay entirely so the map shows exactly as
 // drawn. A display preference: kept across switching maps and remembered
@@ -396,12 +396,6 @@ function cycleLightingMode() {
   const next = LIGHTING_MODES[(LIGHTING_MODES.indexOf(lightingMode) + 1) % LIGHTING_MODES.length];
   setLightingMode(next);
   store.set(LIGHTING_MODE_STORAGE_KEY, next);
-}
-
-// Kept for anything still calling the old on/off toggle.
-function toggleLightMode() {
-  setLightingMode(lightingMode === 'day' ? 'night' : 'day');
-  store.set(LIGHTING_MODE_STORAGE_KEY, lightingMode);
 }
 
 function setLightingMode(mode) {
