@@ -3,10 +3,13 @@
 // places in their STORY_ORDER, joined by a dashed, hand-drawn-looking line
 // with arrows, and a marker at each place with the Chronicle step numbers
 // that happened there (the same numbers as in the Chronicle and in each
-// place's panel). Toggled by the 👣 button, which only shows on the
-// Wickermoor map once the visitor's party has been to two or more places;
-// the choice is remembered. For the GM, it follows whichever group the
-// Chronicle's switcher is showing.
+// place's panel). A marker opens its steps, or a list of them if there are
+// several; the latest stop has a lantern, and legs fade with age. Toggled
+// by the 👣 button, which only shows on the Wickermoor map once the
+// visitor's party has been to two or more places; the choice is remembered.
+// For the GM, it follows whichever group the Chronicle's switcher is
+// showing. "Walk the journey" (▶) plays the whole route, step by step: see
+// the second half of this file.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
@@ -39,16 +42,35 @@ function routeStops(group) {
   return stops;
 }
 
-// Where on the map a place's marker sits: the middle of its outline.
+// Where on the map a place's marker sits: the middle of its outline, or
+// for one that bends around its own middle (the Silverbell River), the
+// nearest spot that's properly inside it.
 const routePointCache = {};
 function routePoint(place) {
   if (!routePointCache[place]) {
     const hs = WICKERMOOR_HOTSPOTS.find(h => h.id === place);
     if (!hs) return null;
     const b = shapeBoundsFromD(hs.d);
-    routePointCache[place] = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+    const middle = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+    routePointCache[place] = nearestInside(new Path2D(hs.d), b, middle);
   }
   return routePointCache[place];
+}
+
+function nearestInside(shape, bounds, from) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  const margin = 12; // clear of the outline on every side
+  if (ctx.isPointInPath(shape, from.x, from.y)) return from;
+  const inside = (x, y) => [[0, 0], [margin, 0], [-margin, 0], [0, margin], [0, -margin]]
+    .every(([dx, dy]) => ctx.isPointInPath(shape, x + dx, y + dy));
+  let best = from, bestDistance = Infinity;
+  for (let x = bounds.minX; x <= bounds.maxX; x += 8) {
+    for (let y = bounds.minY; y <= bounds.maxY; y += 8) {
+      const distance = Math.hypot(x - from.x, y - from.y);
+      if (distance < bestDistance && inside(x, y)) { best = { x, y }; bestDistance = distance; }
+    }
+  }
+  return best;
 }
 
 // "3, 4, 5, 9" -> "3–5, 9"
@@ -72,20 +94,22 @@ function svgEl(tag, attrs = {}) {
 // The overlay, created on first use just beneath the Wickermoor hotspots
 // (same viewBox, so it lines up; pointer-events off, so the places stay
 // clickable) and above the night-lighting canvases, so it shows at night.
+// The markers go in a second one above the hotspots, as they're clickable.
 function routeOverlay() {
-  let overlay = document.getElementById('route-wickermoor');
+  const overlay = document.getElementById('route-wickermoor');
   if (overlay) return overlay;
   const hotspotSvg = document.getElementById('hotspots-wickermoor-svg');
   if (!hotspotSvg) return null;
-  overlay = svgEl('svg', {
-    id: 'route-wickermoor',
+  const layer = attrs => svgEl('svg', {
     class: 'hotspot-svg route-overlay',
     viewBox: hotspotSvg.getAttribute('viewBox'),
     preserveAspectRatio: hotspotSvg.getAttribute('preserveAspectRatio'),
-    'aria-hidden': 'true',
+    ...attrs,
   });
-  hotspotSvg.before(overlay);
-  return overlay;
+  const line = layer({ id: 'route-wickermoor', 'aria-hidden': 'true' });
+  hotspotSvg.before(line);
+  hotspotSvg.after(layer({ id: 'route-markers-wickermoor' }));
+  return line;
 }
 
 // Each leg is a gentle curve, bowed to the left of the direction of travel —
@@ -98,7 +122,7 @@ function legGeometry(a, b) {
   const c = { x: (a.x + b.x) / 2 - (dy / len) * bow, y: (a.y + b.y) / 2 + (dx / len) * bow };
   // The curve's midpoint and its direction there, for the arrowhead.
   const mid = { x: 0.25 * a.x + 0.5 * c.x + 0.25 * b.x, y: 0.25 * a.y + 0.5 * c.y + 0.25 * b.y };
-  return { curve: `Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, mid, angle: Math.atan2(dy, dx) * 180 / Math.PI };
+  return { from: a, curve: `Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, mid, angle: Math.atan2(dy, dx) * 180 / Math.PI };
 }
 
 // Markers for places close together on the map (Moonsong Lake and
@@ -125,14 +149,16 @@ function spreadMarkers(markers) {
   return markers;
 }
 
-function drawRoute(overlay, stops, animate) {
-  const points = stops.map(s => routePoint(s.place)).filter(Boolean);
+// What's drawn at the moment: { group, stops, line, markers, reveal, total,
+// lantern }, each stop with `at`, how far along the whole line it is.
+let routeDrawn = null;
+
+function drawRoute(overlay, group, allStops, animate) {
+  const stops = allStops.filter(s => routePoint(s.place));
   const legs = [];
-  for (let i = 1; i < points.length; i++) legs.push(legGeometry(points[i - 1], points[i]));
-  // One continuous path (each leg starts where the last ended), so the
-  // draw-in below runs from the first step to the last rather than every
-  // leg at once.
-  const whole = points.length ? `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)} ` + legs.map(l => l.curve).join(' ') : '';
+  for (let i = 1; i < stops.length; i++) legs.push(legGeometry(routePoint(stops[i - 1].place), routePoint(stops[i].place)));
+  const start = p => `M ${p.x.toFixed(1)} ${p.y.toFixed(1)} `;
+  const whole = start(routePoint(stops[0].place)) + legs.map(l => l.curve).join(' ');
 
   // Drawn in once, from the start of the journey to the end: a solid copy
   // of the line in a mask, its dash offset animated (the visible line is
@@ -143,43 +169,154 @@ function drawRoute(overlay, stops, animate) {
   mask.appendChild(reveal);
   defs.appendChild(mask);
 
+  // The latest leg is drawn at full strength, each one before it a little
+  // fainter, so where the party has been lately stands out.
   const line = svgEl('g', { mask: 'url(#route-reveal)' });
-  line.appendChild(svgEl('path', { d: whole, class: 'route-halo' }));
-  line.appendChild(svgEl('path', { d: whole, class: 'route-line' }));
-  legs.forEach(l => line.appendChild(svgEl('path', {
-    d: 'M -16 -13 L 14 0 L -16 13 Z',
-    class: 'route-arrow',
-    transform: `translate(${l.mid.x.toFixed(1)} ${l.mid.y.toFixed(1)}) rotate(${l.angle.toFixed(1)})`,
-  })));
+  let at = 0;
+  const travelled = [{ ...stops[0], at }];
+  legs.forEach((l, i) => {
+    const d = start(l.from) + l.curve;
+    const age = legs.length - 1 - i;
+    const leg = svgEl('g', { class: 'route-leg', style: `--leg-opacity: ${Math.max(0.4, 1 - age * 0.09).toFixed(2)}` });
+    leg.appendChild(svgEl('path', { d, class: 'route-halo' }));
+    const dots = svgEl('path', { d, class: 'route-line' });
+    leg.appendChild(dots);
+    leg.appendChild(svgEl('path', {
+      d: 'M -16 -13 L 14 0 L -16 13 Z',
+      class: 'route-arrow',
+      transform: `translate(${l.mid.x.toFixed(1)} ${l.mid.y.toFixed(1)}) rotate(${l.angle.toFixed(1)})`,
+    }));
+    line.appendChild(leg);
+    at += dots.getTotalLength();
+    travelled.push({ ...stops[i + 1], at });
+  });
 
   // One marker per place, however many times it was visited.
   const byPlace = new Map();
   stops.forEach(s => byPlace.set(s.place, [...(byPlace.get(s.place) || []), ...s.steps]));
+  const latest = stops[stops.length - 1].place;
   const markers = svgEl('g', { class: 'route-markers' });
-  const placed = spreadMarkers([...byPlace].filter(([place]) => routePoint(place)).map(([place, steps]) => {
+  const placed = spreadMarkers([...byPlace].map(([place, steps]) => {
     const label = stepRanges(steps);
-    return { ...routePoint(place), label, w: 30 + label.length * 19, h: 48 };
+    return { ...routePoint(place), place, steps, label, w: 30 + label.length * 19, h: 48 };
   }));
-  placed.forEach(({ x, y, label, w, h }) => {
-    const g = svgEl('g', { class: 'route-marker', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
-    g.appendChild(svgEl('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2 }));
-    const text = svgEl('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' });
-    text.textContent = label;
-    g.appendChild(text);
-    markers.appendChild(g);
-  });
+  placed.forEach(m => markers.appendChild(routeMarker(m, m.place === latest)));
 
-  overlay.replaceChildren(defs, line, markers);
+  const home = placed.find(m => m.place === latest);
+  const lantern = lanternGlyph();
+  markers.appendChild(lantern);
 
-  const total = reveal.getTotalLength ? reveal.getTotalLength() : 0;
-  if (animate && total && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    reveal.style.strokeDasharray = `${total}`;
-    reveal.style.strokeDashoffset = `${total}`;
+  overlay.replaceChildren(defs, line);
+  document.getElementById('route-markers-wickermoor').replaceChildren(markers);
+  routeDrawn = { group, stops: travelled, line, markers, reveal, total: reveal.getTotalLength(), lantern, home: { x: home.x, y: home.y - home.h / 2 } };
+  placeLantern(routeDrawn.home, LANTERN_RADIUS);
+
+  if (animate && !reducedMotion()) {
+    const { total } = routeDrawn;
+    showRouteUpTo(0);
     markers.classList.add('route-markers-wait');
     reveal.getBoundingClientRect(); // start from fully hidden
     reveal.style.transition = `stroke-dashoffset ${Math.min(4, 1 + legs.length * 0.18).toFixed(2)}s ease-in-out`;
-    reveal.style.strokeDashoffset = '0';
+    showRouteUpTo(total);
     requestAnimationFrame(() => markers.classList.remove('route-markers-wait'));
+  }
+}
+
+function reducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Shows the line only as far as `at`, a distance along it.
+function showRouteUpTo(at) {
+  const { reveal, total } = routeDrawn;
+  reveal.style.strokeDasharray = `${total}`;
+  reveal.style.strokeDashoffset = `${total - at}`;
+}
+
+function routeMarker({ x, y, w, h, place, steps, label }, isLatest) {
+  const hs = WICKERMOOR_HOTSPOTS.find(p => p.id === place);
+  const name = isLatest ? `${hs.label} (the party's latest stop)` : hs.label;
+  const g = svgEl('g', {
+    class: 'route-marker', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
+    tabindex: 0, role: 'button', 'data-place': place, 'data-steps': steps.join(','),
+    'aria-label': `${name}, ${steps.length > 1 ? 'steps' : 'step'} ${label}`,
+  });
+  // A bigger area to tap than what's drawn, up to halfway to the next marker.
+  g.appendChild(svgEl('rect', { class: 'route-marker-hit', x: -w / 2 - 12, y: -h / 2 - 12, width: w + 24, height: h + 24 }));
+  g.appendChild(svgEl('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2 }));
+  const text = svgEl('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+  text.textContent = label;
+  g.appendChild(text);
+
+  g.addEventListener('mousemove', e => showTooltip(name, e.clientX, e.clientY));
+  g.addEventListener('mouseleave', hideTooltip);
+  g.addEventListener('focus', () => { if (g.matches(':focus-visible')) showTooltipForPath(g, name); });
+  g.addEventListener('blur', hideTooltip);
+  g.addEventListener('click', () => { if (!justPanned) openRouteMarker(g); });
+  g.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    openRouteMarker(g);
+  });
+  return g;
+}
+
+// ── A marker's steps ──────────────────────────────────────────────
+let routeStepsMarker = null; // the marker whose list is open
+
+function openRouteMarker(marker) {
+  hideTooltip();
+  const steps = marker.dataset.steps.split(',').map(Number);
+  if (steps.length === 1) { openRouteStep(steps[0]); return; }
+
+  const all = timelineSteps(routeDrawn.group);
+  const placeName = id => WICKERMOOR_HOTSPOTS.find(h => h.id === id).label;
+  const box = document.getElementById('route-steps');
+  box.innerHTML = `<div class="panel-section-title">${escHtml(placeName(marker.dataset.place))}</div><ul class="met-list">` +
+    steps.map(n => {
+      const s = all[n - 1];
+      return `<li><button class="met-link" data-action="openRouteStep" data-step="${n}">
+        <span class="chronicle-step">${n}</span>
+        <span>${escHtml(s.beat || placeName(s.place))}${s.date ? `<span class="met-place">${escHtml(s.date)}</span>` : ''}</span>
+      </button></li>`;
+    }).join('') + `</ul>`;
+  box.classList.add('open');
+  box.scrollTop = 0;
+  routeStepsMarker = marker;
+
+  // Below the marker, or above it if there's more room there.
+  const m = marker.getBoundingClientRect();
+  const gap = 6, edge = 10;
+  const { offsetWidth: w, offsetHeight: h } = box;
+  const below = m.bottom + gap + h <= window.innerHeight - edge || m.top < window.innerHeight - m.bottom;
+  box.style.left = `${clampNum(m.left + m.width / 2 - w / 2, edge, window.innerWidth - w - edge)}px`;
+  box.style.top = `${clampNum(below ? m.bottom + gap : m.top - gap - h, edge, window.innerHeight - h - edge)}px`;
+  box.querySelector('button').focus({ preventScroll: true });
+}
+
+function closeRouteSteps({ returnFocus = false } = {}) {
+  if (!routeStepsMarker) return;
+  document.getElementById('route-steps').classList.remove('open');
+  if (returnFocus) routeStepsMarker.focus({ preventScroll: true });
+  routeStepsMarker = null;
+}
+
+// The list stays put on screen, so it can't stay open while the map moves
+// under it. (A press outside it closes it too: see js/main.js.)
+document.getElementById('map-wrapper')?.addEventListener('wheel', () => closeRouteSteps(), { passive: true });
+window.addEventListener('resize', () => closeRouteSteps());
+
+// Opens one step's part of the story: the place's panel at that passage,
+// or for the GM, whose panels show the general text, the group's Chronicle.
+function openRouteStep(n) {
+  const step = routeDrawn && timelineSteps(routeDrawn.group)[n - 1];
+  if (!step) return;
+  closeRouteSteps({ returnFocus: true }); // so closing the panel comes back to the marker
+  if (isAdminUnlocked()) {
+    openCodex('chronicle');
+    requestAnimationFrame(() => document.getElementById(`chronicle-step-${n}`)?.scrollIntoView({ block: 'start' }));
+  } else {
+    openChronicleEntry(step.place, step.beat);
   }
 }
 
@@ -196,6 +333,7 @@ function refreshRoute({ animate = false } = {}) {
   const on = available && routeVisible();
 
   btn.hidden = !available;
+  document.getElementById('walk-btn').hidden = !on;
   document.getElementById('route-divider').hidden = !available;
   btn.classList.toggle('active', on);
   btn.setAttribute('aria-pressed', String(on));
@@ -203,16 +341,211 @@ function refreshRoute({ animate = false } = {}) {
   btn.title = title;
   btn.setAttribute('aria-label', title);
 
+  const markers = document.getElementById('route-markers-wickermoor');
   overlay.classList.toggle('shown', on);
+  markers.classList.toggle('shown', on);
   const key = on ? `${group}|${stops.map(s => s.place + ':' + s.steps.join('.')).join('>')}` : '';
-  if (!on) { overlay.replaceChildren(); overlay.dataset.key = ''; return; }
-  if (overlay.dataset.key === key && !animate) return;
+  if (on && overlay.dataset.key === key && !animate) return;
+  stopWalk();
+  closeRouteSteps();
   overlay.dataset.key = key;
-  drawRoute(overlay, stops, animate);
+  if (on) { drawRoute(overlay, group, stops, animate); return; }
+  overlay.replaceChildren();
+  markers.replaceChildren();
+  routeDrawn = null;
+  placeLantern(null);
 }
 
 function toggleRoute() {
   const on = !routeVisible();
   store.set(ROUTE_STORAGE_KEY, String(on));
   refreshRoute({ animate: on });
+}
+
+// ── The lantern ───────────────────────────────────────────────────
+// Stands at the party's latest stop, or travels during a walk. Its glow is
+// one of the map's own lights (js/lighting.js), so it flickers and lights
+// up the night map like the rest.
+const LANTERN_RADIUS = 60;
+const WALK_LANTERN_RADIUS = 130;
+let lanternLight = null;
+
+// Drawn with the spot it stands on at 0,0.
+function lanternGlyph() {
+  const g = svgEl('g', { class: 'route-lantern', 'pointer-events': 'none', 'aria-hidden': 'true' });
+  [
+    ['circle', { cx: 0, cy: -34, r: 52, class: 'route-lantern-glow' }],
+    ['path', { d: 'M -13 -58 A 13 15 0 0 1 13 -58', class: 'route-lantern-frame', 'fill-opacity': 0 }],
+    ['path', { d: 'M -20 -4 L -20 -12 L -16 -12 L -16 -46 L -20 -46 L -8 -60 L 8 -60 L 20 -46 L 16 -46 L 16 -12 L 20 -12 L 20 -4 Z', class: 'route-lantern-frame' }],
+    ['rect', { x: -11, y: -44, width: 22, height: 31, class: 'route-lantern-glass' }],
+    ['path', { d: 'M 0 -40 C 9 -28 7 -16 0 -16 C -7 -16 -9 -28 0 -40 Z', class: 'route-lantern-flame' }],
+  ].forEach(([tag, attrs]) => g.appendChild(svgEl(tag, attrs)));
+  return g;
+}
+
+// Moves the lantern and its light to a point on the map; null puts it out.
+function placeLantern(point, radius) {
+  const lights = MAP_LAYERS.wickermoor.lights;
+  if (lanternLight && (!point || lanternLight.r !== radius)) {
+    lights.splice(lights.indexOf(lanternLight), 1);
+    lanternLight = null;
+  }
+  if (!point) return;
+  if (!lanternLight) {
+    lanternLight = movableLight({ r: radius, color: '#ffb347' });
+    lights.push(lanternLight);
+  }
+  lanternLight.x = point.x;
+  lanternLight.y = point.y - 30; // the flame, not the foot
+  routeDrawn.lantern.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+}
+
+// ── Walk the journey (▶) ──────────────────────────────────────────
+// The lantern travels the line from the first step to the last, the line
+// appearing behind it and the map following, stopping at each step with its
+// title in the bar below. It waits while a panel or the Codex is open, and
+// stops following if the visitor moves the map.
+const WALK_ZOOM = 2;
+const WALK_PAUSE = 2.6;   // seconds at each step
+const WALK_SPEED = 420;   // map pixels a second, within these limits:
+const WALK_LEG_SECONDS = [1, 3];
+
+// { steps: [{ step, title, place, date, at }], at: index in steps, from, to,
+//   along, moved, legTime, waited, playing, view, last } while walking.
+let walk = null;
+
+function startWalk() {
+  if (!routeDrawn || walk) return;
+  closeRouteSteps();
+  // Places don't light up or open while the map moves under the pointer
+  // (see .walking in styles.css); the markers still open.
+  armedHotspot = null;
+  hideTooltip();
+  hideProvinceReveal('wickermoor');
+  const all = timelineSteps(routeDrawn.group);
+  const label = id => WICKERMOOR_HOTSPOTS.find(h => h.id === id).label;
+  const steps = routeDrawn.stops.flatMap(stop => stop.steps.map(n => ({
+    step: n, at: stop.at, place: label(stop.place), date: all[n - 1].date,
+    title: all[n - 1].beat || label(all[n - 1].place),
+  })));
+  walk = { steps, at: 0, along: 0, playing: !reducedMotion(), last: performance.now() };
+  document.getElementById('route-walk').hidden = false;
+  document.getElementById('map-wrapper').classList.add('walking');
+  routeDrawn.line.classList.add('route-walking');
+  routeDrawn.reveal.style.transition = 'none';
+  walkTo(0);
+  document.getElementById('walk-play').focus({ preventScroll: true });
+  requestAnimationFrame(walkFrame);
+}
+
+// Sets off for a step; going back jumps straight there.
+function walkTo(index) {
+  if (!walk || index < 0 || index >= walk.steps.length) return;
+  const step = walk.steps[index];
+  const onward = index > walk.at && !reducedMotion();
+  walk.at = index;
+  walk.from = onward ? walk.along : step.at;
+  walk.to = step.at;
+  walk.moved = 0;
+  walk.legTime = walk.to === walk.from ? 0 : clampNum((walk.to - walk.from) / WALK_SPEED, ...WALK_LEG_SECONDS);
+  walk.waited = 0;
+  walk.view = { ...zoomState.wickermoor }; // follow (again) from here
+  drawWalk(walk.from);
+  updateWalkBar();
+}
+
+function toggleWalk() {
+  if (!walk) return;
+  walk.playing = !walk.playing;
+  walk.view = { ...zoomState.wickermoor };
+  updateWalkBar();
+}
+
+function readWalkStep() {
+  if (walk) openRouteStep(walk.steps[walk.at].step);
+}
+
+function updateWalkBar() {
+  const { step, title, place, date } = walk.steps[walk.at];
+  const under = [title === place ? '' : place, date].filter(Boolean).join(' · ');
+  document.getElementById('walk-step').innerHTML = `<span class="chronicle-step">${step}</span>
+    <span>${escHtml(title)}${under ? `<span class="met-place">${escHtml(under)}</span>` : ''}</span>`;
+  const play = document.getElementById('walk-play');
+  play.textContent = walk.playing ? '❚❚' : '▶';
+  play.title = walk.playing ? 'Pause' : 'Walk on';
+  play.setAttribute('aria-label', play.title);
+  document.getElementById('walk-back').disabled = walk.at === 0;
+  document.getElementById('walk-on').disabled = walk.at === walk.steps.length - 1;
+}
+
+// The lantern, the line behind it and the markers, `along` the route.
+function drawWalk(along) {
+  walk.along = along;
+  showRouteUpTo(along);
+  placeLantern(routeDrawn.reveal.getPointAtLength(along), WALK_LANTERN_RADIUS);
+  // (The mask is wide enough to show bits of later legs running close by.)
+  [...routeDrawn.line.children].forEach((leg, i) => leg.classList.toggle('ahead', routeDrawn.stops[i].at >= along));
+  const reached = new Set(routeDrawn.stops.filter(s => s.at <= along + 1).map(s => s.place));
+  routeDrawn.markers.querySelectorAll('.route-marker').forEach(m => m.classList.toggle('ahead', !reached.has(m.dataset.place)));
+}
+
+function walkFrame(now) {
+  if (!walk) return;
+  requestAnimationFrame(walkFrame);
+  const seconds = Math.min(0.1, (now - walk.last) / 1000);
+  walk.last = now;
+  if (document.hidden || document.getElementById('map-wrapper').inert) return;
+
+  if (walk.moved < walk.legTime) {
+    walk.moved += seconds;
+    const t = clamp01(walk.moved / walk.legTime);
+    drawWalk(walk.from + (walk.to - walk.from) * t * t * (3 - 2 * t));
+  } else if (walk.playing) {
+    walk.waited += seconds;
+    if (walk.waited >= WALK_PAUSE) {
+      if (walk.at === walk.steps.length - 1) { stopWalk(); return; }
+      walkTo(walk.at + 1);
+    }
+  }
+  followLantern(seconds);
+}
+
+// Eases the map towards the lantern, unless the visitor has moved it since.
+// The lantern is kept in the middle of what the bar leaves uncovered, so
+// the map may be pulled up further than usual to clear the bar.
+function followLantern(seconds) {
+  const state = zoomState.wickermoor;
+  if (!walk.view) return;
+  if (['scale', 'tx', 'ty'].some(k => state[k] !== walk.view[k])) { walk.view = null; return; }
+  const b = mapFitBox('wickermoor');
+  const { CW, CH } = MAP_LAYERS.wickermoor;
+  const p = routeDrawn.reveal.getPointAtLength(walk.along);
+  const target = Math.max(WALK_ZOOM, homeScale('wickermoor'));
+  const ease = reducedMotion() ? 1 : 1 - Math.exp(-2.5 * seconds);
+  state.scale += (target - state.scale) * ease;
+  const tx = b.W / 2 - (b.offX + p.x / CW * b.mw) * state.scale;
+  const bar = document.getElementById('route-walk');
+  const ty = bar.offsetTop / 2 - (b.offY + p.y / CH * b.mh) * state.scale;
+  state.tx += (tx - state.tx) * ease;
+  state.ty += (ty - state.ty) * ease;
+  state.atHome = false;
+  state.tx = clampAxis(state.tx, state.scale, b.W, b.mw, b.offX);
+  state.ty = clampAxis(state.ty, state.scale, bar.offsetTop, b.mh, b.offY);
+  applyZoomTransform('wickermoor');
+  walk.view = { ...state };
+}
+
+// Back to the whole route, and the whole map unless the visitor has moved it.
+function stopWalk() {
+  if (!walk) return;
+  const following = !!walk.view;
+  walk = null;
+  document.getElementById('route-walk').hidden = true;
+  document.getElementById('map-wrapper').classList.remove('walking');
+  routeDrawn.line.classList.remove('route-walking');
+  [routeDrawn.line, routeDrawn.markers].forEach(g => g.querySelectorAll('.ahead').forEach(el => el.classList.remove('ahead')));
+  showRouteUpTo(routeDrawn.total);
+  placeLantern(routeDrawn.home, LANTERN_RADIUS);
+  if (following) resetZoomState('wickermoor');
+  document.getElementById('walk-btn').focus({ preventScroll: true });
 }

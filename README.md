@@ -78,8 +78,15 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
 - **The party's route (👣):** on the Wickermoor map, draws the way the
   visitor's party travelled, in the order of `STORY_ORDER`, with each
   place marked with its Chronicle step numbers. Beings met along the way
-  count as part of the place the party was at. The GM sees the route of
-  whichever group the Chronicle is showing.
+  count as part of the place the party was at. Clicking a marker opens its
+  step of the story, or a list to pick from if there are several. A lantern
+  marks the latest stop, and older legs of the journey are fainter. The GM
+  sees the route of whichever group the Chronicle is showing.
+- **Walk the journey (▶, under 👣):** a lantern travels the route step by
+  step, lighting the map, with each step's title shown (click it to read
+  that part; the walk waits). Dragging or zooming the map stops it
+  following the lantern until ▶, ‹ or › is pressed. For visitors whose
+  device asks for reduced motion, it starts paused and jumps between steps.
 - **Who am I:** 👤 shows which character the visitor is recognised as,
   lets them switch, or "Forget me". Until they're recognised, each Codex
   tab has its own name box, so a shared Codex link works without 👤.

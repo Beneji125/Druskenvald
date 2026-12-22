@@ -59,6 +59,13 @@ const ACTIONS = {
   forgetIdentity: () => forgetIdentity(),
   returnToMain: () => returnToMain(),
   toggleRoute: () => toggleRoute(),
+  openRouteStep: el => openRouteStep(Number(el.dataset.step)),
+  startWalk: () => startWalk(),
+  toggleWalk: () => toggleWalk(),
+  walkBack: () => walkTo(walk.at - 1),
+  walkOn: () => walkTo(walk.at + 1),
+  readWalkStep: () => readWalkStep(),
+  stopWalk: () => stopWalk(),
   cycleLightingMode: () => cycleLightingMode(),
   zoomIn: () => zoomIn(),
   zoomOut: () => zoomOut(),
@@ -115,7 +122,8 @@ document.addEventListener('keydown', e => {
 
 // Escape unwinds one layer at a time, top-most first: a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
-// prompt), returning focus to their button; the lore panel; the Codex.
+// prompt), returning focus to their button; a route marker's list of steps;
+// the lore panel; the Codex; the walk along the route.
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
@@ -131,10 +139,14 @@ document.addEventListener('keydown', e => {
   } else if (isOpen('reenter-name-prompt')) {
     closeReenterNamePrompt();
     document.getElementById('reenter-name-btn')?.focus();
+  } else if (isOpen('route-steps')) {
+    closeRouteSteps({ returnFocus: true });
   } else if (isOpen('lore-panel')) {
     closePanel();
   } else if (isOpen('codex')) {
     closeCodex();
+  } else if (walk) {
+    stopWalk();
   }
 });
 
@@ -149,8 +161,9 @@ document.addEventListener('keydown', e => {
   if (!isIndexOpen()) toggleIndex();
 });
 
-// Clicking/tapping outside a topbar popover closes it.
+// Clicking/tapping outside a popover closes it.
 document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#route-steps')) closeRouteSteps();
   if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover')) closeIndex();
   if (document.getElementById('reenter-name-prompt')?.classList.contains('open') && !e.target.closest('#reenter-name-widget')) {
     closeReenterNamePrompt();
