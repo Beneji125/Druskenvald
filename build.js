@@ -190,6 +190,26 @@ function validate(data, hotspots) {
     }
   }
 
+  // Faces of the Hollow sections: real people and places, each in at most
+  // one section; a named group needs its title.
+  const inSection = {};
+  (data.GALLERY_SECTIONS || []).forEach((sec, i) => {
+    const where = `GALLERY_SECTIONS[${i}]`;
+    if (!!sec.npcs === !!sec.places) { errors.push(`${where}: give either "npcs" (with a "title") or "places", not both`); return; }
+    if (sec.npcs && !sec.title) errors.push(`${where}: a group of people needs a "title"`);
+    if (sec.places && sec.title) errors.push(`${where}: a combined-places section takes its title from the places the visitor has unlocked — leave out "title"`);
+    (sec.npcs || []).forEach(id => {
+      if (!NPCS[id]) errors.push(`${where}.npcs: no NPCS entry "${id}"`);
+      if (inSection['npc:' + id]) errors.push(`${where}.npcs: "${id}" is already in ${inSection['npc:' + id]}`);
+      inSection['npc:' + id] = where;
+    });
+    (sec.places || []).forEach(id => {
+      if (!(hotspots.WICKERMOOR_HOTSPOTS || []).some(h => h.id === id)) errors.push(`${where}.places: "${id}" is not a Wickermoor hotspot id`);
+      if (inSection['place:' + id]) errors.push(`${where}.places: "${id}" is already in ${inSection['place:' + id]}`);
+      inSection['place:' + id] = where;
+    });
+  });
+
   // Chronicle entries must belong to real Wickermoor locations.
   for (const id of Object.keys(data.WM_CHAPTERS || {})) {
     if (!(hotspots.WICKERMOOR_HOTSPOTS || []).some(h => h.id === id)) errors.push(`WM_CHAPTERS.${id}: no Wickermoor hotspot has this id`);

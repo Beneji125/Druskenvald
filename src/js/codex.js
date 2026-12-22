@@ -5,7 +5,8 @@
 //   Faces of the Hollow
 //                    portraits of the people the visitor's group has met
 //                    (named in lore they can read, or NPCS `metBy`),
-//                    grouped by location (each NPC's `location`).
+//                    grouped by location (each NPC's `location`), or as
+//                    GALLERY_SECTIONS says (named groups, combined places).
 //   Chronicle        the group's story in the order it was played
 //                    (STORY_ORDER), filed under chapter headings
 //                    (WM_CHAPTERS), each beat written out in full, with a
@@ -178,28 +179,87 @@ function npcGalleryLocation(id) {
   return mention ? mention.id : null;
 }
 
+// GALLERY_SECTIONS (data/descriptions.json) can file people differently
+// from one section per place:
+//   { "title": "Outsiders", "npcs": ["phillip", ...] }
+//       these people under their own heading, in the order listed, after
+//       the places (and before "Elsewhere in the Hollow");
+//   { "places": ["wm_dawns_gate", "wm_crimson"] }
+//       the people of several places shown as one section. Its heading
+//       names only the places the visitor has unlocked, so it gives
+//       nothing away, and anyone from one of them goes here as soon as the
+//       visitor has unlocked any of them.
+function gallerySectionConfig() {
+  return (typeof GALLERY_SECTIONS !== 'undefined' && GALLERY_SECTIONS) || [];
+}
+
+// "The Crimson Monastery" reads "the Crimson Monastery" after an "&".
+function joinPlaceLabels(ids) {
+  return ids
+    .map((id, i) => {
+      const label = WICKERMOOR_HOTSPOTS.find(h => h.id === id)?.label || id;
+      return i > 0 ? label.replace(/^The /, 'the ') : label;
+    })
+    .join(' & ');
+}
+
 function galleryHtml() {
   const group = getRecognizedGroup();
   const known = [...knownNpcIds()].filter(id => NPCS[id]);
+  const config = gallerySectionConfig();
+  const npcSection = new Map();
+  const placeSection = new Map();
+  config.forEach((s, i) => {
+    (s.npcs || []).forEach(id => npcSection.set(id, i));
+    (s.places || []).forEach(place => placeSection.set(place, i));
+  });
+  const unlockedOf = i => (config[i].places || []).filter(place => isUnlockedForGroup(place, group));
 
-  // Group by location. A location the visitor hasn't unlocked isn't named —
-  // its people go under "Elsewhere in the Hollow" instead.
+  // Each person's section: a GALLERY_SECTIONS entry ("cfg:<index>"), their
+  // place's id, or null — "Elsewhere in the Hollow", for people from a
+  // place the visitor hasn't unlocked, which mustn't be named.
   const sections = new Map();
   known.forEach(id => {
-    let loc = npcGalleryLocation(id);
-    if (loc && !isUnlockedForGroup(loc, group)) loc = null;
-    if (!sections.has(loc)) sections.set(loc, []);
-    sections.get(loc).push(id);
+    let key = null;
+    if (npcSection.has(id)) key = `cfg:${npcSection.get(id)}`;
+    else {
+      const loc = npcGalleryLocation(id);
+      if (loc && placeSection.has(loc)) key = unlockedOf(placeSection.get(loc)).length ? `cfg:${placeSection.get(loc)}` : null;
+      else if (loc && isUnlockedForGroup(loc, group)) key = loc;
+    }
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(id);
   });
-  const order = loc => loc === null ? 999 : (WM_CHAPTERS[loc]?.chapter ?? 99);
-  const label = loc => loc === null ? 'Elsewhere in the Hollow' : (WICKERMOOR_HOTSPOTS.find(h => h.id === loc)?.label || loc);
-  const sorted = [...sections.keys()].sort((a, b) => order(a) - order(b) || chapterListOrder(a) - chapterListOrder(b));
+
+  // Places by chapter (a combined section by its earliest place); then the
+  // named groups such as Outsiders, in the order listed; then Elsewhere.
+  const placeOrder = id => [WM_CHAPTERS[id]?.chapter ?? 99, chapterListOrder(id)];
+  const sortKey = key => {
+    if (key === null) return [999, 0];
+    if (!key.startsWith('cfg:')) return placeOrder(key);
+    const i = Number(key.slice(4));
+    if (config[i].npcs) return [998, i];
+    return unlockedOf(i).map(placeOrder).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+  };
+  const title = key => {
+    if (key === null) return 'Elsewhere in the Hollow';
+    if (!key.startsWith('cfg:')) return joinPlaceLabels([key]);
+    const s = config[Number(key.slice(4))];
+    return s.npcs ? s.title : joinPlaceLabels(unlockedOf(Number(key.slice(4))));
+  };
+  const sorted = [...sections.keys()].sort((a, b) => {
+    const [a1, a2] = sortKey(a), [b1, b2] = sortKey(b);
+    return a1 - b1 || a2 - b2;
+  });
 
   let html = `<p class="codex-intro">Faces your party has come to know in the hollow — friend, foe, and everything between.</p>`;
   html += notRecognizedHint();
-  sorted.forEach(loc => {
-    const ids = sections.get(loc).sort((a, b) => NPCS[a].name.localeCompare(NPCS[b].name));
-    html += `<h3 class="codex-section-title">${escHtml(label(loc))}</h3><div class="codex-grid portraits">`;
+  sorted.forEach(key => {
+    const listed = key && key.startsWith('cfg:') && config[Number(key.slice(4))].npcs;
+    const ids = sections.get(key).sort(listed
+      ? (a, b) => listed.indexOf(a) - listed.indexOf(b)
+      : (a, b) => NPCS[a].name.localeCompare(NPCS[b].name));
+    html += `<h3 class="codex-section-title">${escHtml(title(key))}</h3><div class="codex-grid portraits">`;
     ids.forEach(id => {
       html += `<button class="codex-card" data-npc="${escHtml(id)}">
         <img src="${NPCS[id].image}" alt="" loading="lazy" decoding="async">
