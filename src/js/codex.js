@@ -105,6 +105,7 @@ function openCodex(tab = codexTab) {
 
 function closeCodex() {
   const wasOpen = isCodexOpen();
+  closeIndex();
   document.getElementById('codex')?.classList.remove('open');
   afterPanelClosed('codex', wasOpen);
   syncUrl();
@@ -177,17 +178,43 @@ function markPlacesRead() {
   if (isCodexOpen()) {
     content.querySelectorAll('.chronicle-entry .index-new, .chronicle-toc .mark-all-btn').forEach(n => n.remove());
     content.focus({ preventScroll: true });
-  } else if (isIndexOpen()) {
+  }
+  // (The search can be open over the Codex.)
+  if (isIndexOpen()) {
     renderIndex();
     document.getElementById('index-filter')?.focus();
   }
 }
 
+// Shown at the top of every tab until the visitor is recognised.
 function notRecognizedHint() {
   return isAdminUnlocked() || getRecognizedGroup()
     ? ''
-    : `<p class="codex-hint">Enter one of your characters' names (👤) to see what your party has discovered.</p>`;
+    : `<div class="codex-name-entry">
+        <label class="codex-name-label" for="codex-name-input">Enter one of your characters' names to see what your party has discovered.</label>
+        <div class="password-input-row">
+          <input type="text" class="password-input" id="codex-name-input" placeholder="Enter a character's name…" autocomplete="off">
+          <button class="password-btn" data-action="submitCodexName">Unlock</button>
+        </div>
+        <div class="password-error" id="codex-name-error" role="alert"></div>
+      </div>`;
 }
+
+// The name box above: the Codex covers the topbar's 👤, so someone arriving
+// by a shared link is recognised right here. setRecognizedIdentity redraws
+// the open tab, which takes the box away — so focus moves to the content.
+function submitCodexName() {
+  const input = document.getElementById('codex-name-input');
+  const err = document.getElementById('codex-name-error');
+  if (!input || !err || !recognizeEnteredName(input, err)) return;
+  const content = document.getElementById('codex-content');
+  content.scrollTop = 0;
+  content.focus({ preventScroll: true });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'codex-name-input') submitCodexName();
+});
 
 // ── Bestiary ──────────────────────────────────────────────────────
 // Only creatures the visitor's group has met appear — nothing at all

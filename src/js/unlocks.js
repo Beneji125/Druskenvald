@@ -79,6 +79,8 @@ function setRecognizedIdentity({ admin = false, groupId = null, name = null, dis
   refreshHotspots();
   updateIdentityUi();
   loadSeenCodex(); // first time as this group: start its "new" markers from here
+  // The Codex may be open, on top or under a locked panel's name box.
+  if (isCodexOpen()) renderCodex();
 }
 
 // ── "Recognised as …" status in the topbar's 👤 popover ──────────

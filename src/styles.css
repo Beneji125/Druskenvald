@@ -1087,7 +1087,16 @@
     max-width: 640px;
   }
   .codex-intro strong { color: var(--gold); font-style: normal; }
-  .codex-hint, .codex-note {
+  .codex-name-entry { max-width: 420px; margin: 1rem auto 0; }
+  .codex-name-label {
+    display: block;
+    font-family: 'IM Fell English', serif;
+    color: var(--cream-dim);
+    text-align: center;
+    margin-bottom: 0.7rem;
+  }
+  .codex-name-entry .password-error { text-align: center; }
+  .codex-note {
     font-family: 'IM Fell English', serif;
     color: var(--cream-dim);
     opacity: 0.75;
@@ -1329,6 +1338,8 @@
     box-shadow: 0 4px 18px rgba(0,0,0,0.6);
   }
   #index-popover.open { display: flex; }
+  /* Opened with "/" inside the Codex, which covers the topbar. */
+  #codex > #index-popover { top: 4rem; right: 1.5rem; }
   #index-filter { flex: 0 0 auto; margin: 0.7rem; }
   #index-results {
     overflow-y: auto;
@@ -1559,6 +1570,7 @@
       max-height: 70dvh;
       z-index: 70;
     }
+    #codex > #index-popover { top: auto; right: max(0.6rem, env(safe-area-inset-right)); }
     #panel-link {
       top: max(0.5rem, env(safe-area-inset-top));
       right: calc(max(0.5rem, env(safe-area-inset-right)) + 48px);
@@ -1679,7 +1691,8 @@
     body[data-print] button:not(.codex-card),
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
-    body[data-print] .codex-hint,
+    body[data-print] .codex-name-entry,
+    body[data-print] #index-popover,
     body[data-print] .chronicle-toc,
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,

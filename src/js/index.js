@@ -2,7 +2,7 @@
 // can see — the main map's places, Wickermoor locations their group has
 // discovered (undiscovered ones are only counted, never named), species,
 // and the people mentioned in lore they can read. Opened from the topbar,
-// or with the "/" key. Typing three or more letters also searches the
+// or with the "/" key (also inside the Codex). Typing three or more letters also searches the
 // text of everything the visitor can read ("In the lore", below).
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
@@ -38,7 +38,8 @@ function indexSections() {
   const group = getRecognizedGroup();
 
   const places = MAIN_HOTSPOTS_SVG.map(hs => hs.isWickermoor
-    ? { label: 'Wickermoor Hollow', go: () => openWickermoor() }
+    // (Closing the Codex, if searching from there, as it covers the map.)
+    ? { label: 'Wickermoor Hollow', go: () => { openWickermoor(); closeCodex(); } }
     : { label: hs.label, go: () => { if (getActiveMapKey() !== 'main') returnToMain(); openPanel(hs.id, hs.label); } });
 
   const unlocked = WICKERMOOR_HOTSPOTS.filter(hs => isUnlockedForGroup(hs.id, group));
@@ -296,12 +297,24 @@ function renderIndex() {
   }
 }
 
-// Focus goes back to the 🔍 button first, so that's where it returns when
-// the panel this opens is closed (the list item itself is about to vanish).
+// Focus goes back to where the search was opened from first, so that's
+// where it returns when the panel this opens is closed (the list item
+// itself is about to vanish).
 function openIndexItem(item) {
   closeIndex();
-  document.getElementById('index-btn')?.focus({ preventScroll: true });
+  focusIndexOrigin();
   item.go();
+}
+
+// The 🔍 button — or, for a search made inside the Codex (which covers that
+// button), whatever had focus there.
+let indexCodexFocus = null;
+
+function focusIndexOrigin() {
+  const target = !isCodexOpen() ? document.getElementById('index-btn')
+    : indexCodexFocus?.isConnected ? indexCodexFocus
+    : document.getElementById('codex-content');
+  target?.focus({ preventScroll: true });
 }
 
 function isIndexOpen() {
@@ -314,7 +327,15 @@ function toggleIndex() {
   const filter = document.getElementById('index-filter');
   if (filter) filter.value = '';
   renderIndex();
-  document.getElementById('index-popover').classList.add('open');
+  // The Codex covers the topbar and makes it inert, so while it's open the
+  // popover moves into it.
+  const popover = document.getElementById('index-popover');
+  const codex = document.getElementById('codex');
+  const inCodex = isCodexOpen();
+  indexCodexFocus = inCodex && codex.contains(document.activeElement) ? document.activeElement : null;
+  const home = inCodex ? codex : document.getElementById('index-widget');
+  if (popover.parentElement !== home) home.appendChild(popover);
+  popover.classList.add('open');
   document.getElementById('index-btn')?.setAttribute('aria-expanded', 'true');
   filter?.focus();
 }

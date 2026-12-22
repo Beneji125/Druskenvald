@@ -229,11 +229,25 @@ function checkResume() {
     const unwired = await page.evaluate(() => [...document.querySelectorAll('[data-action]')]
       .map(el => el.dataset.action).filter(a => !ACTIONS[a]));
     unwired.forEach(a => failures.push(`group ${group}: button action "${a}" isn't in ACTIONS`));
-    const recognized = await page.evaluate(n => {
-      document.getElementById('reenter-name-input').value = n;
-      submitReenterName();
-      return getRecognizedGroup();
+    // Recognised from the Codex's own name box: a wrong name shows nothing,
+    // the right one fills in the tab that was open.
+    const { recognized, codexProblems } = await page.evaluate(n => {
+      const codexProblems = [];
+      const content = document.getElementById('codex-content');
+      const enter = typed => {
+        document.getElementById('codex-name-input').value = typed;
+        submitCodexName();
+      };
+      openCodex('chronicle');
+      enter('not a character');
+      if (getRecognizedGroup() || content.querySelector('.chronicle-entry')) codexProblems.push('codex name box: a wrong name was let in');
+      enter(n);
+      if (document.getElementById('codex-name-input')) codexProblems.push('codex name box: still there once recognised');
+      if (codexTab !== 'chronicle' || !content.querySelector('.chronicle-entry')) codexProblems.push('codex name box: the Chronicle did not fill in');
+      closeCodex();
+      return { recognized: getRecognizedGroup(), codexProblems };
     }, name);
+    codexProblems.forEach(p => failures.push(`group ${group}: ${p}`));
     if (recognized !== group) { failures.push(`group ${group}: "${name}" was recognized as group ${recognized}`); continue; }
 
     const { problems, media } = await page.evaluate(walkGroup);

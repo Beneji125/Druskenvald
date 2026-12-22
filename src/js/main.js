@@ -54,6 +54,7 @@ const ACTIONS = {
   toggleIndex: () => toggleIndex(),
   toggleReenterNamePrompt: () => toggleReenterNamePrompt(),
   submitReenterName: () => submitReenterName(),
+  submitCodexName: () => submitCodexName(),
   forgetIdentity: () => forgetIdentity(),
   returnToMain: () => returnToMain(),
   toggleRoute: () => toggleRoute(),
@@ -125,7 +126,7 @@ document.addEventListener('keydown', e => {
     closeSpeciesPanel();
   } else if (isOpen('index-popover')) {
     closeIndex();
-    document.getElementById('index-btn')?.focus();
+    focusIndexOrigin();
   } else if (isOpen('reenter-name-prompt')) {
     closeReenterNamePrompt();
     document.getElementById('reenter-name-btn')?.focus();
@@ -136,20 +137,20 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// "/" opens the search index from anywhere on the map (not while typing,
-// and not while a panel is covering the topbar).
+// "/" opens the search index from anywhere on the map or in the Codex (not
+// while typing, and not while a panel is on top of them).
 document.addEventListener('keydown', e => {
   if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
   if (!document.getElementById('app')?.classList.contains('visible')) return;
-  if (document.getElementById('topbar')?.inert) return;
+  if (document.getElementById(isCodexOpen() ? 'codex' : 'topbar')?.inert) return;
   e.preventDefault();
   if (!isIndexOpen()) toggleIndex();
 });
 
 // Clicking/tapping outside a topbar popover closes it.
 document.addEventListener('pointerdown', e => {
-  if (isIndexOpen() && !e.target.closest('#index-widget')) closeIndex();
+  if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover')) closeIndex();
   if (document.getElementById('reenter-name-prompt')?.classList.contains('open') && !e.target.closest('#reenter-name-widget')) {
     closeReenterNamePrompt();
   }
