@@ -7435,7 +7435,10 @@ function newLoreOverlay(layerKey) {
 // coordinate-math changes anywhere else.
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 4;
-const ZOOM_WHEEL_FACTOR = 1.15;
+const ZOOM_BUTTON_FACTOR = 1.5;  // one press of + or −
+const ZOOM_WHEEL_FACTOR = 1.15;  // one notch of a mouse wheel
+const WHEEL_NOTCH_PX = 100;      // how far browsers say a notch scrolls
+const PINCH_GAIN = 7;            // see wheelZoomFactor
 
 const zoomState = {
   main:       { scale: 1, tx: 0, ty: 0 },
@@ -7542,8 +7545,22 @@ function zoomAtPoint(key, factor, px, py) {
   applyZoomTransform(key);
 }
 
-function zoomIn()  { zoomButtonStep(ZOOM_WHEEL_FACTOR); }
-function zoomOut() { zoomButtonStep(1 / ZOOM_WHEEL_FACTOR); }
+// How much one wheel event zooms, going by how far it scrolled. A mouse
+// wheel sends one big step per notch, but a trackpad sends dozens of tiny
+// ones per swipe, so a fixed zoom per event shot straight to the limit. A
+// trackpad pinch arrives as a wheel event with ctrlKey set and much smaller
+// distances, so those count for more. Sideways scrolling doesn't zoom.
+function wheelZoomFactor(e) {
+  // Firefox can report lines (three a notch) or pages instead of pixels.
+  const unit = e.deltaMode === 1 ? WHEEL_NOTCH_PX / 3 : e.deltaMode === 2 ? WHEEL_NOTCH_PX : 1;
+  const notches = (e.deltaY * unit) / WHEEL_NOTCH_PX;
+  // Capped, so one event (a hard flick, or Ctrl + a mouse wheel) can't leap.
+  const amount = e.ctrlKey ? clampNum(notches * PINCH_GAIN, -1, 1) : clampNum(notches, -3, 3);
+  return Math.pow(ZOOM_WHEEL_FACTOR, -amount);
+}
+
+function zoomIn()  { zoomButtonStep(ZOOM_BUTTON_FACTOR); }
+function zoomOut() { zoomButtonStep(1 / ZOOM_BUTTON_FACTOR); }
 
 function zoomButtonStep(factor) {
   const wrapper = document.getElementById('map-wrapper');
@@ -7564,11 +7581,11 @@ function initZoomPan() {
 
   wrapper.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (!e.deltaY) return;
     const rect = wrapper.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    const factor = e.deltaY < 0 ? ZOOM_WHEEL_FACTOR : 1 / ZOOM_WHEEL_FACTOR;
-    zoomAtPoint(getActiveMapKey(), factor, px, py);
+    zoomAtPoint(getActiveMapKey(), wheelZoomFactor(e), px, py);
   }, { passive: false });
 
   // Pointer Events keep desktop dragging and touch dragging on one code
