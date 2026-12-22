@@ -81,8 +81,44 @@ function walkGroup() {
     store.set(ROUTE_STORAGE_KEY, 'true');
     refreshRoute();
     const places = new Set(routeStops(group).map(s => s.place));
-    const shown = document.querySelectorAll('#route-wickermoor .route-marker').length;
+    const markers = [...document.querySelectorAll('#route-markers-wickermoor .route-marker')];
+    const shown = markers.length;
     if (places.size >= 2 && shown !== places.size) problems.push(`route: ${shown} markers drawn for ${places.size} places`);
+    // Each place's point is inside its own outline.
+    const ctx = document.createElement('canvas').getContext('2d');
+    places.forEach(place => {
+      if (WM_SPOTS[place]) return;
+      const p = routePoint(place);
+      if (!ctx.isPointInPath(new Path2D(WICKERMOOR_HOTSPOTS.find(h => h.id === place).d), p.x, p.y)) problems.push(`route: ${place}'s marker isn't on ${place}`);
+    });
+    // Roads join every place on the map, not just those travelled so far.
+    const onMap = WICKERMOOR_HOTSPOTS.map(h => h.id).filter(id => !WM_BEING_IDS.has(id)).concat(Object.keys(WM_SPOTS));
+    onMap.forEach(id => { if (!roadBetween(onMap[0], id)) problems.push(`route: no road leads to ${id}`); });
+    // Between them, the markers offer every step travelled, each opening
+    // its own part of the story.
+    const travelled = routeStops(group).flatMap(s => s.steps).sort((a, b) => a - b);
+    const offered = [];
+    markers.forEach(m => {
+      m.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const listed = [...document.querySelectorAll('#route-steps.open [data-step]')].map(b => Number(b.dataset.step));
+      offered.push(...listed);
+      if (!listed.length) { offered.push(Number(m.dataset.steps)); closePanel(); }
+      closeRouteSteps();
+    });
+    if (offered.sort((a, b) => a - b).join() !== travelled.join()) problems.push(`route: markers offer steps ${offered} of ${travelled}`);
+    travelled.forEach(n => {
+      const step = timelineSteps(group)[n - 1];
+      openRouteStep(n);
+      if (currentOpenPanelId !== step.place) problems.push(`route: step ${n} opened ${currentOpenPanelId}, not ${step.place}`);
+      closePanel();
+    });
+    // The walk visits every step in order, and ends by itself or with ✕.
+    startWalk();
+    if (!walk || walk.steps.map(s => s.step).join() !== travelled.join()) problems.push('route: the walk misses steps');
+    walkTo(walk.steps.length - 1);
+    if (!document.getElementById('walk-step').textContent.includes(travelled[travelled.length - 1])) problems.push('route: the walk does not show its last step');
+    stopWalk();
+    if (walk || !document.getElementById('route-walk').hidden) problems.push('route: the walk did not stop');
     store.set(ROUTE_STORAGE_KEY, 'false');
     refreshRoute();
   });

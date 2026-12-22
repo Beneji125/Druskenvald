@@ -461,13 +461,67 @@
   .route-overlay { pointer-events: none; display: none; }
   .route-overlay.shown { display: block; }
   .route-reveal { fill: none; stroke: #fff; stroke-width: 60; stroke-linecap: round; stroke-linejoin: round; }
-  .route-halo { fill: none; stroke: rgba(13,10,7,0.55); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
-  .route-line { fill: none; stroke: #b8382a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 20; }
+  .route-prints { fill: #cf4433; stroke: rgba(13,10,7,0.7); stroke-width: 5; paint-order: stroke; }
   .route-arrow { fill: #b8382a; stroke: rgba(13,10,7,0.7); stroke-width: 4; paint-order: stroke; }
+  /* On the bare map, a dark edge would turn the red to mud. */
+  body[data-lighting="day"] .route-prints { fill: #a01f14; stroke: rgba(255,244,214,0.75); }
+  body[data-lighting="day"] .route-arrow { fill: #a01f14; stroke: rgba(255,244,214,0.9); }
+  .route-leg { opacity: var(--leg-opacity); } /* fainter with age */
+  [data-lighting="day"] .route-leg { opacity: max(var(--leg-opacity), 0.7); }
+  .route-overlay .route-walking .route-leg { opacity: 1; }
+  .route-overlay .route-walking .route-leg.ahead { opacity: 0; }
+  .walking .hotspot-poly { pointer-events: none; }
+  .walking #walk-btn { display: none; }
+  .route-marker { pointer-events: all; cursor: pointer; outline: none; transition: opacity 0.4s; }
+  .route-marker .route-marker-hit { fill: transparent; stroke: none; }
+  .route-marker.ahead { opacity: 0.25; }
+  .route-marker:hover rect:not(.route-marker-hit), .route-marker:focus-visible rect:not(.route-marker-hit) { stroke: #fff1c9; stroke-width: 6; }
+  .route-lantern-glow { fill: rgba(255,190,90,0.35); }
+  .route-lantern-frame { fill: #1a120a; stroke: #e2c07c; stroke-width: 3; stroke-linejoin: round; }
+  .route-lantern-glass { fill: #ffc65c; }
+  .route-lantern-flame { fill: #fff6d8; }
   .route-marker rect { fill: rgba(13,10,7,0.85); stroke: #c9a96e; stroke-width: 3; }
   .route-marker text { fill: #e8d5a3; font-family: 'Cinzel', serif; font-size: 30px; font-weight: 600; }
   .route-markers { transition: opacity 0.6s ease 0.3s; }
   .route-markers.route-markers-wait { opacity: 0; transition: none; }
+
+  /* The steps at a marker, and the bar shown while walking the journey. */
+  #route-steps {
+    display: none;
+    position: fixed; z-index: 30;
+    width: min(300px, calc(100vw - 1.2rem));
+    max-height: min(50vh, 380px);
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.8rem 0.8rem 0.4rem;
+    background: var(--panel-bg);
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+  }
+  #route-steps.open { display: block; }
+  #route-steps .panel-section-title { margin-top: 0; }
+  #route-walk {
+    position: absolute; z-index: 21;
+    left: 50%; bottom: 1.2rem; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 0.8rem;
+    width: min(560px, calc(100vw - 9rem));
+    padding: 0.6rem 0.8rem;
+    background: rgba(13,10,7,0.92);
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+  }
+  #route-walk[hidden] { display: none; }
+  #walk-step {
+    flex: 1; min-width: 0;
+    display: flex; align-items: center; gap: 0.7rem;
+    font-family: 'IM Fell English', serif; font-size: 1.15rem; line-height: 1.2;
+    text-align: left;
+    color: var(--cream);
+    background: none; border: none; cursor: pointer;
+  }
+  #walk-step:hover { color: #fff1c9; }
+  #walk-step .chronicle-step { flex: none; font-family: 'Cinzel', serif; font-size: 0.7rem; }
+  .walk-controls { display: flex; gap: 0.4rem; }
+  .walk-controls .zoom-btn:disabled { opacity: 0.35; cursor: default; }
 
   .new-lore-overlay { pointer-events: none; display: none; }
   .new-lore-overlay.has-new {
@@ -1619,6 +1673,15 @@
       flex-direction: row;
     }
     .zoom-btn { width: 44px; height: 44px; }
+    /* The bar takes the zoom buttons' place while walking (pinch still zooms). */
+    #map-wrapper.walking #zoom-controls { display: none; }
+    #route-walk {
+      flex-direction: column; align-items: stretch; gap: 0.5rem;
+      width: calc(100vw - 1.4rem);
+      bottom: max(0.7rem, env(safe-area-inset-bottom));
+    }
+    #walk-step { min-height: 44px; }
+    .walk-controls { justify-content: space-between; }
     .zoom-controls-divider {
       width: 1px;
       height: 44px;
@@ -1649,6 +1712,12 @@
     .music-time { width: 5.8em; }
   }
 
+  /* The narrowest phones: six buttons still fit in one row. */
+  @media (max-width: 370px) {
+    #zoom-controls { gap: 0.25rem; }
+    #zoom-controls .zoom-btn { width: 40px; }
+  }
+
   @media (max-height: 500px) and (orientation: landscape) {
     #title-screen { gap: 0.65rem; }
     .title-main { font-size: clamp(2rem, 10vh, 3.2rem); }
@@ -1656,16 +1725,12 @@
     #breadcrumb-text { display: none; }
     .music-player { flex-basis: calc(100% - 210px); }
     /* Phones on their side: the map leaves empty strips at the sides, so
-       the zoom buttons stack into the right-hand strip instead of
-       covering the map art. */
-    #zoom-controls { flex-direction: column; bottom: auto; top: 50%; transform: translateY(-50%); gap: 0.3rem; }
+       the zoom buttons go in the right-hand strip, two to a row,
+       instead of covering the map art. */
+    #zoom-controls { display: grid; grid-template-columns: 40px 40px; bottom: auto; top: 50%; transform: translateY(-50%); gap: 0.3rem; }
     .zoom-btn { width: 40px; height: 40px; }
-    .zoom-controls-divider {
-      width: 40px;
-      height: 1px;
-      margin: 0.1rem 0;
-      background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
-    }
+    #zoom-controls .zoom-controls-divider { display: none; }
+    #route-walk { flex-direction: row; align-items: center; width: min(560px, calc(100vw - 1.4rem)); padding: 0.3rem 0.6rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

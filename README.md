@@ -78,8 +78,17 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
 - **The party's route (👣):** on the Wickermoor map, draws the way the
   visitor's party travelled, in the order of `STORY_ORDER`, with each
   place marked with its Chronicle step numbers. Beings met along the way
-  count as part of the place the party was at. The GM sees the route of
-  whichever group the Chronicle is showing.
+  count as part of the place the party was at. The line follows the map's
+  roads, and the way the parties went where none is drawn (`WM_ROADS` in
+  `src/js/route.js`; move a point there to move the path). Clicking a marker opens its
+  step of the story, or a list to pick from if there are several. A lantern
+  marks the latest stop, and older legs of the journey are fainter. The GM
+  sees the route of whichever group the Chronicle is showing.
+- **Walk the journey (▶, under 👣):** a lantern travels the route step by
+  step, lighting the map, with each step's title shown (click it to read
+  that part; the walk waits). Dragging or zooming the map stops it
+  following the lantern until ▶, ‹ or › is pressed. For visitors whose
+  device asks for reduced motion, it starts paused and jumps between steps.
 - **Who am I:** 👤 shows which character the visitor is recognised as,
   lets them switch, or "Forget me". Until they're recognised, each Codex
   tab has its own name box, so a shared Codex link works without 👤.
@@ -147,7 +156,9 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   `{ "place": "wm_village", "beat": "Arrival", "date": "14 Mar 2026" }`.
   `beat` is one of the section headings in that group's write-up for the
   place (leave it out to mean the whole place); `date` is optional. The
-  build stops if a beat's heading doesn't exist. Places a group has
+  build stops if a beat's heading doesn't exist. If a beat happened somewhere
+  other than its `place`, add `"at"` with another place's id or a point from
+  `WM_SPOTS` (such as `"ferry"`), and the route on the map stops there. Places a group has
   unlocked but the list doesn't mention yet appear at the end. Beats are
   filed under chapter headings from `WM_CHAPTERS` (chapter number, title,
   art, or a custom `heading` such as "Interlude · The Webwoods"). Each

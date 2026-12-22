@@ -391,7 +391,8 @@ function loreSections(html) {
 }
 
 // A group's story as numbered steps, in the order it was played:
-// STORY_ORDER[group] lists beats ({ place, beat?, date? }). Anything the
+// STORY_ORDER[group] lists beats ({ place, beat?, date?, at? }; `at` is
+// only for the route on the map, see js/route.js). Anything the
 // group has unlocked that the order doesn't mention yet follows at the
 // end, by chapter, so a new unlock shows up even before it's been placed.
 // Shared by the Chronicle and the step numbers in each place's panel.
@@ -401,7 +402,7 @@ function timelineSteps(group) {
   const listed = new Set();
   ((typeof STORY_ORDER !== 'undefined' && STORY_ORDER[group]) || []).forEach(b => {
     if (!groupCanSee(b.place, group) || !WICKERMOOR_HOTSPOTS.some(h => h.id === b.place)) return;
-    steps.push({ place: b.place, beat: b.beat || '', date: b.date || '' });
+    steps.push({ place: b.place, beat: b.beat || '', date: b.date || '', at: b.at || '' });
     listed.add(b.place);
   });
   WICKERMOOR_HOTSPOTS
