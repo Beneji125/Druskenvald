@@ -66,7 +66,7 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   `#wickermoor/wm_crimson`, so any page can be shared (🔗 in a panel copies
   it). Back/Forward step through panels and maps. A link to a location the
   visitor's group hasn't unlocked just shows its locked "???" panel.
-- **Search:** 🔍 (or press `/`) lists provinces, discovered Wickermoor
+- **Search:** 🔍 (or press `/`, also inside the Codex) lists provinces, discovered Wickermoor
   locations, species, and people met in readable lore. Typing three or more
   letters also searches the *text* of everything the visitor can read
   (provinces, their party's unlocked lore, species, and the people and
@@ -79,7 +79,8 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   count as part of the place the party was at. The GM sees the route of
   whichever group the Chronicle is showing.
 - **Who am I:** 👤 shows which character the visitor is recognised as,
-  lets them switch, or "Forget me".
+  lets them switch, or "Forget me". Until they're recognised, each Codex
+  tab has its own name box, so a shared Codex link works without 👤.
 - **New lore:** Wickermoor locations with lore the visitor hasn't read yet
   (or that has changed since) get a pulsing outline until opened.
 - **The Codex (📜):** Bestiary, Faces of the Hollow and Chronicle (see below).

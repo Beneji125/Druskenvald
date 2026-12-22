@@ -78,6 +78,8 @@ function setRecognizedIdentity({ admin = false, groupId = null, name = null, dis
   // the visitor is recognized as.
   refreshHotspots();
   updateIdentityUi();
+  // The Codex may be open, on top or under a locked panel's name box.
+  if (isCodexOpen()) renderCodex();
 }
 
 // ── "Recognised as …" status in the topbar's 👤 popover ──────────

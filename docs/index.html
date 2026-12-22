@@ -1117,7 +1117,16 @@
     max-width: 640px;
   }
   .codex-intro strong { color: var(--gold); font-style: normal; }
-  .codex-hint, .codex-note {
+  .codex-name-entry { max-width: 420px; margin: 1rem auto 0; }
+  .codex-name-label {
+    display: block;
+    font-family: 'IM Fell English', serif;
+    color: var(--cream-dim);
+    text-align: center;
+    margin-bottom: 0.7rem;
+  }
+  .codex-name-entry .password-error { text-align: center; }
+  .codex-note {
     font-family: 'IM Fell English', serif;
     color: var(--cream-dim);
     opacity: 0.75;
@@ -1358,6 +1367,8 @@
     box-shadow: 0 4px 18px rgba(0,0,0,0.6);
   }
   #index-popover.open { display: flex; }
+  /* Opened with "/" inside the Codex, which covers the topbar. */
+  #codex > #index-popover { top: 4rem; right: 1.5rem; }
   #index-filter { flex: 0 0 auto; margin: 0.7rem; }
   #index-results {
     overflow-y: auto;
@@ -1568,6 +1579,7 @@
       max-height: 70dvh;
       z-index: 70;
     }
+    #codex > #index-popover { top: auto; right: max(0.6rem, env(safe-area-inset-right)); }
     #panel-link {
       top: max(0.5rem, env(safe-area-inset-top));
       right: calc(max(0.5rem, env(safe-area-inset-right)) + 48px);
@@ -1688,7 +1700,8 @@
     body[data-print] button:not(.codex-card),
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
-    body[data-print] .codex-hint,
+    body[data-print] .codex-name-entry,
+    body[data-print] #index-popover,
     body[data-print] .chronicle-toc,
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
@@ -8247,6 +8260,8 @@ function setRecognizedIdentity({ admin = false, groupId = null, name = null, dis
   // the visitor is recognized as.
   refreshHotspots();
   updateIdentityUi();
+  // The Codex may be open, on top or under a locked panel's name box.
+  if (isCodexOpen()) renderCodex();
 }
 
 // ── "Recognised as …" status in the topbar's 👤 popover ──────────
@@ -8633,7 +8648,7 @@ async function copyPanelLink() {
 // can see — the main map's places, Wickermoor locations their group has
 // discovered (undiscovered ones are only counted, never named), species,
 // and the people mentioned in lore they can read. Opened from the topbar,
-// or with the "/" key. Typing three or more letters also searches the
+// or with the "/" key (also inside the Codex). Typing three or more letters also searches the
 // text of everything the visitor can read ("In the lore", below).
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
@@ -8669,7 +8684,8 @@ function indexSections() {
   const group = getRecognizedGroup();
 
   const places = MAIN_HOTSPOTS_SVG.map(hs => hs.isWickermoor
-    ? { label: 'Wickermoor Hollow', go: () => openWickermoor() }
+    // (Closing the Codex, if searching from there, as it covers the map.)
+    ? { label: 'Wickermoor Hollow', go: () => { openWickermoor(); closeCodex(); } }
     : { label: hs.label, go: () => { if (getActiveMapKey() !== 'main') returnToMain(); openPanel(hs.id, hs.label); } });
 
   const unlocked = WICKERMOOR_HOTSPOTS.filter(hs => isUnlockedForGroup(hs.id, group));
@@ -8920,12 +8936,24 @@ function renderIndex() {
   }
 }
 
-// Focus goes back to the 🔍 button first, so that's where it returns when
-// the panel this opens is closed (the list item itself is about to vanish).
+// Focus goes back to where the search was opened from first, so that's
+// where it returns when the panel this opens is closed (the list item
+// itself is about to vanish).
 function openIndexItem(item) {
   closeIndex();
-  document.getElementById('index-btn')?.focus({ preventScroll: true });
+  focusIndexOrigin();
   item.go();
+}
+
+// The 🔍 button — or, for a search made inside the Codex (which covers that
+// button), whatever had focus there.
+let indexCodexFocus = null;
+
+function focusIndexOrigin() {
+  const target = !isCodexOpen() ? document.getElementById('index-btn')
+    : indexCodexFocus?.isConnected ? indexCodexFocus
+    : document.getElementById('codex-content');
+  target?.focus({ preventScroll: true });
 }
 
 function isIndexOpen() {
@@ -8938,7 +8966,15 @@ function toggleIndex() {
   const filter = document.getElementById('index-filter');
   if (filter) filter.value = '';
   renderIndex();
-  document.getElementById('index-popover').classList.add('open');
+  // The Codex covers the topbar and makes it inert, so while it's open the
+  // popover moves into it.
+  const popover = document.getElementById('index-popover');
+  const codex = document.getElementById('codex');
+  const inCodex = isCodexOpen();
+  indexCodexFocus = inCodex && codex.contains(document.activeElement) ? document.activeElement : null;
+  const home = inCodex ? codex : document.getElementById('index-widget');
+  if (popover.parentElement !== home) home.appendChild(popover);
+  popover.classList.add('open');
   document.getElementById('index-btn')?.setAttribute('aria-expanded', 'true');
   filter?.focus();
 }
@@ -9075,6 +9111,7 @@ function openCodex(tab = codexTab) {
 
 function closeCodex() {
   const wasOpen = isCodexOpen();
+  closeIndex();
   document.getElementById('codex')?.classList.remove('open');
   afterPanelClosed('codex', wasOpen);
   syncUrl();
@@ -9104,11 +9141,35 @@ function renderCodex() {
   else content.innerHTML = bestiaryHtml();
 }
 
+// Shown at the top of every tab until the visitor is recognised.
 function notRecognizedHint() {
   return isAdminUnlocked() || getRecognizedGroup()
     ? ''
-    : `<p class="codex-hint">Enter one of your characters' names (👤) to see what your party has discovered.</p>`;
+    : `<div class="codex-name-entry">
+        <label class="codex-name-label" for="codex-name-input">Enter one of your characters' names to see what your party has discovered.</label>
+        <div class="password-input-row">
+          <input type="text" class="password-input" id="codex-name-input" placeholder="Enter a character's name…" autocomplete="off">
+          <button class="password-btn" data-action="submitCodexName">Unlock</button>
+        </div>
+        <div class="password-error" id="codex-name-error" role="alert"></div>
+      </div>`;
 }
+
+// The name box above: the Codex covers the topbar's 👤, so someone arriving
+// by a shared link is recognised right here. setRecognizedIdentity redraws
+// the open tab, which takes the box away — so focus moves to the content.
+function submitCodexName() {
+  const input = document.getElementById('codex-name-input');
+  const err = document.getElementById('codex-name-error');
+  if (!input || !err || !recognizeEnteredName(input, err)) return;
+  const content = document.getElementById('codex-content');
+  content.scrollTop = 0;
+  content.focus({ preventScroll: true });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'codex-name-input') submitCodexName();
+});
 
 // ── Bestiary ──────────────────────────────────────────────────────
 // Only creatures the visitor's group has met appear — nothing at all
@@ -9877,6 +9938,7 @@ const ACTIONS = {
   toggleIndex: () => toggleIndex(),
   toggleReenterNamePrompt: () => toggleReenterNamePrompt(),
   submitReenterName: () => submitReenterName(),
+  submitCodexName: () => submitCodexName(),
   forgetIdentity: () => forgetIdentity(),
   returnToMain: () => returnToMain(),
   toggleRoute: () => toggleRoute(),
@@ -9948,7 +10010,7 @@ document.addEventListener('keydown', e => {
     closeSpeciesPanel();
   } else if (isOpen('index-popover')) {
     closeIndex();
-    document.getElementById('index-btn')?.focus();
+    focusIndexOrigin();
   } else if (isOpen('reenter-name-prompt')) {
     closeReenterNamePrompt();
     document.getElementById('reenter-name-btn')?.focus();
@@ -9959,20 +10021,20 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// "/" opens the search index from anywhere on the map (not while typing,
-// and not while a panel is covering the topbar).
+// "/" opens the search index from anywhere on the map or in the Codex (not
+// while typing, and not while a panel is on top of them).
 document.addEventListener('keydown', e => {
   if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
   if (!document.getElementById('app')?.classList.contains('visible')) return;
-  if (document.getElementById('topbar')?.inert) return;
+  if (document.getElementById(isCodexOpen() ? 'codex' : 'topbar')?.inert) return;
   e.preventDefault();
   if (!isIndexOpen()) toggleIndex();
 });
 
 // Clicking/tapping outside a topbar popover closes it.
 document.addEventListener('pointerdown', e => {
-  if (isIndexOpen() && !e.target.closest('#index-widget')) closeIndex();
+  if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover')) closeIndex();
   if (document.getElementById('reenter-name-prompt')?.classList.contains('open') && !e.target.closest('#reenter-name-widget')) {
     closeReenterNamePrompt();
   }
