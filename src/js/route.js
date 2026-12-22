@@ -378,7 +378,7 @@ function drawRoute(overlay, group, allStops, animate) {
   routeDrawn = { group, stops: travelled, line, markers, reveal, total: reveal.getTotalLength(), lantern, home: { x: latestBox.x, y: latestBox.y - latestBox.h / 2 } };
   placeLantern(routeDrawn.home, LANTERN_RADIUS);
 
-  if (animate && !reducedMotion()) {
+  if (animate && !prefersReducedMotion()) {
     const { total } = routeDrawn;
     showRouteUpTo(0);
     markers.classList.add('route-markers-wait');
@@ -387,10 +387,6 @@ function drawRoute(overlay, group, allStops, animate) {
     showRouteUpTo(total);
     requestAnimationFrame(() => markers.classList.remove('route-markers-wait'));
   }
-}
-
-function reducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 // Shows the line only as far as `at`, a distance along it.
@@ -593,7 +589,7 @@ function startWalk() {
     step: n, at: stop.at, place: routeLabel(stop.place), date: all[n - 1].date,
     title: all[n - 1].beat || routeLabel(all[n - 1].place),
   })));
-  walk = { steps, at: 0, along: 0, playing: !reducedMotion(), last: performance.now() };
+  walk = { steps, at: 0, along: 0, playing: !prefersReducedMotion(), last: performance.now() };
   document.getElementById('route-walk').hidden = false;
   document.getElementById('map-wrapper').classList.add('walking');
   routeDrawn.line.classList.add('route-walking');
@@ -607,7 +603,7 @@ function startWalk() {
 function walkTo(index) {
   if (!walk || index < 0 || index >= walk.steps.length) return;
   const step = walk.steps[index];
-  const onward = index > walk.at && !reducedMotion();
+  const onward = index > walk.at && !prefersReducedMotion();
   walk.at = index;
   walk.from = onward ? walk.along : step.at;
   walk.to = step.at;
@@ -686,7 +682,7 @@ function followLantern(seconds) {
   const { CW, CH } = MAP_LAYERS.wickermoor;
   const p = routeDrawn.reveal.getPointAtLength(walk.along);
   const target = Math.max(WALK_ZOOM, homeScale('wickermoor'));
-  const ease = reducedMotion() ? 1 : 1 - Math.exp(-2.5 * seconds);
+  const ease = prefersReducedMotion() ? 1 : 1 - Math.exp(-2.5 * seconds);
   state.scale += (target - state.scale) * ease;
   const tx = b.W / 2 - (b.offX + p.x / CW * b.mw) * state.scale;
   const bar = document.getElementById('route-walk');

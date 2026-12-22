@@ -39,6 +39,11 @@ function hexToRgb(hex) {
   };
 }
 
+// Whether the visitor's system asks for less movement. Checked each time, so
+// changing the setting takes effect without a reload.
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+function prefersReducedMotion() { return reducedMotionQuery.matches; }
+
 function clampNum(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
 // HTML-escapes text for putting between tags (or inside a "-quoted

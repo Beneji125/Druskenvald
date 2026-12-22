@@ -176,6 +176,7 @@ window.addEventListener('popstate', () => {
     syncUrl(); // in case something else opened or closed meanwhile
     return;
   }
+  endHollowEntrance();
   applyRoute();
 });
 

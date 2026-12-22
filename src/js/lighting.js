@@ -318,7 +318,7 @@ function renderLightingForLayer(layerKey, t) {
   // modulated by globalAlpha per frame, not a live blur.
   layer.lights.forEach(light => {
     const flicker = flickerMultiplier(light._flicker, t);
-    ctx.globalAlpha = clamp01((TIER_STRENGTH[light.tier] ?? 0.7) * flicker);
+    ctx.globalAlpha = clamp01((TIER_STRENGTH[light.tier] ?? 0.7) * flicker) * eyeOpenness(light, t);
     if (light.shape) {
       const c = light._glowDark;
       ctx.drawImage(c.canvas, c.x, c.y, c.w, c.h);
@@ -362,7 +362,7 @@ function renderLightingForLayer(layerKey, t) {
     if (light.tintExempt) return;
 
     const flicker = flickerMultiplier(light._flicker, t);
-    tctx.globalAlpha = clamp01(0.094 * flicker * tintMult);
+    tctx.globalAlpha = clamp01(0.094 * flicker * tintMult) * eyeOpenness(light, t);
     if (light.shape) {
       const c = light._glowTint;
       tctx.drawImage(c.canvas, c.x, c.y, c.w, c.h);
@@ -463,6 +463,8 @@ function startLightingAnimation() {
   if (lightingAnimationRunning) return;
   lightingAnimationRunning = true;
   setupLightFlicker();
+  setupBlinkingEyes();
+  startCrows();
   requestAnimationFrame(lightingAnimationTick);
 }
 

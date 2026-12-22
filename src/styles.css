@@ -107,10 +107,14 @@
 
   /* ─── TITLE SCREEN ─────────────────────────────────────────── */
   #title-screen {
+    /* Which part of the cover a narrow screen shows: 0 its left edge, 1 its
+       right. Portrait screens are turned towards the bonfire and the moon;
+       the middle of the picture is only a tree trunk. */
+    --title-x: 0.5;
     position: fixed; inset: 0; z-index: 100;
     background:
       linear-gradient(rgba(10,8,6,0.6), rgba(10,8,6,0.6)),
-      url('CrookedMoon_Cover.webp') center center / cover no-repeat;
+      url('CrookedMoon_Cover.webp') calc(var(--title-x) * 100%) center / cover no-repeat;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     gap: 2rem;
@@ -119,6 +123,80 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   #title-screen.fade-out { opacity: 0; pointer-events: none; }
+  @media (max-aspect-ratio: 4/5) {
+    #title-screen { --title-x: 0.85; }
+    /* The bonfire is right behind the text there. */
+    #title-screen .title-ornament, #title-screen .title-subtitle { color: var(--cream); text-shadow: 0 0 6px #000, 0 1px 3px #000; }
+    #title-screen .enter-btn { color: var(--cream); background: rgba(13,10,7,0.65); }
+  }
+
+  /* The moving parts, built by js/ambient.js. #title-art covers exactly the
+     box the cover art fills (the same sums as background-size: cover), so
+     what's inside is placed in % of the art and sized in its pixels (--u). */
+  #title-scene {
+    position: absolute; inset: 0; z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+  }
+  #title-art {
+    --w: max(100cqw, 100cqh * 2200 / 1393);
+    --h: calc(var(--w) * 1393 / 2200);
+    --u: calc(var(--w) / 2200);
+    position: absolute;
+    width: var(--w); height: var(--h);
+    left: calc((100cqw - var(--w)) * var(--title-x));
+    top: calc((100cqh - var(--h)) / 2);
+  }
+  /* Without container units nothing would line up with the art. */
+  @supports not (width: 1cqw) { #title-art, .map-sky { display: none; } }
+  .title-eye, .title-fire, .title-ember {
+    position: absolute;
+    width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u));
+    margin: calc(var(--s) * var(--u) / -2) 0 0 calc(var(--s) * var(--u) / -2);
+    border-radius: 50%;
+  }
+  .title-eye {
+    background: radial-gradient(circle, rgba(255,60,45,0.85) 0, rgba(230,25,20,0.45) 24%, rgba(200,10,10,0.15) 46%, transparent 70%);
+    animation: title-eye-glow 7s ease-in-out infinite;
+  }
+  @keyframes title-eye-glow {
+    0%, 100% { opacity: 0.1; }
+    50%      { opacity: 1; }
+  }
+  .title-fire {
+    background: radial-gradient(circle, rgba(255,170,60,0.34) 0, rgba(255,120,30,0.14) 40%, transparent 70%);
+    animation: title-fire-flicker 3.1s ease-in-out infinite;
+  }
+  @keyframes title-fire-flicker {
+    0%, 100% { opacity: 0.55; }
+    18%      { opacity: 0.9; }
+    34%      { opacity: 0.65; }
+    57%      { opacity: 1; }
+    76%      { opacity: 0.7; }
+  }
+  .title-ember {
+    background: radial-gradient(circle, #ffe9b0 0, #ff9a3c 35%, rgba(255,90,20,0) 72%);
+    opacity: 0;
+    animation: title-ember-rise var(--d) linear var(--delay) infinite;
+  }
+  @keyframes title-ember-rise {
+    0%   { transform: translate(0, 0); opacity: 0; }
+    8%   { opacity: 0.95; }
+    40%  { transform: translate(calc((var(--dx) * 0.4 + var(--sway)) * var(--u)), calc(var(--dy) * 0.45 * var(--u))); opacity: 0.85; }
+    70%  { opacity: 0.45; }
+    100% { transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))) scale(0.5); opacity: 0; }
+  }
+  /* Two copies of the mist side by side, sliding along by one of them. */
+  .title-mist {
+    position: absolute; left: 0; bottom: -18%;
+    width: max(200cqw, 300cqh); height: 62%;
+    background: var(--mist, none) 0 0 / 50% 100% repeat-x;
+    opacity: 0.4;
+    animation: title-mist-drift 70s linear infinite;
+  }
+  .title-mist-high { bottom: 14%; opacity: 0.2; animation-duration: 110s; animation-direction: reverse; }
+  @keyframes title-mist-drift { to { transform: translateX(-50%); } }
 
   .title-ornament {
     color: var(--gold-dim);
@@ -411,6 +489,61 @@
     object-position: center;
     display: block;
   }
+
+  /* ─── MAP ATMOSPHERE (js/ambient.js) ───────────────────────── */
+  /* #main-sky lies exactly over the "contain"-fitted map art, with --u one
+     map pixel. The crow flies in it, beneath the clickable places. */
+  .map-sky {
+    position: absolute; inset: 0; z-index: 3;
+    container-type: size;
+    pointer-events: none;
+  }
+  #main-sky {
+    --u: min(100cqw / 3000, 100cqh / 1953);
+    position: absolute;
+    width: calc(3000 * var(--u)); height: calc(1953 * var(--u));
+    left: calc((100cqw - 3000 * var(--u)) / 2);
+    top: calc((100cqh - 1953 * var(--u)) / 2);
+    overflow: hidden;
+  }
+  .crow {
+    position: absolute; left: 0; top: 0;
+    width: calc(120 * var(--u));
+    animation: crow-cross 9s linear forwards;
+  }
+  .crow svg { display: block; width: 100%; overflow: visible; fill: #08070a; }
+  .crow-wing {
+    transform-origin: 54px 42px;
+    animation: crow-flap 0.62s ease-in-out infinite alternate;
+  }
+  .crow-wing-far { fill: #17151b; }
+  @keyframes crow-cross {
+    0%   { transform: translate(calc(820 * var(--u)), calc(var(--y0) * var(--u))); opacity: 0; }
+    12%  { opacity: 1; }
+    50%  { transform: translate(calc(345 * var(--u)), calc((var(--y0) * 0.5 + var(--y1) * 0.5 + 22) * var(--u))); }
+    100% { transform: translate(calc(-130 * var(--u)), calc(var(--y1) * var(--u))); opacity: 1; }
+  }
+  @keyframes crow-flap {
+    from { transform: scaleY(1); }
+    to   { transform: scaleY(-0.55); }
+  }
+
+  /* The mist flown through on the way into Wickermoor. */
+  #hollow-mist {
+    display: none;
+    position: absolute; inset: 0; z-index: 10;
+    overflow: hidden;
+  }
+  #hollow-mist.approach { display: block; }
+  #hollow-mist.reveal { display: block; pointer-events: none; }
+  #hollow-mist > div { position: absolute; inset: 0; }
+  .hollow-veil { background: radial-gradient(circle, #46545a 0, #2b3437 55%, #171c1e 100%); }
+  .hollow-bank > div {
+    position: absolute; inset: -30% -10%;
+    background: var(--mist, none) center / cover;
+    opacity: 0.6;
+  }
+  .hollow-bank + .hollow-bank > div { background-position: 15% 0; transform-origin: 60% 45%; opacity: 0.45; }
 
   /* ─── SVG HOTSPOT SYSTEM ───────────────────────────────────── */
   /* Must mirror the .map-img's object-fit:contain box exactly so that
@@ -1742,6 +1875,9 @@
     /* An infinite animation shortened to 0.01ms would flicker — show the
        "new lore" outline steadily instead. */
     .new-lore-overlay.has-new { animation: none; opacity: 0.8; }
+    /* The atmosphere is nothing but movement, so it's left out altogether
+       (js/ambient.js doesn't start it either). */
+    #title-scene, .map-sky, #hollow-mist { display: none; }
   }
 
   /* ─── PRINTING ─────────────────────────────────────────────── */

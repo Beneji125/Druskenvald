@@ -78,6 +78,7 @@ function afterPanelClosed(panelId, wasOpen) {
 }
 
 function openPanel(id, label) {
+  endHollowEntrance();
   const panel = document.getElementById('lore-panel');
   const content = document.getElementById('panel-content');
   const overlay = document.getElementById('overlay');
