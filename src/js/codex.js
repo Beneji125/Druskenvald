@@ -651,6 +651,77 @@ function openChronicleEntry(id, beatTitle) {
   if (heading) requestAnimationFrame(() => heading.scrollIntoView({ block: 'start' }));
 }
 
+// ── Where the party met someone ───────────────────────────────────
+// The steps of the group's story whose text names this person, in story
+// order. Built only from what the Chronicle itself shows that group, so a
+// person's page never points at anything the visitor can't already read.
+function npcStorySteps(id) {
+  const group = chronicleGroup();
+  const seen = loadSeenLore();
+  return timelineSteps(group)
+    .map(s => timelineBeat(s, group, seen))
+    .filter(e => e && npcIdsIn(e.body).includes(id));
+}
+
+// The place a person is filed under in Faces of the Hollow, for those the
+// story text doesn't name. Only a place the visitor has unlocked, and not
+// for people filed under a heading of their own (Outsiders), whose place
+// the gallery doesn't tell either.
+function npcKnownPlace(id) {
+  if (!knownNpcIds().has(id) || gallerySectionConfig().some(s => s.npcs?.includes(id))) return null;
+  const place = npcGalleryLocation(id);
+  if (!place || !isUnlockedForGroup(place, getRecognizedGroup())) return null;
+  return WICKERMOOR_HOTSPOTS.find(h => h.id === place) || null;
+}
+
+// The links under a person's bio (see buildNpcPanelContent in js/panels.js).
+function npcMeetingsHtml(id) {
+  const steps = npcStorySteps(id);
+  if (steps.length) {
+    const title = isAdminUnlocked() ? `In group ${escHtml(chronicleGroup())}'s story` : "In your party's story";
+    return `<div class="panel-section-title">${title}</div><ul class="met-list">` + steps.map(e =>
+      `<li><button class="met-link" data-action="openMeeting" data-person="${escHtml(id)}" data-place="${escHtml(e.hs.id)}" data-beat="${escHtml(e.beat)}" data-step="${e.step}">
+        <span class="chronicle-step">${e.step}</span>
+        <span>${escHtml(e.beat || e.hs.label)}${e.beat ? `<span class="met-place">${escHtml(e.hs.label)}</span>` : ''}</span>
+      </button></li>`).join('') + `</ul>`;
+  }
+  const hs = npcKnownPlace(id);
+  return hs
+    ? `<div class="panel-section-title">Known from</div><ul class="met-list"><li><button class="met-link" data-action="openMeeting" data-place="${escHtml(hs.id)}">${escHtml(hs.label)}</button></li></ul>`
+    : '';
+}
+
+// Follows one of those links: the person's page gives way to the place's
+// own panel, at the passage that names them. The GM's place panels show
+// the general text rather than a group's, so for them it's the Chronicle
+// of the group they're reading.
+function openMeeting({ person, place, beat, step }) {
+  closeNpcPanel();
+  let link;
+  if (step && isAdminUnlocked()) {
+    if (currentOpenPanelId) closePanel();
+    if (isCodexOpen()) showCodexTab('chronicle');
+    else openCodex('chronicle');
+    link = document.querySelector(`#chronicle-step-${step} .chronicle-body [data-npc="${person}"]`);
+  } else {
+    openChronicleEntry(place, beat);
+    if (!person) return;
+    // The first mention under the beat's heading; a place's first beat also
+    // has the text before any heading.
+    let heading = '';
+    const links = [];
+    document.querySelectorAll('#panel-content .panel-subheader, #panel-content [data-npc]').forEach(el => {
+      if (!el.dataset.npc) heading = el.dataset.beat || '';
+      else if (el.dataset.npc === person) links.push({ el, heading });
+    });
+    link = (links.find(l => l.heading === (beat || '')) || links[0])?.el;
+  }
+  if (!link) return;
+  link.classList.add('met-mention');
+  link.focus({ preventScroll: true });
+  requestAnimationFrame(() => link.scrollIntoView({ block: 'center' }));
+}
+
 document.addEventListener('click', e => {
   const read = e.target.closest?.('[data-chronicle]');
   if (read) { openChronicleEntry(read.dataset.chronicle, read.dataset.beat); return; }

@@ -11,7 +11,8 @@
 //   - "new" markers that flood a first visit, or don't clear,
 //   - a party route missing places, or a lore search that finds nothing,
 //   - Back closing anything but the top layer, or "Continue reading"
-//     skipping a step that hasn't been read.
+//     skipping a step that hasn't been read,
+//   - a person's page not linking to where the story names them.
 //
 //   node build.js && node tests/smoke.js
 //
@@ -182,6 +183,49 @@ async function checkBack(page, group) {
   return problems;
 }
 
+// A person's page links to every step of the group's story that names them,
+// and following a link lands on that mention; nobody links to a place the
+// group hasn't unlocked.
+async function checkMeetings(page, group) {
+  const problems = await page.evaluate(g => {
+    const problems = [];
+    const named = new Set();
+    WICKERMOOR_HOTSPOTS.filter(h => isUnlockedForGroup(h.id, g))
+      .forEach(h => npcIdsIn(revealedLoreHtml(h.id, g, getRecognizedName())).forEach(id => named.add(id)));
+    knownNpcIds().forEach(id => {
+      openNpcPanel(id);
+      const links = [...document.querySelectorAll('#npc-panel-content .met-link')].map(b => ({ ...b.dataset }));
+      if (named.has(id) && !links.some(l => l.step)) problems.push(`met ${id}: named in the story, but no link to it`);
+      links.forEach(l => {
+        if (!isUnlockedForGroup(l.place, g)) problems.push(`met ${id}: links to locked ${l.place}`);
+        openNpcPanel(id);
+        openMeeting(l);
+        const at = document.querySelector('#panel-content .met-mention');
+        if (currentOpenPanelId !== l.place) problems.push(`met ${id}: opened ${currentOpenPanelId}, not ${l.place}`);
+        if (l.step && at?.dataset.npc !== id) problems.push(`met ${id}: step ${l.step} doesn't lead to a mention`);
+      });
+    });
+    closeNpcPanel();
+    closePanel();
+    return problems;
+  }, group);
+  await page.waitForTimeout(300);
+
+  // From the Codex: Back returns to the gallery, then to the map.
+  await page.evaluate(() => { openCodex('gallery'); openNpcPanel('adela'); });
+  await page.waitForTimeout(150);
+  await page.click('#npc-panel-content .met-link');
+  await page.waitForTimeout(400);
+  const open = () => page.evaluate(() => ['npc-panel', 'lore-panel', 'codex'].filter(isPanelOpen).join(' + ') || 'map');
+  if (await open() !== 'lore-panel + codex') problems.push(`met, from the Codex: ${await open()} open`);
+  for (const want of ['codex', 'map']) {
+    await page.evaluate(() => history.back());
+    await page.waitForTimeout(200);
+    if (await open() !== want) problems.push(`met, Back: expected ${want}, got ${await open()}`);
+  }
+  return problems;
+}
+
 // "Continue reading" offers the earliest unread step; saves from when only
 // the furthest step was kept still count everything up to it as read.
 function checkResume() {
@@ -251,7 +295,7 @@ function checkResume() {
     if (recognized !== group) { failures.push(`group ${group}: "${name}" was recognized as group ${recognized}`); continue; }
 
     const { problems, media } = await page.evaluate(walkGroup);
-    problems.push(...await checkBack(page, group), ...await page.evaluate(checkResume));
+    problems.push(...await checkBack(page, group), ...await checkMeetings(page, group), ...await page.evaluate(checkResume));
     problems.forEach(p => failures.push(`group ${group}: ${p}`));
     media.forEach(src => {
       if (!fs.existsSync(path.join(DOCS, decodeURIComponent(src)))) failures.push(`group ${group}: missing file ${src}`);

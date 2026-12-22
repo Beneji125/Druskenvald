@@ -1431,6 +1431,32 @@
   }
   @media print { mark.search-hit { background: none; color: inherit; } }
 
+  /* On a person's page: the steps of the party's story that name them, or
+     the place they're known from (npcMeetingsHtml in js/codex.js). */
+  .met-list { list-style: none; margin: 0; padding: 0; }
+  .met-link {
+    display: flex; align-items: center; gap: 0.7rem;
+    width: 100%; min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    margin-bottom: 0.4rem;
+    font: inherit; font-size: 0.95rem; line-height: 1.3;
+    text-align: left;
+    color: var(--cream);
+    background: none;
+    border: 1px solid var(--oak);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .met-link:hover, .met-link:focus-visible { background: rgba(201,169,110,0.08); border-color: var(--gold-dim); }
+  .met-link .chronicle-step { flex: none; font-family: 'Cinzel', serif; font-size: 0.65rem; }
+  .met-place { display: block; font-size: 0.8rem; color: var(--cream-dim); }
+  /* The mention such a link leads to glows briefly. */
+  .met-mention { border-radius: 2px; animation: met-glow 2s ease-out 1; }
+  @keyframes met-glow {
+    0%, 50% { background: rgba(201,169,110,0.5); box-shadow: 0 0 10px rgba(201,169,110,0.5); }
+    100% { background: transparent; box-shadow: none; }
+  }
+
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
   .wm-track-btn {
@@ -1688,7 +1714,7 @@
     body[data-print] #creature-panel-content {
       overflow: visible; height: auto; max-height: none; padding: 0;
     }
-    body[data-print] button:not(.codex-card),
+    body[data-print] button:not(.codex-card, .met-link),
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,

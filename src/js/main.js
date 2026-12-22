@@ -40,7 +40,7 @@ function buildHotspots() {
 // Buttons in template.html say what they do with data-action="<name>"
 // rather than inline onclick="…" handlers: one listener here runs the
 // matching entry. (Each takes the clicked element, though only the Codex
-// tabs need it.) A data-action not listed here does nothing, and a
+// tabs and a person's story links need it.) A data-action not listed here does nothing, and a
 // warning in the console says so.
 const ACTIONS = {
   enterSite: () => enterSite(),
@@ -50,6 +50,7 @@ const ACTIONS = {
   closeCodex: () => closeCodex(),
   showCodexTab: el => showCodexTab(el.dataset.tab),
   markCodexTabSeen: () => markCodexTabSeen(),
+  openMeeting: el => openMeeting(el.dataset),
   markPlacesRead: () => markPlacesRead(),
   toggleIndex: () => toggleIndex(),
   toggleReenterNamePrompt: () => toggleReenterNamePrompt(),
