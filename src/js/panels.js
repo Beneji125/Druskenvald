@@ -182,6 +182,7 @@ function buildNpcPanelContent(id) {
     html += '<div class="panel-divider"></div>';
     html += npc.body;
   }
+  html += npcMeetingsHtml(id);
   return html;
 }
 

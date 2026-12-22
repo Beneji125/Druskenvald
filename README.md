@@ -90,6 +90,11 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   their last visit are labelled "new" in the Codex and the search list
   until opened, or until "Mark all as seen". See below.
 - **The Codex (📜):** Bestiary, Faces of the Hollow and Chronicle (see below).
+- **Where you met them:** a person's page lists the steps of the party's
+  story that name them; each opens that place at the passage. People the
+  story text doesn't name link to the place they're filed under instead,
+  if the visitor has unlocked it. (For the GM the links open the Chronicle
+  of the group it's showing.)
 - **Lighting:** the 🌙 button cycles night, dusk and day (no darkness).
 - **Pictures:** click (or focus and press Enter) any picture in a panel or
   the Chronicle to see it full size.
@@ -121,6 +126,8 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   left out, the first place their name comes up). Bios are each entry's
   `body`. Someone a group met who isn't named in their story text can be
   added with `metBy`, e.g. `"metBy": ["1", "3"]`. The GM sees everyone.
+  Their page links to the story wherever `{{npc:id}}` names them, so
+  adding that to a group's text is all a new link needs.
   `GALLERY_SECTIONS` in `descriptions.json` changes how people are filed:
   `{ "title": "Outsiders", "npcs": ["phillip", "adela", …] }` puts those
   people under their own heading, in that order, after the places;
