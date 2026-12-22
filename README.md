@@ -82,7 +82,11 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   lets them switch, or "Forget me". Until they're recognised, each Codex
   tab has its own name box, so a shared Codex link works without 👤.
 - **New lore:** Wickermoor locations with lore the visitor hasn't read yet
-  (or that has changed since) get a pulsing outline until opened.
+  (or that has changed since) get a pulsing outline until opened. "Mark
+  all as read", in the search list and the Chronicle, clears them at once.
+- **New creatures and people:** those added for the visitor's party since
+  their last visit are labelled "new" in the Codex and the search list
+  until opened, or until "Mark all as seen". See below.
 - **The Codex (📜):** Bestiary, Faces of the Hollow and Chronicle (see below).
 - **Lighting:** the 🌙 button cycles night, dusk and day (no darkness).
 - **Pictures:** click (or focus and press Enter) any picture in a panel or
@@ -122,6 +126,13 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   people as one section. Its heading names only the places the visitor
   has unlocked (group 3 sees just "Dawn's Gate"), so it gives nothing
   away. People not met by the visitor's party never appear either way.
+- **"New" labels on creatures and people** need no upkeep: once a group
+  is given a creature or person, its players see the label until they open
+  that entry. The first time a browser recognises a group, everyone the
+  group has already met counts as seen, so a first visit has no labels.
+  Editing an existing entry doesn't label it again (unlike a place's
+  lore). It's remembered per group in the player's browser; the GM and
+  unrecognised visitors get no labels.
 - **Chronicle:** each group's story in the order it was played, from
   `STORY_ORDER` in `descriptions.json` — one list per group of beats like
   `{ "place": "wm_village", "beat": "Arrival", "date": "14 Mar 2026" }`.

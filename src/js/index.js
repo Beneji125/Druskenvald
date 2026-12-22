@@ -53,10 +53,12 @@ function indexSections() {
 
   const species = Object.entries(SPECIES).map(([id, sp]) => ({ label: sp.name, go: () => openSpeciesPanel(id) }));
 
-  const people = [...knownNpcIds()].filter(id => NPCS[id]).map(id => ({ label: NPCS[id].name, go: () => openNpcPanel(id) }));
+  const newPeople = newCodexIds('npc');
+  const people = metCodexIds('npc').map(id => ({ label: NPCS[id].name, isNew: newPeople.has(id), go: () => openNpcPanel(id) }));
 
-  const creatures = Object.keys(BESTIARY).filter(hasMetCreature)
-    .map(id => ({ label: BESTIARY[id].name, go: () => openCreaturePanel(id) }));
+  const newCreatures = newCodexIds('creature');
+  const creatures = metCodexIds('creature')
+    .map(id => ({ label: BESTIARY[id].name, isNew: newCreatures.has(id), go: () => openCreaturePanel(id) }));
 
   const byLabel = (a, b) => a.label.localeCompare(b.label);
   return [
@@ -64,6 +66,7 @@ function indexSections() {
     {
       title: 'Wickermoor Hollow',
       items: hollow.sort(byLabel),
+      canMarkRead: hollow.some(item => item.isNew),
       note: undiscovered ? `${undiscovered} ${undiscovered === 1 ? 'place remains' : 'places remain'} undiscovered.` : '',
     },
     { title: 'Species', items: species.sort(byLabel) },
@@ -229,6 +232,10 @@ function renderIndex() {
     const heading = document.createElement('div');
     heading.className = 'index-section-title';
     heading.textContent = section.title;
+    if (section.canMarkRead && !filter) {
+      heading.insertAdjacentHTML('beforeend',
+        '<button class="mark-all-btn" data-action="markPlacesRead" aria-label="Mark all Wickermoor places as read">Mark all as read</button>');
+    }
     results.appendChild(heading);
 
     items.forEach(item => {

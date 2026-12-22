@@ -78,6 +78,7 @@ function setRecognizedIdentity({ admin = false, groupId = null, name = null, dis
   // the visitor is recognized as.
   refreshHotspots();
   updateIdentityUi();
+  loadSeenCodex(); // first time as this group: start its "new" markers from here
   // The Codex may be open, on top or under a locked panel's name box.
   if (isCodexOpen()) renderCodex();
 }
@@ -142,6 +143,64 @@ function markLoreSeen(id) {
   seen[id] = loreSignature(id);
   store.set(SEEN_STORAGE_KEY, JSON.stringify(seen));
   refreshHotspots();
+}
+
+// "Mark all as read" (in the search list and the Chronicle): every place
+// at once, for a visitor who'd otherwise have to open each one.
+function markAllLoreSeen() {
+  const seen = loadSeenLore();
+  WICKERMOOR_HOTSPOTS.filter(h => isNewLore(h.id, seen)).forEach(h => { seen[h.id] = loreSignature(h.id); });
+  store.set(SEEN_STORAGE_KEY, JSON.stringify(seen));
+  refreshHotspots();
+}
+
+// ── "New" creatures and people (the Codex) ────────────────────────
+// Remembers, per group, the ids of the creatures and people the visitor
+// has seen; anyone their group has met who isn't listed is marked "new"
+// until opened. Unlike the places above:
+//   - the first time a group is recognised in a browser, everyone it has
+//     already met counts as seen, so only later additions are marked;
+//   - only the id counts, so correcting a bio doesn't mark it new again.
+// Only what the visitor may already see is ever stored or marked. The GM
+// (who sees everyone) and unrecognised visitors get no markers.
+const SEEN_CODEX_STORAGE_KEY = 'druskenvald_seen_codex';
+
+// Everyone the visitor can currently see in a Codex tab: 'creature'
+// (Bestiary) or 'npc' (Faces of the Hollow).
+function metCodexIds(kind) {
+  return kind === 'creature'
+    ? Object.keys(BESTIARY).filter(hasMetCreature)
+    : [...knownNpcIds()].filter(id => NPCS[id]);
+}
+
+// { creature: [ids], npc: [ids] } for the visitor's group, or null when
+// markers don't apply.
+function loadSeenCodex() {
+  const group = getRecognizedGroup();
+  if (isAdminUnlocked() || !group) return null;
+  let all;
+  try { all = JSON.parse(store.get(SEEN_CODEX_STORAGE_KEY)) || {}; }
+  catch { all = {}; }
+  if (!all[group]) {
+    all[group] = { creature: metCodexIds('creature'), npc: metCodexIds('npc') };
+    store.set(SEEN_CODEX_STORAGE_KEY, JSON.stringify(all));
+  }
+  return all[group];
+}
+
+function newCodexIds(kind) {
+  const seen = loadSeenCodex();
+  return new Set(seen ? metCodexIds(kind).filter(id => !seen[kind].includes(id)) : []);
+}
+
+function markCodexSeen(kind, ids) {
+  const fresh = newCodexIds(kind);
+  const add = ids.filter(id => fresh.has(id));
+  if (!add.length) return;
+  const all = JSON.parse(store.get(SEEN_CODEX_STORAGE_KEY));
+  all[getRecognizedGroup()][kind].push(...add);
+  store.set(SEEN_CODEX_STORAGE_KEY, JSON.stringify(all));
+  refreshCodexNewMarks();
 }
 
 function isUnlockedForGroup(id, groupId) {

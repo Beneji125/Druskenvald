@@ -18,6 +18,7 @@ function enterSite() {
     buildHotspots();
     restoreLightMode();
     updateIdentityUi();
+    loadSeenCodex(); // a returning visitor's "new" markers start from here
     // Arriving through a shared link (e.g. #wickermoor/wm_crimson) goes
     // straight there; from here on the address follows what's on screen.
     applyRoute();
@@ -48,6 +49,8 @@ const ACTIONS = {
   openCodex: () => openCodex(),
   closeCodex: () => closeCodex(),
   showCodexTab: el => showCodexTab(el.dataset.tab),
+  markCodexTabSeen: () => markCodexTabSeen(),
+  markPlacesRead: () => markPlacesRead(),
   toggleIndex: () => toggleIndex(),
   toggleReenterNamePrompt: () => toggleReenterNamePrompt(),
   submitReenterName: () => submitReenterName(),
