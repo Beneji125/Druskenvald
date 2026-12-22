@@ -8,7 +8,9 @@
 //     "missing image" warning,
 //   - a Chronicle beat with no text, or a Chronicle that doesn't match the
 //     group's timeline,
-//   - a party route missing places, or a lore search that finds nothing.
+//   - a party route missing places, or a lore search that finds nothing,
+//   - Back closing anything but the top layer, or "Continue reading"
+//     skipping a step that hasn't been read.
 //
 //   node build.js && node tests/smoke.js
 //
@@ -114,6 +116,61 @@ function walkGroup() {
   return { problems, media: [...media] };
 }
 
+// Back closes one layer at a time, top-most first; closing by hand leaves
+// no entry behind for Back to stumble over.
+async function checkBack(page, group) {
+  const problems = [];
+  const layers = () => page.evaluate(() => ['lightbox', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex']
+    .filter(isPanelOpen).join(' + ') || 'map');
+  const settle = () => page.waitForTimeout(150);
+  const expect = async (where, want) => {
+    await settle();
+    const got = await layers();
+    if (got !== want) problems.push(`back (${where}): expected ${want}, got ${got}`);
+  };
+  const back = () => page.evaluate(() => history.back());
+
+  await page.evaluate(() => { openCodex('gallery'); document.querySelector('#codex-content [data-npc]').click(); });
+  await page.evaluate(() => document.querySelector('#npc-panel-content [data-lightbox]').click());
+  await expect('picture of a person in the Codex', 'lightbox + npc-panel + codex');
+  await back(); await expect('from the picture', 'npc-panel + codex');
+  await back(); await expect('from the person', 'codex');
+  await page.evaluate(() => { document.querySelector('#codex-content [data-npc]').click(); closeNpcPanel(); });
+  await expect('person closed by hand', 'codex');
+  await back(); await expect('from the Codex', 'map');
+
+  const place = await page.evaluate(g => {
+    const hs = WICKERMOOR_HOTSPOTS.find(h => isUnlockedForGroup(h.id, g));
+    openPanel(hs.id, hs.label);
+    openNpcPanel(Object.keys(NPCS)[0]);
+    return hs.id;
+  }, group);
+  await back(); await expect(`from a person over ${place}`, 'lore-panel');
+  await back(); await expect(`from ${place}`, 'map');
+  return problems;
+}
+
+// "Continue reading" offers the earliest unread step; saves from when only
+// the furthest step was kept still count everything up to it as read.
+function checkResume() {
+  const problems = [];
+  const group = chronicleGroup();
+  const entries = chronicleEntries();
+  const expect = (where, saved, want) => {
+    store.set(CHRONICLE_PROGRESS_KEY, JSON.stringify({ [group]: saved }));
+    const got = chronicleResumeStep(entries);
+    if (got !== want) problems.push(`continue reading (${where}): expected step ${want}, got ${got}`);
+  };
+  expect('jumped ahead', [1, 2, 9], 3);
+  expect('older save', 5, 6);
+  expect('everything read', entries.map(e => e.step), null);
+  store.set(CHRONICLE_PROGRESS_KEY, JSON.stringify({ [group]: 5 }));
+  noteChronicleStepRead(9);
+  if (chronicleResumeStep(entries) !== 6) problems.push('continue reading: adding to an older save lost its place');
+  store.remove(CHRONICLE_PROGRESS_KEY);
+  return problems;
+}
+
 (async () => {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}/`;
@@ -148,6 +205,7 @@ function walkGroup() {
     if (recognized !== group) { failures.push(`group ${group}: "${name}" was recognized as group ${recognized}`); continue; }
 
     const { problems, media } = await page.evaluate(walkGroup);
+    problems.push(...await checkBack(page, group), ...await page.evaluate(checkResume));
     problems.forEach(p => failures.push(`group ${group}: ${p}`));
     media.forEach(src => {
       if (!fs.existsSync(path.join(DOCS, decodeURIComponent(src)))) failures.push(`group ${group}: missing file ${src}`);

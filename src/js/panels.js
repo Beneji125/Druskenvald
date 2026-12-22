@@ -128,6 +128,7 @@ function openSecondaryPanel(kind, html) {
   overlay.classList.add('show');
   content.scrollTop = 0;
   afterPanelOpened(`${kind}-panel`, content, wasOpen);
+  syncUrl();
 }
 
 function closeSecondaryPanel(kind) {
@@ -135,6 +136,7 @@ function closeSecondaryPanel(kind) {
   document.getElementById(`${kind}-panel`)?.classList.remove('open');
   document.getElementById(`${kind}-overlay`)?.classList.remove('show');
   afterPanelClosed(`${kind}-panel`, wasOpen);
+  if (wasOpen) syncUrl();
 }
 
 function openSpeciesPanel(id) { openSecondaryPanel('species', buildSpeciesPanelContent(id)); }
