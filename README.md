@@ -79,7 +79,7 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   visitor's party travelled, in the order of `STORY_ORDER`, with each
   place marked with its Chronicle step numbers. Beings met along the way
   count as part of the place the party was at. The line follows the map's
-  roads, and likely paths where none is drawn (`WM_ROADS` in
+  roads, and the way the parties went where none is drawn (`WM_ROADS` in
   `src/js/route.js`; move a point there to move the path). Clicking a marker opens its
   step of the story, or a list to pick from if there are several. A lantern
   marks the latest stop, and older legs of the journey are fainter. The GM

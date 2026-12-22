@@ -116,17 +116,20 @@ function routeOverlay() {
 // The ways across the Hollow a leg can take, in map pixels, traced over the
 // map's art. It only draws a few roads (Wickermoor to Foxwillow, the bridge
 // to Maidenmist, Dawn's Gate up to the monastery, the one to the tower);
-// everywhere else these are plausible paths around the woods, fields and
-// water, with a ford over the Silverbell and a boat over the lake. Each is
+// everywhere else these are paths around the woods, fields and water, which
+// go the way the parties did in play: to Murkwater Bend and the Drowned
+// Crossroads through Foxwillow; to Dawn's Gate over the bridge, along the
+// cemetery, through the stream and by the forest road; to the lake and back
+// by way of Dawn's Gate, and over it by boat. Each is
 // [from, to, points in between]; an end is a place's id, meaning its marker,
 // or one of WM_JUNCTIONS. Nothing here is drawn until a party travels it.
 const WM_JUNCTIONS = {
   square:     [1925, 1190], // the village's north side, where its road starts
   tower_fork: [1955, 1156],
-  field_fork: [2052, 1124], // the Foxwillow road, below the first field
   bridge:     [2050, 1218], // the village end of the bridge
-  wood_edge:  [1400, 1545], // north edge of the Webwoods
-  north_bank: [2105, 805],  // between Foxwillow's fields and Murkwater Bend
+  gate:       [2090, 1262], // over the bridge, before the cemetery's gate
+  wood_edge:  [1480, 1574], // where the forest road enters the Webwoods
+  windmill:   [2342, 826],  // the north end of Foxwillow's fields
   gate_road:  [905, 1500],  // Dawn's Gate, where the monastery road starts
   jetty:      [930, 1045],  // Memory's Rest
   east_shore: [1062, 1062], // Moonsong Lake
@@ -135,22 +138,21 @@ const WM_JUNCTIONS = {
 const WM_ROADS = [
   ['wm_village', 'square', [[1880, 1235]]],
   ['square', 'tower_fork', [[1937, 1168]]],
-  ['tower_fork', 'field_fork', [[1995, 1152], [2030, 1138]]],
-  ['field_fork', 'wm_foxwillow', [[2077, 1100], [2088, 1065], [2105, 1046], [2145, 1034], [2200, 1022], [2262, 1000]]],
+  ['tower_fork', 'wm_foxwillow', [[1995, 1152], [2030, 1138], [2052, 1124], [2077, 1100], [2088, 1065], [2105, 1046], [2145, 1034], [2200, 1022], [2262, 1000]]],
   ['wm_village', 'bridge', [[1900, 1222], [1975, 1210]]],
   ['bridge', 'wm_silverbell', [[2085, 1202], [2130, 1180]]],
-  ['bridge', 'wm_maidenmist', [[2095, 1245], [2112, 1285], [2135, 1325], [2140, 1355], [2118, 1400], [2130, 1450]]],
+  ['bridge', 'gate', [[2076, 1236]]],
+  ['gate', 'wm_maidenmist', [[2112, 1290], [2135, 1325], [2140, 1355], [2118, 1400], [2130, 1450]]],
   ['tower_fork', 'wm_rowans_rise', [[1922, 1146], [1926, 1122], [1890, 1090], [1868, 1020]]],
   ['wm_ghostlight_express', 'wm_village', [[1765, 1408], [1822, 1370], [1836, 1320]]],
-  ['wm_village', 'wood_edge', [[1760, 1300], [1660, 1335], [1565, 1355], [1490, 1396], [1450, 1440], [1435, 1500]]],
-  ['wood_edge', 'wm_webwoods', [[1405, 1590]]],
-  ['wood_edge', 'wm_dawns_gate', [[1330, 1565], [1230, 1560], [1130, 1558], [1040, 1572]]],
+  ['gate', 'wood_edge', [[2052, 1292], [2010, 1338], [1965, 1382], [1922, 1422], [1902, 1470], [1893, 1525], [1878, 1572], [1825, 1562], [1740, 1550], [1640, 1552], [1550, 1576]]],
+  ['wood_edge', 'wm_webwoods', [[1445, 1598]]],
+  ['wood_edge', 'wm_dawns_gate', [[1400, 1572], [1320, 1572], [1230, 1560], [1130, 1558], [1040, 1572]]],
   ['wm_dawns_gate', 'gate_road', [[915, 1530]]],
   ['gate_road', 'wm_crimson', [[885, 1492], [840, 1490], [795, 1494], [758, 1503], [747, 1492], [758, 1477], [780, 1460], [783, 1445], [765, 1441], [738, 1448]]],
   ['gate_road', 'wm_moonsong', [[945, 1450], [975, 1370], [955, 1290], [920, 1220], [900, 1160]]],
   ['wm_moonsong', 'jetty', [[925, 1080]]],
   ['jetty', 'wm_memorys_rest', [[890, 1050]]],
-  ['jetty', 'east_shore', [[990, 1050]]],
   ['east_shore', 'mine_turn', [[1130, 1040], [1215, 1050]]],
   ['mine_turn', 'wm_skitterdeep', [[1325, 1050]]],
   ['mine_turn', 'wm_village', [[1360, 1092], [1430, 1112], [1520, 1150], [1610, 1190], [1720, 1235]]],
@@ -158,9 +160,9 @@ const WM_ROADS = [
   ['wm_skitterdeep', 'wm_wytchwood', [[1370, 900], [1410, 790]]],
   ['wm_rowans_rise', 'wm_wytchwood', [[1780, 880], [1690, 800], [1560, 730]]],
   ['wm_moonsong', 'wm_howlers', [[780, 1130], [690, 1090], [620, 1020]]],
-  ['field_fork', 'north_bank', [[1998, 1075], [1985, 1010], [2040, 940], [2050, 890], [2085, 850]]],
-  ['north_bank', 'wm_murkwater', [[2085, 770], [2070, 730]]],
-  ['north_bank', 'wm_drowned', [[2170, 785], [2215, 745], [2225, 690]]],
+  ['wm_foxwillow', 'windmill', [[2297, 972], [2297, 915], [2312, 868]]],
+  ['windmill', 'wm_drowned', [[2332, 775], [2318, 720], [2285, 675], [2235, 640]]],
+  ['windmill', 'wm_murkwater', [[2290, 792], [2220, 798], [2165, 782], [2115, 750]]],
   ['wm_murkwater', 'wm_drowned', [[2110, 672], [2150, 640]]],
 ];
 
