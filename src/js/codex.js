@@ -74,7 +74,10 @@ function buildCreaturePanelContent(id) {
     ${body}`;
 }
 
-function openCreaturePanel(id) { openSecondaryPanel('creature', buildCreaturePanelContent(id)); }
+function openCreaturePanel(id) {
+  openSecondaryPanel('creature', buildCreaturePanelContent(id));
+  markCodexSeen('creature', [id]);
+}
 function closeCreaturePanel()  { closeSecondaryPanel('creature'); }
 
 // ── Opening, closing, tabs ────────────────────────────────────────
@@ -129,6 +132,55 @@ function renderCodex() {
   if (codexTab === 'gallery') content.innerHTML = galleryHtml();
   else if (codexTab === 'chronicle') { content.innerHTML = chronicleHtml(); watchChronicleReading(content); }
   else content.innerHTML = bestiaryHtml();
+  refreshCodexNewMarks();
+}
+
+// ── "New" markers (see newCodexIds in js/unlocks.js) ──────────────
+const NEW_BADGE = '<span class="index-new">new</span>';
+const CODEX_TAB_KINDS = { bestiary: 'creature', gallery: 'npc' };
+
+function markAllSeenHtml(fresh) {
+  return fresh.size
+    ? `<div class="codex-mark-row"><button class="mark-all-btn" data-action="markCodexTabSeen">Mark all as seen</button></div>`
+    : '';
+}
+
+// Brings the tabs' and cards' labels up to date in place (no re-render, so
+// the scroll position and keyboard focus stay where they are).
+function refreshCodexNewMarks() {
+  const content = document.getElementById('codex-content');
+  Object.entries(CODEX_TAB_KINDS).forEach(([tab, kind]) => {
+    const fresh = newCodexIds(kind);
+    const btn = document.getElementById(`codex-tab-${tab}`);
+    btn?.querySelector('.index-new')?.remove();
+    if (fresh.size) btn?.insertAdjacentHTML('beforeend', ` ${NEW_BADGE}`);
+    if (tab !== codexTab) return;
+    content?.querySelectorAll('.codex-card .index-new').forEach(badge => {
+      if (!fresh.has(badge.closest('.codex-card').dataset[kind])) badge.remove();
+    });
+    if (!fresh.size) content?.querySelector('.codex-mark-row')?.remove();
+  });
+}
+
+function markCodexTabSeen() {
+  const kind = CODEX_TAB_KINDS[codexTab];
+  if (!kind) return;
+  markCodexSeen(kind, [...newCodexIds(kind)]);
+  // The button has just gone; keep keyboard focus inside the Codex.
+  document.getElementById('codex-content')?.focus({ preventScroll: true });
+}
+
+// The places' own "Mark all as read", in the search list or the Chronicle.
+function markPlacesRead() {
+  markAllLoreSeen();
+  const content = document.getElementById('codex-content');
+  if (isCodexOpen()) {
+    content.querySelectorAll('.chronicle-entry .index-new, .chronicle-toc .mark-all-btn').forEach(n => n.remove());
+    content.focus({ preventScroll: true });
+  } else if (isIndexOpen()) {
+    renderIndex();
+    document.getElementById('index-filter')?.focus();
+  }
 }
 
 function notRecognizedHint() {
@@ -143,8 +195,10 @@ function notRecognizedHint() {
 function bestiaryHtml() {
   const ids = Object.keys(BESTIARY);
   const met = ids.filter(hasMetCreature);
+  const fresh = newCodexIds('creature');
   let html = `<p class="codex-intro">Every horror your party has faced and lived to describe.</p>`;
   html += notRecognizedHint();
+  html += markAllSeenHtml(fresh);
 
   ['legendary', 'monster', 'familiar'].forEach(kind => {
     const inKind = met.filter(id => BESTIARY[id].kind === kind);
@@ -156,6 +210,7 @@ function bestiaryHtml() {
       html += `<button class="codex-card" data-creature="${escHtml(id)}">
         ${img ? `<img src="${img}" alt="" loading="lazy" decoding="async">` : ''}
         <span class="codex-card-name">${escHtml(c.name)}</span>
+        ${fresh.has(id) ? NEW_BADGE : ''}
       </button>`;
     });
     html += `</div>`;
@@ -254,6 +309,8 @@ function galleryHtml() {
 
   let html = `<p class="codex-intro">Faces your party has come to know in the hollow — friend, foe, and everything between.</p>`;
   html += notRecognizedHint();
+  const fresh = newCodexIds('npc');
+  html += markAllSeenHtml(fresh);
   sorted.forEach(key => {
     const listed = key && key.startsWith('cfg:') && config[Number(key.slice(4))].npcs;
     const ids = sections.get(key).sort(listed
@@ -264,6 +321,7 @@ function galleryHtml() {
       html += `<button class="codex-card" data-npc="${escHtml(id)}">
         <img src="${NPCS[id].image}" alt="" loading="lazy" decoding="async">
         <span class="codex-card-name">${escHtml(NPCS[id].name)}</span>
+        ${fresh.has(id) ? NEW_BADGE : ''}
       </button>`;
     });
     html += `</div>`;
@@ -447,6 +505,7 @@ function chronicleHtml() {
   html += `<nav class="chronicle-toc" aria-label="Chapters">` +
     `<button class="chronicle-print" data-print-top title="Print the Chronicle, or save it as a PDF">Print / PDF</button>` +
     (resume ? `<button class="chronicle-resume" data-chronicle-jump="chronicle-step-${resume}">Continue reading · step ${resume}</button>` : '') +
+    (entries.some(e => e.isNew) ? `<button class="mark-all-btn" data-action="markPlacesRead">Mark all as read</button>` : '') +
     `<details><summary>Chapters</summary><ol>` +
     runs.map((r, i) => `<li><button data-chronicle-jump="chronicle-ch-${i}">${escHtml(r.label)}<span class="chronicle-toc-steps">${r.from === r.to ? r.from : `${r.from}–${r.to}`}</span></button></li>`).join('') +
     `</ol></details></nav>`;
@@ -536,6 +595,7 @@ function watchChronicleReading(content) {
         const place = entry.dataset.place;
         markLoreSeen(place);
         content.querySelectorAll(`.chronicle-entry[data-place="${place}"] .index-new`).forEach(n => n.remove());
+        if (!content.querySelector('.chronicle-entry .index-new')) content.querySelector('.chronicle-toc .mark-all-btn')?.remove();
       }
     });
   }, { root: content });
