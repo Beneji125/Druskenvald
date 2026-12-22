@@ -551,9 +551,11 @@ function chronicleHtml() {
 }
 
 // ── Reading progress ──────────────────────────────────────────────
-// Remembers, per group, the furthest step read to its end, so the
-// Chronicle can offer "Continue reading" at the next one — handy once a
-// new session's beats have been added.
+// Remembers, per group, every step read to its end, so the Chronicle can
+// offer "Continue reading" at the earliest one that hasn't been — also for
+// a reader who jumped ahead, or once a new session's beats have been added.
+// (Saves from before this was a list hold just the furthest step read;
+// everything up to it still counts as read.)
 const CHRONICLE_PROGRESS_KEY = 'druskenvald_chronicle_read';
 
 function loadChronicleProgress() {
@@ -561,17 +563,24 @@ function loadChronicleProgress() {
   catch { return {}; }
 }
 
+function chronicleStepsRead(group) {
+  const saved = loadChronicleProgress()[group];
+  if (Array.isArray(saved)) return new Set(saved);
+  return new Set(Array.from({ length: Number(saved) || 0 }, (_, i) => i + 1));
+}
+
 function chronicleResumeStep(entries) {
-  const read = loadChronicleProgress()[chronicleGroup()] || 0;
-  const next = entries.find(e => e.step > read);
-  return read && next ? next.step : null;
+  const read = chronicleStepsRead(chronicleGroup());
+  const next = entries.find(e => !read.has(e.step));
+  return read.size && next ? next.step : null;
 }
 
 function noteChronicleStepRead(step) {
   const group = chronicleGroup();
+  const read = chronicleStepsRead(group);
+  if (read.has(step)) return;
   const progress = loadChronicleProgress();
-  if ((progress[group] || 0) >= step) return;
-  progress[group] = step;
+  progress[group] = [...read, step].sort((a, b) => a - b);
   store.set(CHRONICLE_PROGRESS_KEY, JSON.stringify(progress));
 }
 
@@ -654,6 +663,7 @@ function openLightbox(src) {
   box.querySelector('img').src = src;
   box.classList.add('open');
   box.focus({ preventScroll: true });
+  syncUrl();
 }
 
 function closeLightbox() {
@@ -662,6 +672,7 @@ function closeLightbox() {
   box.classList.remove('open');
   if (lightboxReturnFocus?.isConnected) lightboxReturnFocus.focus({ preventScroll: true });
   lightboxReturnFocus = null;
+  syncUrl();
 }
 
 // Panel pictures are <img role="button"> rather than real buttons (so the

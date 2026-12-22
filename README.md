@@ -64,7 +64,9 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
 
 - **Links:** the address follows what's on screen, e.g. `#ardengloom` or
   `#wickermoor/wm_crimson`, so any page can be shared (🔗 in a panel copies
-  it). Back/Forward step through panels and maps. A link to a location the
+  it). Back closes whatever is on top first (an enlarged picture, then a
+  person, species or creature), then steps back through panels and maps;
+  Forward only reopens what has an address. A link to a location the
   visitor's group hasn't unlocked just shows its locked "???" panel.
 - **Search:** 🔍 (or press `/`) lists provinces, discovered Wickermoor
   locations, species, and people met in readable lore. Typing three or more
@@ -149,8 +151,8 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   the place's panel carries its step number from the timeline. "Show on
   the map" opens the place at that section; signed in as the GM you can
   switch between groups. A "Chapters" list at the top jumps to any
-  chapter, and "Continue reading" picks up after the last beat the
-  visitor read to the end (remembered in their browser). Reading a
+  chapter, and "Continue reading" goes to the earliest beat the
+  visitor hasn't read to the end (remembered in their browser). Reading a
   place's last beat in the Chronicle also clears its "new" glow on the
   map.
 - **Locked teasers:** `WM_TEASERS` holds the rumour (`text` and `source`)
