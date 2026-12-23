@@ -135,7 +135,8 @@
              wash sitting on top of the map's own painted colors. -->
         <canvas id="tint-canvas" class="hotspot-svg" style="pointer-events:none; mix-blend-mode:color;"></canvas>
         <canvas id="hover-canvas"    class="hotspot-svg" style="pointer-events:none; opacity:0; transition:opacity 0.25s ease;"></canvas>
-        <!-- Where the crow crosses the moon (js/ambient.js). -->
+        <!-- Where the crow crosses the moon (js/ambient.js) and eyes open
+             in the dark (js/nightfall.js). -->
         <div class="map-sky" aria-hidden="true"><div id="main-sky"></div></div>
         <svg id="hotspots-main-svg" class="hotspot-svg" viewBox="0 0 3000 1953" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
@@ -153,6 +154,7 @@
         <canvas id="wickermoor-lighting-canvas" class="hotspot-svg" style="pointer-events:none;"></canvas>
         <canvas id="wickermoor-tint-canvas" class="hotspot-svg" style="pointer-events:none; mix-blend-mode:color;"></canvas>
         <canvas id="wickermoor-hover-canvas"    class="hotspot-svg" style="pointer-events:none; opacity:0; transition:opacity 0.25s ease;"></canvas>
+        <div class="map-sky" aria-hidden="true"><div id="wickermoor-sky"></div></div>
         <svg id="hotspots-wickermoor-svg" class="hotspot-svg" viewBox="0 0 3000 1951" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
     </div>
