@@ -12,7 +12,8 @@
 //   - a party route missing places, or a lore search that finds nothing,
 //   - Back closing anything but the top layer, or "Continue reading"
 //     skipping a step that hasn't been read,
-//   - a person's page not linking to where the story names them.
+//   - a person's page not linking to where the story names them,
+//   - a night effect (wind, headlight, lightning, eyes) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
 //
@@ -222,6 +223,52 @@ async function checkBack(page, group) {
 // A person's page links to every step of the group's story that names them,
 // and following a link lands on that mention; nobody links to a place the
 // group hasn't unlocked.
+// The night effects come at random moments, so each is brought on here and
+// drawn at its height, on both maps.
+function checkNight() {
+  const problems = [];
+  // Total darkness on a map's lighting canvas at animation time t.
+  const darkness = (key, t) => {
+    renderLightingForLayer(key, t);
+    const c = document.getElementById(MAP_LAYERS[key].lightingCanvasId);
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    let sum = 0;
+    for (let i = 3; i < data.length; i += 4) sum += data[i];
+    return sum;
+  };
+  const quiet = () => [gust, headlightFault, lightning].forEach(e => { e.at = Infinity; });
+  const T = 1e5;
+  for (const key of ['main', 'wickermoor']) {
+    quiet();
+    const calm = darkness(key, T);
+    lightning.at = T - 0.6;
+    if (!(darkness(key, T) < calm * 0.85)) problems.push(`night ${key}: lightning doesn't lighten the map`);
+    quiet();
+    // Followed all the way across: it comes from a random side.
+    gust.at = T;
+    const dimmed = new Set();
+    for (let into = 0; into < gust.seconds; into += 0.05) {
+      updateGust(T + into);
+      MAP_LAYERS[key].lights.forEach(l => { if (windOn(l) < 0.6) dimmed.add(l); });
+    }
+    const flames = MAP_LAYERS[key].lights.filter(l => !l._windproof);
+    if (!flames.length || dimmed.size !== flames.length) problems.push(`night ${key}: a gust dims ${dimmed.size} of ${flames.length} flames`);
+  }
+  quiet();
+  headlightFault.at = T - 0.9;
+  darkness('main', T);
+  if (!(headlight < 0.2)) problems.push("night: the headlight doesn't go out");
+  quiet();
+  openDarkEyes();
+  if (!darkEyes) return [...problems, 'night: no eyes open'];
+  const r = darkEyes.el.getBoundingClientRect();
+  scareEyes(r.left + 500, r.top);
+  if (!darkEyes) problems.push('night: eyes scared from far away');
+  scareEyes(r.left, r.top);
+  if (darkEyes) problems.push("night: eyes don't close when the mouse is near");
+  return problems;
+}
+
 async function checkMeetings(page, group) {
   const problems = await page.evaluate(g => {
     const problems = [];
@@ -331,7 +378,7 @@ function checkResume() {
     if (recognized !== group) { failures.push(`group ${group}: "${name}" was recognized as group ${recognized}`); continue; }
 
     const { problems, media } = await page.evaluate(walkGroup);
-    problems.push(...await checkBack(page, group), ...await checkMeetings(page, group), ...await page.evaluate(checkResume));
+    problems.push(...await checkBack(page, group), ...await checkMeetings(page, group), ...await page.evaluate(checkResume), ...await page.evaluate(checkNight));
     problems.forEach(p => failures.push(`group ${group}: ${p}`));
     media.forEach(src => {
       if (!fs.existsSync(path.join(DOCS, decodeURIComponent(src)))) failures.push(`group ${group}: missing file ${src}`);

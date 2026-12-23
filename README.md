@@ -35,6 +35,8 @@ src/              Source files that get combined into docs/index.html
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
+    nightfall.js     what happens in the dark: wind, the train's headlight,
+                     sparks, lightning, the light round the mouse, eyes
     main.js          entry point, page-wide listeners and printing; the
                      page's buttons say what they do with data-action="…",
                      run from ACTIONS here (no inline onclick handlers)

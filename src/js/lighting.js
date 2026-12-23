@@ -276,6 +276,7 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
   ctx.setTransform(LIGHTING_RESOLUTION, 0, 0, LIGHTING_RESOLUTION, 0, 0);
 
   ctx.clearRect(0, 0, CW, CH);
+  updateNight(t); // wind, headlight, lightning: js/nightfall.js
 
   // Step 1 — darkness base: near-black at night; at dusk a thinner veil
   // shading from violet sky (top) to a last amber glow (bottom).
@@ -288,7 +289,9 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
   } else {
     ctx.fillStyle = 'rgba(4, 4, 7, 0.92)';
   }
+  ctx.globalAlpha = 1 - 0.3 * lightningGlow;
   ctx.fillRect(0, 0, CW, CH);
+  ctx.globalAlpha = 1;
 
   // Step 2 — cut holes with destination-out
   ctx.globalCompositeOperation = 'destination-out';
@@ -332,8 +335,9 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
   // setupLightFlicker()/buildShapeGlowCache() — just a cheap drawImage
   // modulated by globalAlpha per frame, not a live blur.
   layer.lights.forEach(light => {
-    const level = flameLevel(light._flicker, t);
-    ctx.globalAlpha = clamp01((TIER_STRENGTH[light.tier] ?? 0.7) * level) * eyeOpenness(light, t);
+    const level = light._level = lightLevel(light, t);
+    light._open = eyeOpenness(light, t);
+    ctx.globalAlpha = clamp01((TIER_STRENGTH[light.tier] ?? 0.7) * level) * light._open;
     if (light.shape) {
       const c = light._glowDark;
       drawGlow(ctx, c.canvas, c.x, c.y, c.w, c.h, level);
@@ -342,12 +346,14 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
       drawGlow(ctx, light._darkSprite, light.x - r, light.y - r, r * 2, r * 2, level);
     }
   });
+  if (!prefersReducedMotion()) drawMouseLight(ctx, layerKey, t);
   ctx.globalAlpha = 1;
 
   // Step 3 — reset composite mode (this canvas is reused every frame, and
   // Step 1 of the *next* frame needs a plain fillRect, not one still under
   // destination-out from this frame's Step 2)
   ctx.globalCompositeOperation = 'source-over';
+  drawNightSpecks(ctx, layerKey, t); // sparks and dust
 
   // Step 4 — colour tint, communicating each light's actual assigned color.
   // Drawn onto a *separate* canvas (layer.tintCanvasId) stacked above the
@@ -377,8 +383,8 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
     // than every light on the map reading as a deliberately colored one.
     if (light.tintExempt) return;
 
-    const level = flameLevel(light._flicker, t);
-    tctx.globalAlpha = clamp01(0.094 * level * tintMult) * eyeOpenness(light, t);
+    const level = light._level;
+    tctx.globalAlpha = clamp01(0.094 * level * tintMult) * light._open;
     if (light.shape) {
       const c = light._glowTint;
       drawGlow(tctx, c.canvas, c.x, c.y, c.w, c.h, level);
@@ -458,6 +464,7 @@ function setLightingMode(mode) {
     btn.setAttribute('aria-label', title);
   }
   if (lightModeOn) {
+    closeDarkEyes();
     Object.values(MAP_LAYERS).forEach(layer => {
       const canvas = document.getElementById(layer.lightingCanvasId);
       // (Reset the frame's scale transform first, or only part would clear.)
@@ -507,6 +514,8 @@ function startLightingAnimation() {
   setupLightFlicker();
   setupBlinkingEyes();
   startCrows();
+  setupMouseLight();
+  startEyesInTheDark();
   requestAnimationFrame(lightingAnimationTick);
 }
 

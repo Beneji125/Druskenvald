@@ -491,20 +491,49 @@
   }
 
   /* ─── MAP ATMOSPHERE (js/ambient.js) ───────────────────────── */
-  /* #main-sky lies exactly over the "contain"-fitted map art, with --u one
-     map pixel. The crow flies in it, beneath the clickable places. */
+  /* #main-sky and #wickermoor-sky lie exactly over the "contain"-fitted map
+     art, with --u one map pixel. The crow flies there and eyes open in the
+     dark, beneath the clickable places. */
   .map-sky {
     position: absolute; inset: 0; z-index: 3;
     container-type: size;
     pointer-events: none;
   }
-  #main-sky {
-    --u: min(100cqw / 3000, 100cqh / 1953);
+  .map-sky > div {
+    --h: 1953; /* the map's height, as in MAP_LAYERS (js/lighting.js) */
+    --u: min(100cqw / 3000, 100cqh / var(--h));
     position: absolute;
-    width: calc(3000 * var(--u)); height: calc(1953 * var(--u));
+    width: calc(3000 * var(--u)); height: calc(var(--h) * var(--u));
     left: calc((100cqw - 3000 * var(--u)) / 2);
-    top: calc((100cqh - 1953 * var(--u)) / 2);
+    top: calc((100cqh - var(--h) * var(--u)) / 2);
     overflow: hidden;
+  }
+  .map-sky > #wickermoor-sky { --h: 1951; }
+
+  /* A pair of eyes in the dark (js/nightfall.js). */
+  .dark-eyes {
+    position: absolute;
+    left: calc((var(--x) - 42) * var(--u)); top: calc((var(--y) - 17) * var(--u));
+    width: calc(84 * var(--u));
+    transition: opacity 0.5s ease;
+  }
+  .dark-eyes svg { display: block; width: 100%; overflow: visible; fill: var(--eye); filter: drop-shadow(0 0 5px var(--eye)); }
+  .dark-eyes.closing { opacity: 0; }
+  .dark-eyes.closing.scared { transition-duration: 0.12s; }
+  .dark-eye {
+    transform-box: fill-box; transform-origin: center;
+    animation: dark-eye-open 0.9s ease-out backwards, dark-eye-blink 3.4s linear 1.4s infinite;
+  }
+  .dark-pupil { fill: #0a0606; animation: dark-eye-look 5s ease-in-out 1s infinite; }
+  @keyframes dark-eye-open { from { transform: scaleY(0); opacity: 0; } }
+  @keyframes dark-eye-blink {
+    0%, 91%, 100% { transform: scaleY(1); }
+    95%           { transform: scaleY(0.05); }
+  }
+  @keyframes dark-eye-look {
+    0%, 20%, 100% { transform: none; }
+    30%, 52%      { transform: translateX(-6px); }
+    62%, 85%      { transform: translateX(6px); }
   }
   .crow {
     position: absolute; left: 0; top: 0;
