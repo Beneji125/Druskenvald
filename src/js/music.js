@@ -89,7 +89,7 @@ const WAVEFORM_BAR_COUNT = 42;
 // Draws the waveform's bars once into #music-waveform-bars. Heights come
 // from a small sum of two sine waves seeded by bar index — the same
 // "looks organic without being truly random" trick used for the map's
-// torch/lantern flicker (see flickerMultiplier) — rather than uniform
+// torch/lantern flicker (see flameLevel) — rather than uniform
 // bars (a flat "barcode") or literal Math.random() (would look noisy and
 // re-roll differently if this ever got called twice).
 function buildWaveformBars() {
