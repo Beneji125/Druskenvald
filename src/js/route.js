@@ -172,6 +172,9 @@ const WM_ROADS = [
   ['mine_turn', 'wm_skitterdeep', [[1325, 1050]]],
   ['mine_turn', 'wm_village', [[1360, 1092], [1430, 1112], [1520, 1150], [1610, 1190], [1720, 1235]]],
   ['east_shore', 'wm_hartsblight', [[1090, 990], [1040, 920], [945, 880], [928, 800], [930, 720]]],
+  ['wm_skitterdeep', 'commune', [[1255, 985], [1185, 940]]],
+  ['commune', 'wm_hartsblight', [[1045, 900], [945, 880], [928, 800], [930, 720]]],
+  ['commune', 'jetty', [[1088, 985], [1062, 1035], [1000, 1050]]],
   ['wm_skitterdeep', 'wm_wytchwood', [[1370, 900], [1410, 790]]],
   ['wm_rowans_rise', 'wm_wytchwood', [[1780, 880], [1690, 800], [1560, 730]]],
   ['wm_moonsong', 'wm_howlers', [[780, 1130], [690, 1090], [620, 1020]]],
@@ -188,6 +191,7 @@ const WM_ROADS = [
 // ripples there rather than footprints.
 const WM_WATER = [
   [905, 1122, 76],  // the boat over Moonsong Lake
+  [995, 1050, 58],  // the boat to Memory's Rest from the commune's side
   [1815, 1522, 24], // the raft over the Silverbell
 ];
 

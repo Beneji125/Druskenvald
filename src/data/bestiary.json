@@ -298,7 +298,9 @@
         "monsters/MONSTER_Keeper_of_the_Blight.webp"
       ],
       "body": "<p class=\"panel-body\">Tall, antlered figures draped in moss and fungus who lead the drum circles of the blighted wood, chanting in an old tongue. The air around them is thick and sweet with decay.</p>",
-      "groups": []
+      "groups": [
+        "1"
+      ]
     },
     "ketgrinn": {
       "name": "Ketgrinn",
@@ -462,7 +464,9 @@
         "monsters/MONSTER_Rotweaver.webp"
       ],
       "body": "<p class=\"panel-body\">Small fey creatures of moss and mould who tend the blight the way others tend a garden, and hunt those who would stop it.</p>",
-      "groups": []
+      "groups": [
+        "1"
+      ]
     },
     "serum_brute": {
       "name": "Serum Brute",
