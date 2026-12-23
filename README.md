@@ -37,6 +37,7 @@ src/              Source files that get combined into docs/index.html
                      the crow on the maps, the mist into the Hollow
     nightfall.js     what happens in the dark: wind, the train's headlight,
                      sparks, lightning, the light round the mouse, eyes
+    fallen.js        the Fallen around the Wickermoor map, alive in the dark
     main.js          entry point, page-wide listeners and printing; the
                      page's buttons say what they do with data-action="…",
                      run from ACTIONS here (no inline onclick handlers)

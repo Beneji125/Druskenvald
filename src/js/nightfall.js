@@ -33,7 +33,7 @@ const gust = occasional([10, 18], [35, 75], 5.6); // long enough to cross either
 let gustFront = null;       // while one blows: { x, y } its direction, `reached` how far it has come
 
 // Lights the wind can't touch: eyes, moonlight, magic and lamps.
-const NOT_A_FLAME_RE = /_Eye|^(?:Wolf|Owl_|Horned_King|Crooked_Queen|Druskenvald|Beast_Of_Blight|Weeping_Widow|Ghostlight_Express|Monastery_Window)/;
+const NOT_A_FLAME_RE = /_Eye|^(?:Wolf|Owl_|Horned_King|Crooked_Queen|Druskenvald|Beast_Of_Blight|Weeping_Widow|Ghostlight_Express|Monastery_|Harvest_Terror|Grinning_Sinner_Light_Bottle)/;
 
 function updateGust(t) {
   const into = secondsInto(gust, t);
@@ -46,18 +46,21 @@ function updateGust(t) {
   gustFront.reached = into * GUST_SPEED;
 }
 
-// What the wind leaves of a flame's strength, from 0 to 1.
-function windOn(light) {
-  if (!gustFront) return 1;
-  light._windproof ??= NOT_A_FLAME_RE.test(light.name ?? '');
-  if (light._windproof) return 1;
+// How hard the gust is hitting something at x, y: 0 to 1, fading after it passes.
+function windStrike(light) {
+  if (!gustFront) return 0;
   // Measured from the corner the gust comes in at (about 3000 × 1950 maps).
   const { x, y, reached } = gustFront;
   const distance = (x > 0 ? light.x : light.x - 3000) * x + (y > 0 ? light.y : light.y - 1950) * y;
   const since = (reached - distance) / GUST_SPEED; // seconds since it passed
-  if (since <= 0 || since >= GUST_RECOVERY) return 1;
-  const blown = since < 0.18 ? smoothStep(since / 0.18) : 1 - smoothStep((since - 0.18) / (GUST_RECOVERY - 0.18));
-  return 1 - 0.8 * blown;
+  if (since <= 0 || since >= GUST_RECOVERY) return 0;
+  return since < 0.18 ? smoothStep(since / 0.18) : 1 - smoothStep((since - 0.18) / (GUST_RECOVERY - 0.18));
+}
+
+// What the wind leaves of a flame's strength, from 0 to 1.
+function windOn(light) {
+  light._windproof ??= NOT_A_FLAME_RE.test(light.name ?? '');
+  return light._windproof ? 1 : 1 - 0.8 * windStrike(light);
 }
 
 // ── The train's headlight ──────────────────────────────────────
@@ -195,22 +198,28 @@ function updateNight(t) {
     gustFront = null;
     headlight = STEADY_FLAME;
     lightningGlow = 0;
+    lanternSwing = 0;
+    notice.strength = 0;
     return;
   }
   updateGust(t);
   updateHeadlight(t);
   updateLightning(t);
+  updateFallen(t); // js/fallen.js
 }
 
-// How brightly a light burns this frame: its flame, the wind, its blinking.
+// How brightly a light burns this frame: its flame and the wind, or the
+// life of its own it has, and whether one of the Fallen is stirring nearby.
 function lightLevel(light, t) {
-  return isHeadlight(light) ? headlight : flameLevel(light._flicker, t) * windOn(light);
+  if (isHeadlight(light)) return headlight;
+  if (prefersReducedMotion()) return STEADY_FLAME;
+  return (fallenLevel(light, t) ?? flameLevel(light._flicker, t) * windOn(light)) * noticeEffect(light);
 }
 
 function drawNightSpecks(ctx, layerKey, t) {
   if (prefersReducedMotion()) return;
   if (layerKey === 'main') drawBeamDust(ctx, t);
-  else drawSparks(ctx, t);
+  else { drawSparks(ctx, t); drawFallenSpecks(ctx, t); }
   ctx.globalAlpha = 1;
 }
 
