@@ -171,6 +171,15 @@ function openNpcPanel(id) {
 }
 function closeNpcPanel()  { closeSecondaryPanel('npc'); }
 
+// The portrait this visitor may see, or null: NPCS entries can leave out
+// `image`, or limit it to some groups with `portraitFor` (a list of group
+// ids; an empty list hides it from every player). The GM always sees it.
+function visiblePortrait(npc) {
+  if (!npc.image) return null;
+  if (!npc.portraitFor || isAdminUnlocked()) return npc.image;
+  return npc.portraitFor.includes(getRecognizedGroup()) ? npc.image : null;
+}
+
 function buildNpcPanelContent(id) {
   const npc = NPCS[id];
   if (!npc) return `<div class="panel-title">This NPC hasn't been added yet.</div>`;
@@ -178,7 +187,11 @@ function buildNpcPanelContent(id) {
   let html = '';
   html += `<div class="panel-eyebrow">Wickermoor Hollow</div>`;
   html += `<div class="panel-title">${npc.name}</div>`;
-  html += imageFrameHtml(npc.image, npc.name);
+  const portrait = visiblePortrait(npc);
+  html += portrait ? imageFrameHtml(portrait, npc.name) : `<div class="panel-image-placeholder">
+    <div class="placeholder-icon">⬡</div>
+    <div class="placeholder-text">No portrait yet</div>
+  </div>`;
   if (npc.body) {
     html += '<div class="panel-divider"></div>';
     html += npc.body;
