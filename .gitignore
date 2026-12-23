@@ -9,5 +9,8 @@ Thumbs.db
 # Local scratch installs used only for one-off verification
 node_modules/
 
+# Logs of the local Firebase copies used by tests/notes.js
+*-debug.log
+
 # Claude Code local settings (machine-specific, not project content)
 .claude/

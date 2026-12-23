@@ -32,6 +32,8 @@ src/              Source files that get combined into docs/index.html
     router.js        shareable links and Back/Forward
     index.js         the 🔍 search: names and the text of readable lore
     codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
+    account.js       players' passwords and the online store (Firebase)
+    notes.js         the Codex's Notes tab: the players' session notes
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
@@ -57,6 +59,9 @@ source-assets/    Large working files, not part of the published site
                    family portrait: chapter 12 reference
   book-section-art/  the book's section art (Feats, Spells, Treasures…),
                    which isn't tied to a story chapter, so not published
+
+firestore.rules   Who may read and write the players' notes (see Players'
+                   notes, below); firebase.json is only for testing them
 
 build.js          Combines src/* into docs/index.html — run after any edit
                    under src/: `node build.js`
@@ -194,6 +199,53 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   map.
 - **Locked teasers:** `WM_TEASERS` holds the rumour (`text` and `source`)
   shown on each locked location.
+
+## Players' notes
+
+The Codex's **Notes** tab lets players write session notes. A note is read
+by its author, their party and the GM, or only by its author and the GM if
+they tick "Only the GM may read this". Other parties never see it, and
+nobody but the author can change it. The GM can pick a party and copy a
+session's notes as text. Unsaved text is kept in the browser.
+
+Players sign in with their character's name and a password from the GM.
+(The name alone still unlocks lore, as before, but opens no notes.) The
+notes are stored in Firebase, on Google's free plan. The tab is hidden until
+`projectId` and `apiKey` are filled in, in `src/js/account.js`; both are
+public values and give no access by themselves.
+
+**Setting it up**, once, at <https://console.firebase.google.com>:
+
+1. Create a project, without Google Analytics. Stay on the free Spark plan.
+2. **Firestore Database** > Create database, in a European location, in
+   production mode. Under **Rules**, replace everything with the contents of
+   `firestore.rules` and publish.
+3. **Authentication** > Sign-in method > switch on **Email/Password** (not
+   the e-mail link).
+4. **Authentication** > Users > Add user, once per character and once for
+   the GM. The "e-mail" is the character's name in small letters without
+   punctuation, then `@druskenvald.example`: `sylas@druskenvald.example`,
+   `mhithra@druskenvald.example`, `gm@druskenvald.example`. These addresses
+   aren't real; players only ever type "Sylas". Passwords need at least 6
+   characters. Make all of them before sharing the page.
+5. **Authentication** > Settings > User actions: switch off letting people
+   create or delete their own account.
+6. **Project settings** > Your apps > Web app (`</>`): register one, without
+   Hosting, and copy `projectId` and `apiKey` into `src/js/account.js`.
+
+**A new password for a player:** in Authentication > Users, delete their
+account and add it again under the same address with the new password. Their
+notes stay, because they belong to the name. ("Reset password" there sends
+an e-mail, which these addresses can't receive.) A device still signed in
+with the old password can keep reading for up to an hour.
+
+**A new character:** add the name to `GROUPS` and to `firestore.rules`
+(the build stops if they differ), publish the rules again in the console,
+and add the account.
+
+To test the rules and the tab (needs Java and Playwright; also run on every
+push):
+`npx firebase-tools@14 emulators:exec --project demo-druskenvald "node tests/notes.js"`
 
 ## Adding art or music
 

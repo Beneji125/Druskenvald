@@ -1,0 +1,49 @@
+// Who may read and write what players store online. These rules run on
+// Google's side, so they hold whatever the page does.
+//
+// They take effect only once pasted into the Firebase console (Firestore
+// Database > Rules > Publish): do that again after every change here.
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Every character's account and party. Names as in GROUPS
+    // (src/data/descriptions.json), in small letters without punctuation;
+    // build.js stops if the two don't match.
+    function parties() {
+      return {
+        'sylas': '1', 'webrin': '1', 'tharn': '1', 'korrin': '1', 'megumin': '1',
+        'mhithra': '2', 'ash': '2', 'basaltos': '2', 'grist': '2', 'tihana': '2',
+        'bersha': '3', 'brzik': '3', 'george': '3', 'jacqueline': '3', 'lavinia': '3'
+      };
+    }
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email.matches('[a-z0-9]+@druskenvald[.]example');
+    }
+    function who() { return request.auth.token.email.split('@')[0]; }
+    function isGm() { return signedIn() && who() == 'gm'; }
+    function isPlayer() { return signedIn() && who() in parties(); }
+    function party() { return parties()[who()]; }
+
+    // Session notes: written by their author alone, read by the author, the
+    // GM and, unless marked "Only the GM", the author's party.
+    match /notes/{note} {
+      function valid(n) {
+        return n.keys().hasOnly(['author', 'group', 'date', 'title', 'body', 'onlyGm'])
+          && n.author == who() && n.group == party()
+          && n.date is string && n.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && n.title is string && n.title.size() <= 120
+          && n.body is string && n.body.size() > 0 && n.body.size() <= 100000
+          && n.onlyGm is bool;
+      }
+      allow read: if isGm()
+        || (isPlayer() && resource.data.author == who())
+        || (isPlayer() && resource.data.group == party() && resource.data.onlyGm == false);
+      allow create: if isPlayer() && valid(request.resource.data);
+      allow update: if isPlayer() && resource.data.author == who() && valid(request.resource.data);
+      allow delete: if isPlayer() && resource.data.author == who();
+    }
+  }
+}
