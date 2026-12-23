@@ -160,7 +160,7 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   people under their own heading, in that order, above the places;
   `{ "places": ["wm_dawns_gate", "wm_crimson"] }` shows several places'
   people as one section. Its heading names only the places the visitor
-  has unlocked (group 3 sees just "Dawn's Gate"), so it gives nothing
+  has unlocked (group 2 sees just "Dawn's Gate"), so it gives nothing
   away. People not met by the visitor's party never appear either way.
 - **"New" labels on creatures and people** need no upkeep: once a group
   is given a creature or person, its players see the label until they open
