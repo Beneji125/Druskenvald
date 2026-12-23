@@ -48,12 +48,11 @@ const MAP_LAYERS = {
 // The darkness and tint canvases are drawn at a fraction of the map's
 // resolution and stretched to full size by CSS. Everything on them is soft
 // (gradients and blurred glows), so the difference can't be seen — but it
-// cuts the pixels repainted and re-uploaded to the GPU every frame ~9x,
-// which was most of what the animation cost (the drawing code itself is
-// cheap; pushing two full 3000px canvases to the screen 24 times a second
-// was not). Drawing still happens in map coordinates: each frame sets a
+// cuts the pixels repainted and re-uploaded to the GPU every frame 16x,
+// which is most of what the animation costs (the drawing code itself is
+// cheap; pushing two full 3000px canvases to the screen is not). Drawing still happens in map coordinates: each frame sets a
 // matching scale transform first.
-const LIGHTING_RESOLUTION = 1 / 3;
+const LIGHTING_RESOLUTION = 1 / 4;
 
 // One-time canvas buffer sizing — separate from the per-frame render so the
 // animation loop doesn't need to touch canvas.width/height every tick.
@@ -202,15 +201,11 @@ function setupLightFlicker() {
   });
 }
 
+// The speeds (radians a second) and starting points of one flame's waves —
+// see flameLevel.
 function randomFlicker() {
-  return {
-    f1: 1.6 + Math.random() * 1.2,
-    f2: 3.6 + Math.random() * 2.2,
-    f3: 7.6 + Math.random() * 3.6,
-    p1: Math.random() * Math.PI * 2,
-    p2: Math.random() * Math.PI * 2,
-    p3: Math.random() * Math.PI * 2,
-  };
+  const wave = (lo, hi) => ({ speed: lo + Math.random() * (hi - lo), phase: Math.random() * Math.PI * 2 });
+  return { sway: wave(1.4, 2.4), lick: wave(3.6, 5.8), dance: wave(8, 12), flutter: wave(17, 24), gust: wave(0.5, 0.9) };
 }
 
 function preparePointLight(light) {
@@ -230,19 +225,38 @@ function movableLight({ x = 0, y = 0, r, color, tier = 'capital' }) {
   return light;
 }
 
-// Sum of three sine waves at different frequencies/phases per light — an
-// organic, non-repeating-looking flame flicker without needing true
-// per-frame randomness (which would look noisy/jittery instead of smooth).
-function flickerMultiplier(flicker, t) {
-  const n = 0.40 * Math.sin(t * flicker.f1 + flicker.p1)
-          + 0.35 * Math.sin(t * flicker.f2 + flicker.p2)
-          + 0.25 * Math.sin(t * flicker.f3 + flicker.p3);
-  return 1 + n * 0.40; // roughly ±40% swing — a clearly visible flame flicker
+// How brightly a flame burns at time `t`, around 1. Waves of different speeds
+// add up to a level that never visibly repeats: a slow sway, quicker licks,
+// and a fast flutter that comes and goes, as if in a draught. (Waves rather
+// than per-frame randomness, which would jitter.) The curve at the end keeps
+// a flame near its full strength most of the time, with softer dips below
+// it, and tops out where the strongest lights reach full opacity (0.9 ×
+// 1.11), so none of them flattens off at its brightest.
+const STEADY_FLAME = 0.97; // the middle of the range
+
+function flameLevel(flicker, t) {
+  if (prefersReducedMotion()) return STEADY_FLAME;
+  const wave = ({ speed, phase }) => Math.sin(t * speed + phase);
+  const n = 0.38 * wave(flicker.sway) + 0.30 * wave(flicker.lick) + 0.20 * wave(flicker.dance)
+          + 0.12 * wave(flicker.flutter) * (0.5 + 0.5 * wave(flicker.gust));
+  const low = (1 - n) / 2; // 0 at its brightest, 1 at its dimmest
+  return 1.11 - 0.56 * low * low;
+}
+
+// A brighter flame also throws its light a little further. This is how much
+// of its brightness change a light's size follows.
+const FLAME_REACH = 0.22;
+
+// Draws a light's glow, reaching as far as its flame is burning high.
+function drawGlow(ctx, sprite, x, y, w, h, level) {
+  const grow = 1 + (level - STEADY_FLAME) * FLAME_REACH;
+  ctx.drawImage(sprite, x + w * (1 - grow) / 2, y + h * (1 - grow) / 2, w * grow, h * grow);
 }
 
 // Slow, gentle single-wave pulse for the Crooked Moon — fits its "ever-
 // shifting, unexplained" lore better than a flame-like flicker.
 function moonPulseMultiplier(t) {
+  if (prefersReducedMotion()) return 1;
   return 1 + 0.15 * Math.sin(t * 0.5); // ~12.6s period, ±15% swing
 }
 
@@ -250,8 +264,9 @@ function moonPulseMultiplier(t) {
 // layer's lighting canvas, at animation time `t` (seconds since the loop
 // started). Called continuously — must clearRect first since each pass
 // re-composites semi-transparent layers that would otherwise compound frame
-// over frame.
-function renderLightingForLayer(layerKey, t) {
+// over frame. The colour tint is on a canvas of its own, and can be left as it
+// was (`withTint` false) to save half the work: see lightingAnimationTick.
+function renderLightingForLayer(layerKey, t, withTint = true) {
   const layer = MAP_LAYERS[layerKey];
   const CW = layer.CW, CH = layer.CH;
   const canvas = document.getElementById(layer.lightingCanvasId);
@@ -317,14 +332,14 @@ function renderLightingForLayer(layerKey, t) {
   // setupLightFlicker()/buildShapeGlowCache() — just a cheap drawImage
   // modulated by globalAlpha per frame, not a live blur.
   layer.lights.forEach(light => {
-    const flicker = flickerMultiplier(light._flicker, t);
-    ctx.globalAlpha = clamp01((TIER_STRENGTH[light.tier] ?? 0.7) * flicker) * eyeOpenness(light, t);
+    const level = flameLevel(light._flicker, t);
+    ctx.globalAlpha = clamp01((TIER_STRENGTH[light.tier] ?? 0.7) * level) * eyeOpenness(light, t);
     if (light.shape) {
       const c = light._glowDark;
-      ctx.drawImage(c.canvas, c.x, c.y, c.w, c.h);
+      drawGlow(ctx, c.canvas, c.x, c.y, c.w, c.h, level);
     } else {
       const r = light._darkR;
-      ctx.drawImage(light._darkSprite, light.x - r, light.y - r, r * 2, r * 2);
+      drawGlow(ctx, light._darkSprite, light.x - r, light.y - r, r * 2, r * 2, level);
     }
   });
   ctx.globalAlpha = 1;
@@ -347,6 +362,7 @@ function renderLightingForLayer(layerKey, t) {
   // each pixel's own alpha while preserving what's underneath's luminosity
   // — which is what makes a light read as actually casting colored light,
   // not just a translucent wash sitting on top of the map's own colors.
+  if (!withTint) return;
   const tintCanvas = document.getElementById(layer.tintCanvasId);
   if (!tintCanvas) return;
   const tctx = tintCanvas.getContext('2d');
@@ -361,14 +377,14 @@ function renderLightingForLayer(layerKey, t) {
     // than every light on the map reading as a deliberately colored one.
     if (light.tintExempt) return;
 
-    const flicker = flickerMultiplier(light._flicker, t);
-    tctx.globalAlpha = clamp01(0.094 * flicker * tintMult) * eyeOpenness(light, t);
+    const level = flameLevel(light._flicker, t);
+    tctx.globalAlpha = clamp01(0.094 * level * tintMult) * eyeOpenness(light, t);
     if (light.shape) {
       const c = light._glowTint;
-      tctx.drawImage(c.canvas, c.x, c.y, c.w, c.h);
+      drawGlow(tctx, c.canvas, c.x, c.y, c.w, c.h, level);
     } else {
       const r = light._tintR;
-      tctx.drawImage(light._tintSprite, light.x - r, light.y - r, r * 2, r * 2);
+      drawGlow(tctx, light._tintSprite, light.x - r, light.y - r, r * 2, r * 2, level);
     }
   });
   tctx.globalAlpha = 1;
@@ -379,9 +395,21 @@ function renderLightingForLayer(layerKey, t) {
 // ticking so it resumes smoothly) whenever the tab isn't in the foreground,
 // "light mode" is on, or the Codex covers the map, since the
 // darkness/moon/light animation is invisible in all three cases.
-// The flicker's fastest wave is under 2 cycles a second, so 15fps still
-// reads as smooth firelight at well under the cost of 24.
-const LIGHTING_FRAME_INTERVAL = 1000 / 15;
+// Each redraw waits for a whole number of screen refreshes, always the same
+// number: when some last three and others four, the flicker looks as if it
+// lags, however fast it is. FRAME_SLACK is what allows that, by accepting a
+// refresh that arrives just short of the interval.
+const SMOOTH_FRAME_INTERVAL = 1000 / 30;
+const SLOW_FRAME_INTERVAL = 1000 / 15;
+const FRAME_SLACK = 4;
+// A device that takes longer than this between refreshes (in ms, averaged
+// over a few seconds, so a moment's loading doesn't count) gets the slower flicker for the rest of the visit.
+const STRUGGLING_REFRESH_GAP = 25;
+let lightingFrameInterval = SMOOTH_FRAME_INTERVAL;
+let averageRefreshGap = 1000 / 60;
+let lastRefreshTime = 0;
+let lightingFrameCount = 0;
+let lastLightingView = '';
 let lightingAnimationRunning = false;
 let lightingAnimationStart = null;
 let lastLightingRenderTime = 0;
@@ -445,18 +473,32 @@ function setLightingMode(mode) {
   // the new mode (and resumes, if it was paused for day) on its next tick.
 }
 
+function watchRefreshRate(timestamp) {
+  const gap = timestamp - lastRefreshTime;
+  lastRefreshTime = timestamp;
+  if (gap > 100) return; // the tab was in the background, or something loaded
+  averageRefreshGap += (gap - averageRefreshGap) * 0.01;
+  if (averageRefreshGap > STRUGGLING_REFRESH_GAP) lightingFrameInterval = SLOW_FRAME_INTERVAL;
+}
+
 function lightingAnimationTick(timestamp) {
   requestAnimationFrame(lightingAnimationTick);
+  watchRefreshRate(timestamp);
 
   if (document.hidden) return;
   if (lightModeOn) return;
   // The Codex covers the whole map — nothing to animate behind it.
   if (typeof isCodexOpen === 'function' && isCodexOpen()) return;
-  if (timestamp - lastLightingRenderTime < LIGHTING_FRAME_INTERVAL) return;
+  if (timestamp - lastLightingRenderTime < lightingFrameInterval - FRAME_SLACK) return;
 
   lastLightingRenderTime = timestamp;
   if (lightingAnimationStart === null) lightingAnimationStart = timestamp;
-  renderLightingForLayer(getActiveMapKey(), (timestamp - lightingAnimationStart) / 1000);
+  // The tint's changes are too faint to need every frame, except the first
+  // after changing maps or lighting modes, when its canvas may be empty.
+  const view = `${getActiveMapKey()} ${lightingMode}`;
+  const withTint = lightingFrameCount++ % 2 === 0 || view !== lastLightingView;
+  lastLightingView = view;
+  renderLightingForLayer(getActiveMapKey(), (timestamp - lightingAnimationStart) / 1000, withTint);
 }
 
 function startLightingAnimation() {
