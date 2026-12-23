@@ -106,6 +106,7 @@ function updateIdentityUi() {
 }
 
 function forgetIdentity() {
+  signOut();
   setRecognizedIdentity({});
   if (currentOpenPanelId) openPanel(currentOpenPanelId, currentOpenPanelLabel);
   document.getElementById('reenter-name-input')?.focus();

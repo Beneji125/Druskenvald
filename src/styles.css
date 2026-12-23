@@ -103,7 +103,7 @@
     overflow: hidden;
   }
 
-  button, input { font: inherit; }
+  button, input, textarea { font: inherit; }
 
   /* ─── TITLE SCREEN ─────────────────────────────────────────── */
   #title-screen {
@@ -1530,6 +1530,36 @@
   .chronicle-entry, .chronicle-chapter { scroll-margin-top: 0.8rem; }
   .chronicle-toc .chronicle-print { float: right; margin-top: 0.1rem; }
 
+  /* The Notes tab (js/notes.js). */
+  #account-form { display: flex; flex-direction: column; gap: 0.6rem; }
+  #account-form .password-input { flex: none; }
+  .notes-bar { display: flex; justify-content: center; align-items: center; gap: 0.8rem; color: var(--cream-dim); }
+  .notes-new { text-align: center; margin: 1rem 0; }
+  #note-editor, #notes-list { max-width: 760px; margin: 0 auto; }
+  #note-form { margin: 1rem 0; padding: 1rem; border: 1px solid var(--oak); background: rgba(13,10,7,0.5); }
+  .note-form-row { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.8rem; }
+  .note-form-row label { display: flex; flex-direction: column; gap: 0.3rem; color: var(--cream-dim); }
+  .note-form-row .password-input { flex: none; color-scheme: dark; }
+  .note-form-title { flex: 1 1 220px; }
+  #note-form textarea {
+    display: block; width: 100%; min-height: 40vh; resize: vertical;
+    background: rgba(0,0,0,0.4); color: var(--cream);
+    border: 1px solid var(--oak); outline: none;
+    font-size: 1.05rem; line-height: 1.6; padding: 0.7rem 0.8rem;
+  }
+  #note-form textarea:focus { border-color: var(--gold-dim); }
+  .note-only-gm { display: flex; align-items: center; gap: 0.5rem; margin: 0.8rem 0; cursor: pointer; }
+  .note-only-gm input { width: 1.1rem; height: 1.1rem; accent-color: var(--crimson-lt); }
+  .note-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+  .note-kept { color: var(--cream-dim); font-style: italic; font-size: 0.9rem; }
+  #account-form button:disabled, #note-form :disabled { opacity: 0.6; }
+  #notes-list .codex-section-title { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+  .note { margin: 0 0 1.6rem; }
+  .note-head { color: var(--gold); margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+  .note-secret { font-size: 0.85rem; font-style: italic; color: var(--cream-dim); border: 1px solid var(--oak); padding: 0 0.4rem; margin-left: 0.3rem; }
+  .note-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 1.05rem; }
+  .note-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
   /* The GM's "whose story" switcher. */
   .chronicle-groups { display: flex; justify-content: center; gap: 0.4rem; margin: 0.8rem 0 0.2rem; }
   .chronicle-group {
@@ -1905,6 +1935,7 @@
   @media (max-width: 370px) {
     #zoom-controls { gap: 0.25rem; }
     #zoom-controls .zoom-btn { width: 40px; }
+    .codex-tabs { flex-wrap: wrap; }
   }
 
   @media (max-height: 500px) and (orientation: landscape) {
@@ -1975,6 +2006,8 @@
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,
+    body[data-print] .notes-bar,
+    body[data-print] #note-editor,
     body[data-print] #index-popover,
     body[data-print] .chronicle-toc,
     body[data-print] .chronicle-actions,

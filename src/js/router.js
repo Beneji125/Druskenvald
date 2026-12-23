@@ -7,7 +7,7 @@
 //   #wickermoor               the Wickermoor Hollow map
 //   #wickermoor/wm_crimson    Wickermoor with a location's panel open
 //   #codex/bestiary           the Codex, on a tab (bestiary, gallery,
-//                             chronicle) — over whichever map was showing
+//                             chronicle, notes) — over whichever map was showing
 //
 // A link to a Wickermoor location the visitor's group hasn't unlocked
 // simply opens its locked "???" panel — the link itself gives nothing away.

@@ -1,4 +1,4 @@
-// The Codex (📜): a full-screen book over the map with three tabs —
+// The Codex (📜): a full-screen book over the map with these tabs —
 //   Bestiary         the creatures (BESTIARY, data/bestiary.json) the
 //                    visitor's group has met; the rest aren't shown at all.
 //                    Tag who has met what in each entry's `groups` list.
@@ -13,14 +13,20 @@
 //                    chapter list and a "Continue reading" bookmark —
 //                    and that place's own ambience track (WM_TRACKS), for
 //                    the places that have one.
+//   Notes          the players' own session notes (js/notes.js); only there
+//                    once the online store is set up (js/account.js).
 // Also the creature panel, opened from a Bestiary card or a
 // {{creature:id}} link in lore.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
 
-const CODEX_TABS = ['bestiary', 'gallery', 'chronicle'];
+const CODEX_TABS = ['bestiary', 'gallery', 'chronicle', 'notes'];
 let codexTab = 'bestiary';
+
+function validCodexTab(tab) {
+  return CODEX_TABS.includes(tab) && (tab !== 'notes' || cloudReady()) ? tab : 'bestiary';
+}
 
 const CREATURE_KIND_LABELS = {
   legendary: { section: 'Legendary Monsters', single: 'Legendary Monster' },
@@ -92,7 +98,7 @@ function openCodex(tab = codexTab) {
   const wasOpen = isCodexOpen();
   closeIndex();
   closeReenterNamePrompt();
-  codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
+  codexTab = validCodexTab(tab);
   // A fresh opening starts at the top (where "Continue reading" is), and
   // before rendering, so the Chronicle doesn't count whatever happened to
   // be on screen last time as read.
@@ -114,7 +120,7 @@ function closeCodex() {
 // Switching tabs replaces the current history entry rather than adding
 // one, so Back leaves the Codex instead of stepping through tabs.
 function showCodexTab(tab) {
-  codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
+  codexTab = validCodexTab(tab);
   renderCodex();
   document.getElementById('codex-content').scrollTop = 0;
   syncUrl({ replace: true });
@@ -123,6 +129,7 @@ function showCodexTab(tab) {
 function renderCodex() {
   const content = document.getElementById('codex-content');
   if (!content) return;
+  document.getElementById('codex-tab-notes').hidden = !cloudReady();
   document.querySelectorAll('.codex-tab').forEach(btn => {
     const active = btn.dataset.tab === codexTab;
     btn.classList.toggle('active', active);
@@ -132,6 +139,7 @@ function renderCodex() {
   content.setAttribute('aria-labelledby', `codex-tab-${codexTab}`);
   if (codexTab === 'gallery') content.innerHTML = galleryHtml();
   else if (codexTab === 'chronicle') { content.innerHTML = chronicleHtml(); watchChronicleReading(content); }
+  else if (codexTab === 'notes') { content.innerHTML = notesHtml(); loadNotes(); }
   else content.innerHTML = bestiaryHtml();
   refreshCodexNewMarks();
 }

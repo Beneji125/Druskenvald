@@ -54,6 +54,8 @@ const SCRIPT_FILES = [
   'router.js',
   'index.js',
   'codex.js',
+  'account.js',
+  'notes.js',
   'route.js',
   'ambient.js',
   'nightfall.js',
@@ -262,6 +264,18 @@ function validate(data, hotspots) {
         errors.push(`GROUPS: "${name}" is in both group ${seenNames[key]} and group ${groupId}`);
       }
       seenNames[key] = groupId;
+    }
+  }
+
+  // Every character needs an account in firestore.rules, in the same group.
+  // (accountId as in src/js/account.js; two spellings can share one account.)
+  const accountId = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const rules = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+  const inRules = Object.fromEntries([...rules.matchAll(/'([a-z0-9]+)': '([^']+)'/g)].map(m => [m[1], m[2]]));
+  const inGroups = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, names]) => names.map(n => [accountId(n), g])));
+  for (const id of new Set([...Object.keys(inRules), ...Object.keys(inGroups)])) {
+    if (inRules[id] !== inGroups[id]) {
+      errors.push(`firestore.rules: "${id}" is in group ${inRules[id] || '(none)'} there but ${inGroups[id] || '(none)'} in GROUPS`);
     }
   }
 
