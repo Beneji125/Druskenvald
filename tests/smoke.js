@@ -14,7 +14,8 @@
 //   - Back closing anything but the top layer, or "Continue reading"
 //     skipping a step that hasn't been read,
 //   - a person's page not linking to where the story names them,
-//   - a night effect (wind, headlight, lightning, eyes) that doesn't happen.
+//   - a night effect (wind, headlight, lightning, eyes, the
+//     Fallen noticing the mouse) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
 //
@@ -280,6 +281,26 @@ function checkNight() {
   darkness('main', T);
   if (!(headlight < 0.2)) problems.push("night: the headlight doesn't go out");
   quiet();
+  // Each of the Fallen has lights, and they rise while its outline shows.
+  gustFront = null;
+  Object.entries(FALLEN).forEach(([id, { lights }]) => {
+    const hs = WICKERMOOR_HOTSPOTS.find(h => h.id === id);
+    const own = WICKERMOOR_LIGHTS.filter(l => lights.test(l.name));
+    if (!hs || !own.length) { problems.push(`night: ${id} has no outline or no lights`); return; }
+    const settle = () => { for (let i = 0; i < 40; i++) updateNotice(T + (settle.n = (settle.n || 0) + 0.1)); };
+    showProvinceReveal('wickermoor', hs.d);
+    settle();
+    if (!own.every(l => noticeEffect(l) > 1.3)) problems.push(`night: ${id}'s lights don't rise when pointed at`);
+    if (!WICKERMOOR_LIGHTS.some(l => noticeEffect(l) < 0.6)) problems.push(`night: no lights sink around ${id}`);
+    hideProvinceReveal('wickermoor');
+    settle();
+    if (own.some(l => noticeEffect(l) !== 1)) problems.push(`night: ${id} doesn't settle again`);
+  });
+  document.querySelectorAll('.feather').forEach(f => f.remove());
+  gustFront = { x: -1, y: 0, reached: 0 };
+  shedFeathers();
+  if (!document.querySelector('.feather')) problems.push('night: no feathers fall');
+  gustFront = null;
   openDarkEyes();
   if (!darkEyes) return [...problems, 'night: no eyes open'];
   const r = darkEyes.el.getBoundingClientRect();

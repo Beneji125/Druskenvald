@@ -525,6 +525,22 @@
     animation: dark-eye-open 0.9s ease-out backwards, dark-eye-blink 3.4s linear 1.4s infinite;
   }
   .dark-pupil { fill: #0a0606; animation: dark-eye-look 5s ease-in-out 1s infinite; }
+  /* The Harvest Terror's feathers (js/fallen.js): dark, with an edge of
+     light so they show against the night. */
+  .feather {
+    position: absolute; left: 0; top: 0;
+    width: calc(15 * var(--u));
+    opacity: 0;
+    animation: feather-fall var(--d) ease-out var(--delay) forwards;
+  }
+  .feather svg { display: block; width: 100%; overflow: visible; fill: #12141b; stroke: #64748c; stroke-width: 1.4; }
+  .feather-shaft { fill: none; }
+  @keyframes feather-fall {
+    0%   { transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--turn)); opacity: 0; }
+    12%  { opacity: 1; }
+    70%  { opacity: 0.9; }
+    100% { transform: translate(calc((var(--x) + var(--dx)) * var(--u)), calc((var(--y) + var(--dy)) * var(--u))) rotate(calc(var(--turn) + var(--spin))); opacity: 0; }
+  }
   @keyframes dark-eye-open { from { transform: scaleY(0); opacity: 0; } }
   @keyframes dark-eye-blink {
     0%, 91%, 100% { transform: scaleY(1); }

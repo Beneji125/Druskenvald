@@ -346,7 +346,11 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
       drawGlow(ctx, light._darkSprite, light.x - r, light.y - r, r * 2, r * 2, level);
     }
   });
-  if (!prefersReducedMotion()) drawMouseLight(ctx, layerKey, t);
+  if (!prefersReducedMotion()) {
+    drawMouseLight(ctx, layerKey, t);
+    drawLanternPool(ctx, layerKey, t);
+    drawAura(ctx, layerKey, false);
+  }
   ctx.globalAlpha = 1;
 
   // Step 3 — reset composite mode (this canvas is reused every frame, and
@@ -393,6 +397,7 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
       drawGlow(tctx, light._tintSprite, light.x - r, light.y - r, r * 2, r * 2, level);
     }
   });
+  drawAura(tctx, layerKey, true);
   tctx.globalAlpha = 1;
 }
 
@@ -555,6 +560,7 @@ function showProvinceReveal(layerKey, dString) {
   ctx.restore();
 
   hc.style.opacity = '1';
+  noticeFallen(dString);
 }
 
 // Fade the hover canvas out and clear it. Called on mouseleave.
@@ -563,6 +569,7 @@ function hideProvinceReveal(layerKey) {
   const hc = document.getElementById(layer.hoverCanvasId);
   if (!hc) return;
   hc.style.opacity = '0';
+  noticeFallen(null);
   if (hoverRevealHideTimeouts[layerKey] != null) clearTimeout(hoverRevealHideTimeouts[layerKey]);
   // Clear after the CSS transition completes (250ms)
   hoverRevealHideTimeouts[layerKey] = setTimeout(() => {
