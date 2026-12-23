@@ -112,6 +112,7 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
+    --text-scale: 1; /* the reader's text size, see js/reading.js */
     --ink:        #0d0a07;
     --panel-bg:   #12100d;
     --panel-mid:  #1c1610;
@@ -807,7 +808,7 @@
   #panel-close:hover { color: var(--cream); }
 
   /* Copy-link button, just left of the close button. */
-  #panel-link {
+  .panel-link {
     position: absolute;
     top: 1rem; right: 3.25rem;
     background: none; border: none;
@@ -820,7 +821,8 @@
     filter: grayscale(1) sepia(0.8) brightness(1.1);
     transition: opacity 0.2s;
   }
-  #panel-link:hover { opacity: 1; }
+  .panel-link:hover { opacity: 1; }
+  .panel-link[hidden] { display: none; }
 
   /* Panel contents take focus when a panel opens (for screen readers and
      keyboard scrolling) — no visible ring needed on the whole panel. */
@@ -964,7 +966,7 @@
   .panel-pronunciation {
     font-family: 'IM Fell English', serif;
     font-style: italic;
-    font-size: 0.8rem;
+    font-size: calc(0.8rem * var(--text-scale));
     color: var(--gold-dim);
     margin-bottom: 1rem;
   }
@@ -1039,7 +1041,7 @@
 
   .panel-quote {
     font-style: italic;
-    font-size: 0.9rem;
+    font-size: calc(0.9rem * var(--text-scale));
     color: var(--cream-dim);
     line-height: 1.6;
     border-left: 2px solid var(--crimson);
@@ -1049,7 +1051,7 @@
   .panel-quote cite {
     display: block;
     margin-top: 0.4rem;
-    font-size: 0.75rem;
+    font-size: calc(0.75rem * var(--text-scale));
     color: var(--gold-dim);
     font-style: normal;
     font-family: 'Cinzel', serif;
@@ -1057,7 +1059,7 @@
   }
 
   .panel-body {
-    font-size: 0.9rem;
+    font-size: calc(0.9rem * var(--text-scale));
     line-height: 1.75;
     color: var(--cream-dim);
     margin-bottom: 1rem;
@@ -1065,7 +1067,7 @@
 
   .panel-section-title {
     font-family: 'Cinzel', serif;
-    font-size: 0.7rem;
+    font-size: calc(0.7rem * var(--text-scale));
     letter-spacing: 0.25em;
     text-transform: uppercase;
     color: var(--gold);
@@ -1074,7 +1076,7 @@
 
   .panel-subsection-title {
     font-family: 'Cinzel', serif;
-    font-size: 0.65rem;
+    font-size: calc(0.65rem * var(--text-scale));
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--crimson-lt);
@@ -1090,7 +1092,7 @@
      a separate <div>. */
   .panel-subheader {
     font-family: 'Cinzel', serif;
-    font-size: 0.78rem;
+    font-size: calc(0.78rem * var(--text-scale));
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--crimson-lt);
@@ -1304,6 +1306,18 @@
     font-family: 'Cinzel', serif;
   }
   #codex-close:hover { color: var(--cream); }
+  #codex-search {
+    position: absolute;
+    top: max(1rem, env(safe-area-inset-top)); right: calc(max(1rem, env(safe-area-inset-right)) + 48px);
+    background: none; border: none;
+    font-size: 1rem;
+    cursor: pointer; z-index: 2;
+    width: 44px; height: 44px;
+    opacity: 0.8;
+    filter: grayscale(1) sepia(0.8) brightness(1.1);
+    transition: opacity 0.2s;
+  }
+  #codex-search:hover { opacity: 1; }
   .codex-header {
     flex-shrink: 0;
     text-align: center;
@@ -1334,10 +1348,13 @@
   #codex-content {
     flex: 1;
     overflow-y: auto;
-    padding: 1.4rem max(1.5rem, calc((100% - 1040px) / 2)) max(2.5rem, env(safe-area-inset-bottom));
+    padding: 0 max(1.5rem, calc((100% - 1040px) / 2)) max(2.5rem, env(safe-area-inset-bottom));
     scrollbar-width: thin;
     scrollbar-color: var(--oak) transparent;
   }
+  /* The space at the top scrolls away (padding would hold the chapter bar
+     down from the edge, with text passing above it). */
+  #codex-content::before { content: ''; display: block; height: 1.4rem; }
   #codex-content:focus { outline: none; }
   .codex-intro {
     font-family: 'IM Fell English', serif;
@@ -1356,6 +1373,16 @@
     color: var(--cream-dim);
     text-align: center;
     margin-bottom: 0.7rem;
+  }
+  /* A link to something the visitor's party hasn't discovered. */
+  .codex-link-note {
+    font-family: 'IM Fell English', serif;
+    color: var(--gold);
+    text-align: center;
+    max-width: 480px;
+    margin: 0.8rem auto 0;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--oak);
   }
   .codex-name-entry .password-error { text-align: center; }
   .codex-note {
@@ -1429,7 +1456,7 @@
   .chronicle { list-style: none; margin: 1.2rem 0 0; padding: 0; }
   .chronicle-chapter {
     font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
+    font-size: calc(0.75rem * var(--text-scale));
     letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--crimson-lt);
@@ -1472,7 +1499,7 @@
   #lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--oak); box-shadow: 0 8px 40px rgba(0,0,0,0.8); }
   .chronicle-title {
     font-family: 'Cinzel', serif;
-    font-size: 1.15rem;
+    font-size: calc(1.15rem * var(--text-scale));
     font-weight: normal;
     color: var(--cream);
     margin: 0;
@@ -1486,7 +1513,7 @@
     border: 1px solid var(--gold-dim);
     padding: 0.05rem 0.35rem;
   }
-  .chronicle-body .panel-body { font-size: 0.95rem; }
+  .chronicle-body .panel-body { font-size: calc(0.95rem * var(--text-scale)); }
   .chronicle-body .panel-image-frame { margin: 0.4rem 0 1.2rem; }
   .chronicle-body > :last-child { margin-bottom: 0.8rem; }
   .chronicle-read {
@@ -1507,7 +1534,7 @@
   .chronicle-meta {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
     font-family: 'Cinzel', serif;
-    font-size: 0.6rem;
+    font-size: calc(0.6rem * var(--text-scale));
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--gold-dim);
@@ -1525,18 +1552,6 @@
   .chronicle-date::before { content: '·'; margin-right: 0.5rem; color: var(--gold-dim); }
   /* Chapter list and "Continue reading" at the top of the Chronicle. */
   .chronicle-toc { max-width: 720px; margin: 1.2rem auto 0; }
-  .chronicle-toc ol { list-style: none; margin: 0.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .chronicle-toc summary {
-    font-family: 'Cinzel', serif;
-    font-size: 0.65rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--gold);
-    cursor: pointer;
-    padding: 0.3rem 0;
-    min-height: 32px;
-  }
-  .chronicle-toc summary:focus-visible { outline: 1px dashed var(--gold-dim); outline-offset: 2px; }
   .chronicle-toc button {
     font-family: 'Cinzel', serif;
     font-size: 0.62rem;
@@ -1550,14 +1565,76 @@
     display: inline-flex; align-items: center; gap: 0.45rem;
   }
   .chronicle-toc button:hover, .chronicle-toc button:focus-visible { color: var(--cream); border-color: var(--gold-dim); }
-  .chronicle-toc-steps { color: var(--cream-dim); letter-spacing: 0.05em; }
+  /* The chapter bar (js/reading.js): stays at the top while reading. */
+  .chronicle-bar {
+    position: sticky; top: 0; z-index: 3;
+    display: flex; align-items: stretch; gap: 0.4rem;
+    max-width: 720px; margin: 0.6rem auto 0;
+    background: #14100a;
+    border-bottom: 1px solid var(--gold-dim);
+    box-shadow: 0 6px 12px -6px rgba(0,0,0,0.8);
+  }
+  .chronicle-chapters { flex: 1; min-width: 0; }
+  .chronicle-chapters summary {
+    display: flex; align-items: center; gap: 0.6rem;
+    height: 100%; min-height: 44px;
+    padding: 0 0.6rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    cursor: pointer;
+    list-style: none;
+  }
+  .chronicle-chapters summary::-webkit-details-marker { display: none; }
+  .chronicle-chapters summary::after { content: '▾'; color: var(--gold-dim); }
+  .chronicle-chapters[open] summary::after { content: '▴'; }
+  .chronicle-chapters summary:hover { color: var(--cream); }
+  .chronicle-now { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chronicle-chapters ol {
+    position: absolute; top: 100%; left: 0; right: 0;
+    max-height: min(60vh, 480px); overflow-y: auto; overscroll-behavior: contain;
+    list-style: none; margin: 0; padding: 0.4rem;
+    background: var(--panel-bg);
+    border: 1px solid var(--gold-dim); border-top: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  .chronicle-chapters li button {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
+    width: 100%; min-height: 36px;
+    padding: 0.35rem 0.6rem;
+    font-family: 'IM Fell English', serif;
+    font-size: 1rem;
+    text-align: left;
+    color: var(--cream);
+    background: none; border: none;
+    cursor: pointer;
+  }
+  .chronicle-chapters li button:hover, .chronicle-chapters li button:focus-visible { background: rgba(201,169,110,0.1); outline: none; }
+  .chronicle-chapters li button[aria-current] { color: var(--gold); background: rgba(201,169,110,0.08); }
+  .text-size-btn {
+    flex: none;
+    min-width: 44px; min-height: 44px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--gold);
+    background: none; border: none;
+    cursor: pointer;
+  }
+  .text-size-btn.larger { font-size: 1.1rem; }
+  .text-size-btn:hover { color: var(--cream); }
+  .text-size-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+  .chronicle-chapters summary:focus-visible, .text-size-btn:focus-visible { outline: 1px dashed var(--gold-dim); outline-offset: -3px; }
+  .chronicle-toc-steps { color: var(--cream-dim); letter-spacing: 0.05em; white-space: nowrap; }
   .chronicle-toc .chronicle-resume {
     display: flex; margin: 0 0 0.6rem;
     color: var(--gold);
     border-color: var(--gold-dim);
     background: rgba(201,169,110,0.08);
   }
-  .chronicle-entry, .chronicle-chapter { scroll-margin-top: 0.8rem; }
+  .chronicle-entry, .chronicle-chapter { scroll-margin-top: 4rem; } /* clear of the chapter bar */
   .chronicle-toc .chronicle-print { float: right; margin-top: 0.1rem; }
 
   /* The GM's "whose story" switcher. */
@@ -1582,7 +1659,7 @@
     margin: 0;
     font-family: 'IM Fell English', serif;
     font-style: italic;
-    font-size: 1.1rem;
+    font-size: calc(1.1rem * var(--text-scale));
     line-height: 1.6;
     color: var(--cream-dim);
   }
@@ -1611,7 +1688,7 @@
     box-shadow: 0 4px 18px rgba(0,0,0,0.6);
   }
   #index-popover.open { display: flex; }
-  /* Opened with "/" inside the Codex, which covers the topbar. */
+  /* Opened inside the Codex, which covers the topbar. */
   #codex > #index-popover { top: 4rem; right: 1.5rem; }
   #index-filter { flex: 0 0 auto; margin: 0.7rem; }
   #index-results {
@@ -1712,7 +1789,7 @@
     width: 100%; min-height: 44px;
     padding: 0.5rem 0.7rem;
     margin-bottom: 0.4rem;
-    font: inherit; font-size: 0.95rem; line-height: 1.3;
+    font: inherit; font-size: calc(0.95rem * var(--text-scale)); line-height: 1.3;
     text-align: left;
     color: var(--cream);
     background: none;
@@ -1722,7 +1799,7 @@
   }
   .met-link:hover, .met-link:focus-visible { background: rgba(201,169,110,0.08); border-color: var(--gold-dim); }
   .met-link .chronicle-step { flex: none; font-family: 'Cinzel', serif; font-size: 0.65rem; }
-  .met-place { display: block; font-size: 0.8rem; color: var(--cream-dim); }
+  .met-place { display: block; font-size: calc(0.8rem * var(--text-scale)); color: var(--cream-dim); }
   /* The mention such a link leads to glows briefly. */
   .met-mention { border-radius: 2px; animation: met-glow 2s ease-out 1; }
   @keyframes met-glow {
@@ -1849,7 +1926,7 @@
     .chronicle-figure img { width: auto; max-width: 100%; max-height: 240px; object-fit: contain; }
     .codex-tab { position: relative; }
     .codex-tab .index-new { position: absolute; top: 0; right: 0; margin: 0; font-size: 0.5rem; letter-spacing: 0.08em; }
-    .codex-tab, .mark-all-btn, .chronicle-read, .chronicle-toc button { min-height: 44px; }
+    .codex-tab, .mark-all-btn, .chronicle-read, .chronicle-toc button, .chronicle-chapters button { min-height: 44px; }
     .icon-btn, #reenter-name-btn {
       min-width: 40px;
       min-height: 40px;
@@ -1870,7 +1947,7 @@
       z-index: 70;
     }
     #codex > #index-popover { top: auto; right: max(0.6rem, env(safe-area-inset-right)); }
-    #panel-link {
+    .panel-link {
       top: max(0.5rem, env(safe-area-inset-top));
       right: calc(max(0.5rem, env(safe-area-inset-right)) + 48px);
       width: 44px;
@@ -1978,6 +2055,7 @@
       --ink: #fff; --panel-bg: #fff; --panel-mid: #f4efe6;
       --cream: #1a140c; --cream-dim: #4a3c2a;
       --gold: #5a4320; --gold-dim: #6b5530;
+      --text-scale: 1;
       --oak: #b9a888; --crimson-lt: #7a3b2e;
       background: #fff; color: #1a140c;
     }
@@ -2007,6 +2085,8 @@
     body[data-print] .codex-name-entry,
     body[data-print] #index-popover,
     body[data-print] .chronicle-toc,
+    body[data-print] .chronicle-bar,
+    body[data-print] .codex-link-note,
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
     body[data-print] .wm-track-player { display: none !important; }
@@ -2219,7 +2299,7 @@
        closed); see updatePanelInertness() in js/panels.js. -->
   <div id="lore-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
-    <button id="panel-link" data-action="copyPanelLink" title="Copy a link to this page" aria-label="Copy a link to this page">🔗</button>
+    <button id="panel-link" class="panel-link" data-action="copyPanelLink" title="Copy a link to this page" aria-label="Copy a link to this page">🔗</button>
     <button id="panel-close" data-action="closePanel" title="Close" aria-label="Close">✕</button>
     <div id="panel-content" tabindex="-1"></div>
   </div>
@@ -2245,6 +2325,7 @@
        on top of it. -->
   <div id="codex" role="dialog" aria-modal="true" aria-labelledby="codex-title" inert>
     <div class="panel-border-top"></div>
+    <button id="codex-search" data-action="toggleIndex" title="Search the realm ( / )" aria-label="Search the realm" aria-expanded="false" aria-controls="index-popover">🔍</button>
     <button id="codex-close" data-action="closeCodex" title="Close" aria-label="Close the Codex">✕</button>
     <div class="codex-header">
       <div class="panel-eyebrow" id="codex-title">The Codex</div>
@@ -2262,6 +2343,7 @@
   <div id="creature-overlay" data-action="closeCreaturePanel"></div>
   <div id="creature-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
+    <button id="creature-panel-link" class="panel-link" data-action="copyEntryLink" title="Copy a link to this creature" aria-label="Copy a link to this creature">🔗</button>
     <button id="creature-panel-close" data-action="closeCreaturePanel" title="Close" aria-label="Close">✕</button>
     <div id="creature-panel-content" tabindex="-1"></div>
   </div>
@@ -2269,6 +2351,7 @@
   <div id="npc-overlay" data-action="closeNpcPanel"></div>
   <div id="npc-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
+    <button id="npc-panel-link" class="panel-link" data-action="copyEntryLink" title="Copy a link to this person" aria-label="Copy a link to this person">🔗</button>
     <button id="npc-panel-close" data-action="closeNpcPanel" title="Close" aria-label="Close">✕</button>
     <div id="npc-panel-content" tabindex="-1"></div>
   </div>
@@ -8596,6 +8679,7 @@ function buildSpeciesPanelContent(id) {
 // when one is present, rather than showing an empty one.
 function openNpcPanel(id) {
   openSecondaryPanel('npc', buildNpcPanelContent(id));
+  setPanelLink('npc', id);
   markCodexSeen('npc', [id]);
 }
 function closeNpcPanel()  { closeSecondaryPanel('npc'); }
@@ -9323,9 +9407,15 @@ function submitReenterName() {
 //   #wickermoor/wm_crimson    Wickermoor with a location's panel open
 //   #codex/bestiary           the Codex, on a tab (bestiary, gallery,
 //                             chronicle) — over whichever map was showing
+//   #codex/gallery/<key>      the Codex with one person's page open, one
+//                             creature's (#codex/bestiary/<key>), or at one
+//                             step of the story (#codex/chronicle/<key>)
 //
 // A link to a Wickermoor location the visitor's group hasn't unlocked
 // simply opens its locked "???" panel — the link itself gives nothing away.
+// The same goes for the links with a <key>: see followCodexLink in
+// js/codex.js. They're for arriving by (🔗 copies them); once followed, the
+// address goes back to the Codex tab's own.
 //
 // A person, species or creature panel and an enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
@@ -9424,7 +9514,10 @@ function syncOverlays() {
 
 function parseRoute(hash) {
   const raw = decodeURIComponent(hash.replace(/^#/, ''));
-  if (raw === 'codex' || raw.startsWith('codex/')) return { codexTab: raw.split('/')[1] || 'bestiary' };
+  if (raw === 'codex' || raw.startsWith('codex/')) {
+    const [, tab, key] = raw.split('/');
+    return { codexTab: tab || 'bestiary', codexKey: CODEX_TABS.includes(tab) ? key : '' };
+  }
   if (raw === 'wickermoor') return { mapKey: 'wickermoor', panelId: null };
   if (raw.startsWith('wickermoor/')) return { mapKey: 'wickermoor', panelId: raw.slice('wickermoor/'.length) };
   return { mapKey: 'main', panelId: raw || null };
@@ -9443,7 +9536,9 @@ function applyRoute() {
   // An entry for an overlay that isn't open any more (reached with Forward,
   // or by reloading the page) would make the next Back seem to do nothing:
   // step off it.
-  if (openOverlays().length < historyDepth()) stepBack(historyDepth() - openOverlays().length);
+  // And a person or creature opened by a link needs an entry for Back to
+  // close.
+  syncOverlays();
 }
 
 function applyAddress() {
@@ -9453,7 +9548,8 @@ function applyAddress() {
     try {
       if (currentOpenPanelId) closePanel();
       if (!isCodexOpen()) openCodex(route.codexTab);
-      else if (codexTab !== route.codexTab) showCodexTab(route.codexTab);
+      else if (codexTab !== route.codexTab || route.codexKey) showCodexTab(route.codexTab);
+      if (route.codexKey) followCodexLink(route.codexKey);
     } finally {
       applyingRoute = false;
     }
@@ -9496,22 +9592,45 @@ window.addEventListener('popstate', () => {
 });
 
 // The 🔗 button in the lore panel.
-async function copyPanelLink() {
-  const btn = document.getElementById('panel-link');
+function copyPanelLink() {
+  copyLink(document.getElementById('panel-link'), location.href, '✓');
+}
+
+// The 🔗 buttons in a person's and a creature's panel, which lead to them
+// in their Codex tab.
+function setPanelLink(kind, id) {
+  const btn = document.getElementById(`${kind}-panel-link`);
+  const tab = Object.keys(CODEX_TAB_KINDS).find(t => CODEX_TAB_KINDS[t] === kind);
+  if (!btn) return;
+  btn.dataset.key = codexLinkKey(tab, id);
+  btn.dataset.tab = tab;
+  // Nothing to share about someone the visitor can't see themselves.
+  btn.hidden = !metCodexIds(kind).includes(id);
+}
+
+function copyCodexLink(btn, tab, done) {
+  copyLink(btn, `${location.href.split('#')[0]}#codex/${tab}/${btn.dataset.key}`, done);
+}
+
+// Copies an address and says so on the button for a moment.
+async function copyLink(btn, url, done) {
   try {
-    await navigator.clipboard.writeText(location.href);
+    await navigator.clipboard.writeText(url);
   } catch {
     // Clipboard access can be refused (older browsers, some privacy
     // settings) — fall back to showing the link to copy by hand.
-    window.prompt('Copy this link:', location.href);
+    window.prompt('Copy this link:', url);
     return;
   }
-  if (!btn) return;
-  btn.textContent = '✓';
+  if (!btn || btn.dataset.copied) return;
+  const { textContent, title } = btn;
+  btn.dataset.copied = 'true';
+  btn.textContent = done;
   btn.title = 'Link copied';
   setTimeout(() => {
-    btn.textContent = '🔗';
-    btn.title = 'Copy a link to this page';
+    delete btn.dataset.copied;
+    btn.textContent = textContent;
+    btn.title = title;
   }, 1500);
 }
 
@@ -9520,7 +9639,7 @@ async function copyPanelLink() {
 // can see — the main map's places, Wickermoor locations their group has
 // discovered (undiscovered ones are only counted, never named), species,
 // and the people mentioned in lore they can read. Opened from the topbar,
-// or with the "/" key (also inside the Codex). Typing three or more letters also searches the
+// from the Codex's own 🔍, or with the "/" key in either. Typing three or more letters also searches the
 // text of everything the visitor can read ("In the lore", below).
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
@@ -9842,6 +9961,7 @@ function isIndexOpen() {
 function toggleIndex() {
   if (isIndexOpen()) { closeIndex(); return; }
   closeReenterNamePrompt();
+  closeChapterList();
   const filter = document.getElementById('index-filter');
   if (filter) filter.value = '';
   renderIndex();
@@ -9854,13 +9974,13 @@ function toggleIndex() {
   const home = inCodex ? codex : document.getElementById('index-widget');
   if (popover.parentElement !== home) home.appendChild(popover);
   popover.classList.add('open');
-  document.getElementById('index-btn')?.setAttribute('aria-expanded', 'true');
+  document.getElementById(inCodex ? 'codex-search' : 'index-btn')?.setAttribute('aria-expanded', 'true');
   filter?.focus();
 }
 
 function closeIndex() {
   document.getElementById('index-popover')?.classList.remove('open');
-  document.getElementById('index-btn')?.setAttribute('aria-expanded', 'false');
+  ['index-btn', 'codex-search'].forEach(id => document.getElementById(id)?.setAttribute('aria-expanded', 'false'));
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -9964,6 +10084,7 @@ function buildCreaturePanelContent(id) {
 
 function openCreaturePanel(id) {
   openSecondaryPanel('creature', buildCreaturePanelContent(id));
+  setPanelLink('creature', id);
   markCodexSeen('creature', [id]);
 }
 function closeCreaturePanel()  { closeSecondaryPanel('creature'); }
@@ -9985,6 +10106,7 @@ function openCodex(tab = codexTab) {
   // before rendering, so the Chronicle doesn't count whatever happened to
   // be on screen last time as read.
   if (!wasOpen) content.scrollTop = 0;
+  codexLink = null;
   renderCodex();
   codex.classList.add('open');
   afterPanelOpened('codex', content, wasOpen);
@@ -10002,6 +10124,7 @@ function closeCodex() {
 // Switching tabs replaces the current history entry rather than adding
 // one, so Back leaves the Codex instead of stepping through tabs.
 function showCodexTab(tab) {
+  codexLink = null;
   codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
   renderCodex();
   document.getElementById('codex-content').scrollTop = 0;
@@ -10019,7 +10142,12 @@ function renderCodex() {
   });
   content.setAttribute('aria-labelledby', `codex-tab-${codexTab}`);
   if (codexTab === 'gallery') content.innerHTML = galleryHtml();
-  else if (codexTab === 'chronicle') { content.innerHTML = chronicleHtml(); watchChronicleReading(content); }
+  else if (codexTab === 'chronicle') {
+    content.innerHTML = chronicleHtml();
+    watchChronicleReading(content);
+    refreshTextSizeButtons();
+    updateChapterBar();
+  }
   else content.innerHTML = bestiaryHtml();
   refreshCodexNewMarks();
 }
@@ -10074,12 +10202,14 @@ function markPlacesRead() {
   }
 }
 
-// Shown at the top of every tab until the visitor is recognised.
+// Shown at the top of every tab until the visitor is recognised, or when a
+// link led to something their party hasn't discovered (see followCodexLink).
 function notRecognizedHint() {
-  return isAdminUnlocked() || getRecognizedGroup()
-    ? ''
-    : `<div class="codex-name-entry">
-        <label class="codex-name-label" for="codex-name-input">Enter one of your characters' names to see what your party has discovered.</label>
+  if (isAdminUnlocked() || getRecognizedGroup()) {
+    return codexLink ? `<p class="codex-link-note" role="status">${CODEX_LINK_NOTES[codexTab]}</p>` : '';
+  }
+  return `<div class="codex-name-entry">
+        <label class="codex-name-label" for="codex-name-input">Enter one of your characters' names to ${codexLink ? 'follow this link' : 'see what your party has discovered'}.</label>
         <div class="password-input-row">
           <input type="text" class="password-input" id="codex-name-input" placeholder="Enter a character's name…" autocomplete="off">
           <button class="password-btn" data-action="submitCodexName">Unlock</button>
@@ -10098,6 +10228,64 @@ function submitCodexName() {
   const content = document.getElementById('codex-content');
   content.scrollTop = 0;
   content.focus({ preventScroll: true });
+  if (codexLink) followCodexLink(codexLink);
+}
+
+// ── Links to one person, creature or step ─────────────────────────
+// #codex/gallery/<key>, #codex/bestiary/<key> and #codex/chronicle/<key>
+// (see js/router.js). The key is a hash, so the link itself doesn't say who
+// or what it leads to; and it's only looked up among what the visitor can
+// already see, so anything else (not met yet, another party's, mistyped)
+// gets the same answer, below, and gives nothing away.
+const CODEX_LINK_NOTES = {
+  bestiary: "This link leads to a creature your party hasn't met.",
+  gallery: "This link leads to someone your party hasn't met.",
+  chronicle: "This link leads to a part of the story that isn't in your party's Chronicle.",
+};
+
+// The key of a link that couldn't be followed (yet): kept while its tab is
+// showing, so it opens once the visitor enters a name that allows it.
+let codexLink = null;
+
+// A step is known by its party, place and heading rather than its number,
+// which changes when something is added before it.
+function codexLinkKey(tab, ...what) {
+  return nameHash([tab, ...what].join('|'));
+}
+
+function stepLinkKey(group, step) {
+  return codexLinkKey('chronicle', group, step.place, step.beat);
+}
+
+// Called with the link's tab already showing.
+function followCodexLink(key) {
+  codexLink = null;
+  if (codexTab === 'chronicle') {
+    const groups = isAdminUnlocked() ? Object.keys(GROUPS) : [getRecognizedGroup()];
+    for (const group of groups) {
+      const step = timelineSteps(group).find(s => stepLinkKey(group, s) === key);
+      if (!step) continue;
+      if (group !== chronicleGroup()) {
+        chronicleGroupChoice = group; // only the GM can get here
+        renderCodex();
+        refreshRoute();
+      }
+      const entry = document.getElementById(`chronicle-step-${step.step}`);
+      jumpInChronicle(entry);
+      entry.querySelector('.chronicle-title').classList.add('met-mention');
+      return;
+    }
+  } else {
+    const kind = CODEX_TAB_KINDS[codexTab];
+    const id = metCodexIds(kind).find(x => codexLinkKey(codexTab, x) === key);
+    if (id) {
+      if (kind === 'npc') openNpcPanel(id);
+      else openCreaturePanel(id);
+      return;
+    }
+  }
+  codexLink = key;
+  renderCodex();
 }
 
 document.addEventListener('keydown', e => {
@@ -10366,6 +10554,7 @@ function timelineBeat(step, group, seen) {
 
   return {
     hs, beat, date, step: step.step,
+    linkBeat: beatTitle,
     chapter: ch.chapter ?? 99,
     title: ch.title || '',
     heading: ch.heading || '',
@@ -10421,13 +10610,11 @@ function chronicleHtml() {
   });
 
   const resume = chronicleResumeStep(entries);
-  html += `<nav class="chronicle-toc" aria-label="Chapters">` +
+  html += `<nav class="chronicle-toc" aria-label="Reading the Chronicle">` +
     `<button class="chronicle-print" data-print-top title="Print the Chronicle, or save it as a PDF">Print / PDF</button>` +
     (resume ? `<button class="chronicle-resume" data-chronicle-jump="chronicle-step-${resume}">Continue reading · step ${resume}</button>` : '') +
     (entries.some(e => e.isNew) ? `<button class="mark-all-btn" data-action="markPlacesRead">Mark all as read</button>` : '') +
-    `<details><summary>Chapters</summary><ol>` +
-    runs.map((r, i) => `<li><button data-chronicle-jump="chronicle-ch-${i}">${escHtml(r.label)}<span class="chronicle-toc-steps">${r.from === r.to ? r.from : `${r.from}–${r.to}`}</span></button></li>`).join('') +
-    `</ol></details></nav>`;
+    `</nav>` + chapterBarHtml(runs);
 
   // The last beat of each place: reading to the end of it counts as having
   // read that place's lore (clears its "new" marker on the map).
@@ -10461,6 +10648,7 @@ function chronicleHtml() {
       <div class="chronicle-body">${e.body}</div>
       <div class="chronicle-actions">
         <button class="chronicle-read" data-chronicle="${escHtml(e.hs.id)}" data-beat="${escHtml(e.beat)}">Show on the map</button>
+        <button class="chronicle-read" data-action="copyStepLink" data-key="${stepLinkKey(chronicleGroup(), { place: e.hs.id, beat: e.linkBeat })}" title="Copy a link to this step">Copy link</button>
         ${track}
       </div>
     </li>`;
@@ -10620,7 +10808,11 @@ document.addEventListener('click', e => {
   const figure = e.target.closest?.('[data-lightbox]');
   if (figure) { openLightbox(figure.dataset.lightbox); return; }
   const jump = e.target.closest?.('[data-chronicle-jump]');
-  if (jump) { document.getElementById(jump.dataset.chronicleJump)?.scrollIntoView({ block: 'start' }); return; }
+  if (jump) {
+    closeChapterList({ returnFocus: true });
+    jumpInChronicle(document.getElementById(jump.dataset.chronicleJump));
+    return;
+  }
   if (e.target.closest?.('[data-print-top]')) { printTopLayer(); return; }
   const pick = e.target.closest?.('[data-chronicle-group]');
   if (pick) {
@@ -10690,6 +10882,144 @@ document.addEventListener('keydown', e => {
   showCodexTab(next);
   document.getElementById(`codex-tab-${next}`)?.focus();
 });
+
+// ─── src/js/reading.js ──────────────────────────────────────────────
+// Reading comforts: the Chronicle's chapter bar, which stays at the top of
+// the screen while scrolling, and the text size setting (A− / A+ on it).
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// ── Text size ─────────────────────────────────────────────────────
+// Scales the text there is to read (the Chronicle, and the lore, species,
+// person and creature panels) through --text-scale in styles.css; buttons
+// and the map keep their size. Remembered in the visitor's browser.
+const TEXT_SIZE_STORAGE_KEY = 'druskenvald_text_size';
+const TEXT_SIZES = [0.9, 1, 1.15, 1.3, 1.5];
+const TEXT_SIZE_NORMAL = TEXT_SIZES.indexOf(1);
+
+function textSizeIndex() {
+  const saved = TEXT_SIZES.indexOf(Number(store.get(TEXT_SIZE_STORAGE_KEY)));
+  return saved === -1 ? TEXT_SIZE_NORMAL : saved;
+}
+
+function applyTextSize() {
+  document.documentElement.style.setProperty('--text-scale', TEXT_SIZES[textSizeIndex()]);
+  refreshTextSizeButtons();
+}
+
+// aria-disabled rather than disabled, so the button pressed last keeps the
+// keyboard's focus at either end.
+function refreshTextSizeButtons() {
+  const i = textSizeIndex();
+  document.querySelectorAll('[data-action="textSmaller"]').forEach(b => b.setAttribute('aria-disabled', String(i === 0)));
+  document.querySelectorAll('[data-action="textLarger"]').forEach(b => b.setAttribute('aria-disabled', String(i === TEXT_SIZES.length - 1)));
+}
+
+function changeTextSize(by) {
+  const i = clampNum(textSizeIndex() + by, 0, TEXT_SIZES.length - 1);
+  if (i === textSizeIndex()) return;
+  // The paragraph being read stays where it is while the text around it
+  // changes length.
+  const content = document.getElementById('codex-content');
+  const top = chronicleReadingLine();
+  const reading = [...content.querySelectorAll('.chronicle-title, .chronicle-body > *')]
+    .find(el => el.getBoundingClientRect().bottom > top);
+  const before = reading?.getBoundingClientRect().top;
+  store.set(TEXT_SIZE_STORAGE_KEY, String(TEXT_SIZES[i]));
+  applyTextSize();
+  // (At the very top there's no place to keep.)
+  if (reading && content.scrollTop > 0) content.scrollTop += reading.getBoundingClientRect().top - before;
+}
+
+// ── The chapter bar ───────────────────────────────────────────────
+// Names the chapter being read and opens the list of all of them.
+function chapterBarHtml(runs) {
+  return `<div class="chronicle-bar">
+    <details class="chronicle-chapters">
+      <summary title="Chapters"><span class="chronicle-now">${escHtml(runs[0].label)}</span></summary>
+      <ol aria-label="Chapters">` +
+    runs.map((r, i) => `<li><button data-chronicle-jump="chronicle-ch-${i}"><span>${escHtml(r.label)}</span><span class="chronicle-toc-steps">${r.from === r.to ? r.from : `${r.from}–${r.to}`}</span></button></li>`).join('') +
+    `</ol>
+    </details>
+    <button class="text-size-btn" data-action="textSmaller" title="Smaller text" aria-label="Smaller text">A<span aria-hidden="true">−</span></button>
+    <button class="text-size-btn larger" data-action="textLarger" title="Larger text" aria-label="Larger text">A<span aria-hidden="true">+</span></button>
+  </div>`;
+}
+
+// Where reading starts on screen: just under the bar.
+function chronicleReadingLine() {
+  const bar = document.querySelector('#codex-content .chronicle-bar');
+  return (bar || document.getElementById('codex-content')).getBoundingClientRect()[bar ? 'bottom' : 'top'];
+}
+
+function updateChapterBar() {
+  const content = document.getElementById('codex-content');
+  const now = content.querySelector('.chronicle-now');
+  if (!now) return;
+  const line = chronicleReadingLine() + 40;
+  const chapters = [...content.querySelectorAll('.chronicle-chapter')];
+  const at = Math.max(0, chapters.findLastIndex(c => c.getBoundingClientRect().top <= line));
+  if (now.textContent !== chapters[at].textContent) now.textContent = chapters[at].textContent;
+  content.querySelectorAll('.chronicle-chapters li button').forEach((b, i) => {
+    if (i === at) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
+}
+
+let chapterBarQueued = false;
+document.getElementById('codex-content').addEventListener('scroll', () => {
+  if (chapterBarQueued) return;
+  chapterBarQueued = true;
+  requestAnimationFrame(() => { chapterBarQueued = false; updateChapterBar(); });
+}, { passive: true });
+
+function openChapterList() {
+  return document.querySelector('#codex-content .chronicle-chapters[open]');
+}
+
+// Returns whether there was a list to close.
+function closeChapterList({ returnFocus = false } = {}) {
+  const list = openChapterList();
+  if (!list) return false;
+  list.open = false;
+  if (returnFocus) list.querySelector('summary').focus({ preventScroll: true });
+  return true;
+}
+
+// Opening the list shows the chapter being read, however long the list is.
+document.addEventListener('toggle', e => {
+  if (!e.target.matches?.('.chronicle-chapters') || !e.target.open) return;
+  const list = e.target.querySelector('ol');
+  const current = list.querySelector('[aria-current]');
+  if (current) list.scrollTop = current.offsetTop - list.clientHeight / 3;
+}, true);
+
+// Takes the reader to a chapter or step. Pictures above it that only load
+// now would push it down the screen (browsers that don't correct for that
+// themselves), so it's put back in place as they arrive, until the reader
+// scrolls or presses something.
+let stopHolding = null;
+
+function jumpInChronicle(target) {
+  const content = document.getElementById('codex-content');
+  if (!target) return;
+  stopHolding?.();
+  const align = () => target.scrollIntoView({ block: 'start' });
+  const moved = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  const timer = setTimeout(() => stopHolding?.(), 4000);
+  stopHolding = () => {
+    clearTimeout(timer);
+    content.removeEventListener('load', align, true);
+    moved.forEach(type => document.removeEventListener(type, stopHolding, true));
+    stopHolding = null;
+  };
+  content.addEventListener('load', align, true);
+  moved.forEach(type => document.addEventListener(type, stopHolding, { capture: true, passive: true }));
+  align();
+}
+
+applyTextSize();
 
 // ─── src/js/route.js ────────────────────────────────────────────────
 // The party's route (👣): the way the visitor's party travelled across
@@ -12247,8 +12577,7 @@ function buildHotspots() {
 // ── The page's buttons ────────────────────────────────────────────
 // Buttons in template.html say what they do with data-action="<name>"
 // rather than inline onclick="…" handlers: one listener here runs the
-// matching entry. (Each takes the clicked element, though only the Codex
-// tabs and a person's story links need it.) A data-action not listed here does nothing, and a
+// matching entry. (Each takes the clicked element, though few need it.) A data-action not listed here does nothing, and a
 // warning in the console says so.
 const ACTIONS = {
   enterSite: () => enterSite(),
@@ -12279,6 +12608,10 @@ const ACTIONS = {
   zoomOut: () => zoomOut(),
   resetZoomView: () => resetZoomView(),
   copyPanelLink: () => copyPanelLink(),
+  copyEntryLink: el => copyCodexLink(el, el.dataset.tab, '✓'),
+  copyStepLink: el => copyCodexLink(el, 'chronicle', 'Copied ✓'),
+  textSmaller: () => changeTextSize(-1),
+  textLarger: () => changeTextSize(1),
   closePanel: () => closePanel(),
   closeSpeciesPanel: () => closeSpeciesPanel(),
   closeNpcPanel: () => closeNpcPanel(),
@@ -12331,7 +12664,8 @@ document.addEventListener('keydown', e => {
 // Escape unwinds one layer at a time, top-most first: a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
-// the lore panel; the Codex; the walk along the route.
+// the lore panel; the Chronicle's chapter list; the Codex; the walk along
+// the route.
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
@@ -12352,7 +12686,7 @@ document.addEventListener('keydown', e => {
   } else if (isOpen('lore-panel')) {
     closePanel();
   } else if (isOpen('codex')) {
-    closeCodex();
+    if (!closeChapterList({ returnFocus: true })) closeCodex();
   } else if (walk) {
     stopWalk();
   }
@@ -12372,7 +12706,8 @@ document.addEventListener('keydown', e => {
 // Clicking/tapping outside a popover closes it.
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#route-steps')) closeRouteSteps();
-  if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover')) closeIndex();
+  if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover, #codex-search')) closeIndex();
+  if (!e.target.closest('.chronicle-chapters')) closeChapterList();
   if (document.getElementById('reenter-name-prompt')?.classList.contains('open') && !e.target.closest('#reenter-name-widget')) {
     closeReenterNamePrompt();
   }

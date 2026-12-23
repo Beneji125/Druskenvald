@@ -39,8 +39,7 @@ function buildHotspots() {
 // ── The page's buttons ────────────────────────────────────────────
 // Buttons in template.html say what they do with data-action="<name>"
 // rather than inline onclick="…" handlers: one listener here runs the
-// matching entry. (Each takes the clicked element, though only the Codex
-// tabs and a person's story links need it.) A data-action not listed here does nothing, and a
+// matching entry. (Each takes the clicked element, though few need it.) A data-action not listed here does nothing, and a
 // warning in the console says so.
 const ACTIONS = {
   enterSite: () => enterSite(),
@@ -71,6 +70,10 @@ const ACTIONS = {
   zoomOut: () => zoomOut(),
   resetZoomView: () => resetZoomView(),
   copyPanelLink: () => copyPanelLink(),
+  copyEntryLink: el => copyCodexLink(el, el.dataset.tab, '✓'),
+  copyStepLink: el => copyCodexLink(el, 'chronicle', 'Copied ✓'),
+  textSmaller: () => changeTextSize(-1),
+  textLarger: () => changeTextSize(1),
   closePanel: () => closePanel(),
   closeSpeciesPanel: () => closeSpeciesPanel(),
   closeNpcPanel: () => closeNpcPanel(),
@@ -123,7 +126,8 @@ document.addEventListener('keydown', e => {
 // Escape unwinds one layer at a time, top-most first: a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
-// the lore panel; the Codex; the walk along the route.
+// the lore panel; the Chronicle's chapter list; the Codex; the walk along
+// the route.
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
@@ -144,7 +148,7 @@ document.addEventListener('keydown', e => {
   } else if (isOpen('lore-panel')) {
     closePanel();
   } else if (isOpen('codex')) {
-    closeCodex();
+    if (!closeChapterList({ returnFocus: true })) closeCodex();
   } else if (walk) {
     stopWalk();
   }
@@ -164,7 +168,8 @@ document.addEventListener('keydown', e => {
 // Clicking/tapping outside a popover closes it.
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#route-steps')) closeRouteSteps();
-  if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover')) closeIndex();
+  if (isIndexOpen() && !e.target.closest('#index-widget, #index-popover, #codex-search')) closeIndex();
+  if (!e.target.closest('.chronicle-chapters')) closeChapterList();
   if (document.getElementById('reenter-name-prompt')?.classList.contains('open') && !e.target.closest('#reenter-name-widget')) {
     closeReenterNamePrompt();
   }

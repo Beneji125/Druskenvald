@@ -2,7 +2,7 @@
 // can see — the main map's places, Wickermoor locations their group has
 // discovered (undiscovered ones are only counted, never named), species,
 // and the people mentioned in lore they can read. Opened from the topbar,
-// or with the "/" key (also inside the Codex). Typing three or more letters also searches the
+// from the Codex's own 🔍, or with the "/" key in either. Typing three or more letters also searches the
 // text of everything the visitor can read ("In the lore", below).
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
@@ -324,6 +324,7 @@ function isIndexOpen() {
 function toggleIndex() {
   if (isIndexOpen()) { closeIndex(); return; }
   closeReenterNamePrompt();
+  closeChapterList();
   const filter = document.getElementById('index-filter');
   if (filter) filter.value = '';
   renderIndex();
@@ -336,13 +337,13 @@ function toggleIndex() {
   const home = inCodex ? codex : document.getElementById('index-widget');
   if (popover.parentElement !== home) home.appendChild(popover);
   popover.classList.add('open');
-  document.getElementById('index-btn')?.setAttribute('aria-expanded', 'true');
+  document.getElementById(inCodex ? 'codex-search' : 'index-btn')?.setAttribute('aria-expanded', 'true');
   filter?.focus();
 }
 
 function closeIndex() {
   document.getElementById('index-popover')?.classList.remove('open');
-  document.getElementById('index-btn')?.setAttribute('aria-expanded', 'false');
+  ['index-btn', 'codex-search'].forEach(id => document.getElementById(id)?.setAttribute('aria-expanded', 'false'));
 }
 
 document.addEventListener('DOMContentLoaded', () => {

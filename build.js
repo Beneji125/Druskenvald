@@ -54,6 +54,7 @@ const SCRIPT_FILES = [
   'router.js',
   'index.js',
   'codex.js',
+  'reading.js',
   'route.js',
   'ambient.js',
   'nightfall.js',
