@@ -21,7 +21,8 @@
       ],
       "body": "<p class=\"panel-body\">Lean, leathery hounds with bat-like ears and a hunter's patience, kept by those who hunt after dark. Once they have the scent of blood they run down horse and rider alike, and they are said to bring stragglers back alive for their masters.</p>",
       "groups": [
-        "1"
+        "1",
+        "3"
       ]
     },
     "bayou_beast": {
@@ -97,7 +98,8 @@
       ],
       "body": "<p class=\"panel-body\">The most devoted of the Crimson Faith: pale, vacant-eyed and soft-spoken, with the occasional glint of a fang. They speak of blood as something sacred, and of the Crimson Rose with an adoration that never wavers.</p>",
       "groups": [
-        "1"
+        "1",
+        "3"
       ]
     },
     "crooked_effigy": {
@@ -168,7 +170,9 @@
         "monsters/MONSTER_Dream_Eater.webp"
       ],
       "body": "<p class=\"panel-body\">Great owl-like creatures with drab outer feathers that open onto a dazzling cascade of shifting colour beneath. Their beaks are full of blunt, human-looking teeth.</p>",
-      "groups": []
+      "groups": [
+        "3"
+      ]
     },
     "ferryman": {
       "name": "Ferryman",
@@ -383,7 +387,8 @@
       ],
       "body": "<p class=\"panel-body\">Hulking, bestial brutes with a vampire's hunger and none of a vampire's grace, kept by those who rule the night. They hunt with the single-minded loyalty of a hound.</p>",
       "groups": [
-        "1"
+        "1",
+        "3"
       ]
     },
     "old_ways_chosen": {
