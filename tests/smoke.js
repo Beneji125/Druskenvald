@@ -6,6 +6,7 @@
 //   - an image, track or font that doesn't exist under docs/,
 //   - lore left with unexpanded {{npc:…}} / [[image]] tokens or a
 //     "missing image" warning,
+//   - "[object Object]", "undefined" or "NaN" shown in a panel's text,
 //   - a Chronicle beat with no text, or a Chronicle that doesn't match the
 //     group's timeline,
 //   - "new" markers that flood a first visit, or don't clear,
@@ -63,13 +64,33 @@ function walkGroup() {
     if (html.includes('missing image')) problems.push(`${where}: missing image`);
     if (/\{\{(npc|species|creature):/.test(html)) problems.push(`${where}: unexpanded {{…}} link`);
     if (/\[\[[^\]]+\]\]/.test(el.textContent)) problems.push(`${where}: unplaced [[image]] token`);
+    const stray = el.textContent.match(/\[object \w+\]|\bundefined\b|\bNaN\b/);
+    if (stray) problems.push(`${where}: shows "${stray[0]}"`);
   };
 
-  if (getActiveMapKey() !== 'wickermoor') openWickermoor();
   const panel = document.getElementById('panel-content');
   const attempt = (where, fn) => {
     try { fn(); } catch (e) { problems.push(`${where}: ${e.message}`); }
   };
+
+  // The main map's panels, open to everyone, and every species, person and
+  // creature.
+  Object.keys(LORE).forEach(id => attempt(`panel ${id}`, () => {
+    openPanel(id, LORE[id].title);
+    checkText(`panel ${id}`, panel);
+    collect(panel);
+  }));
+  closePanel();
+  [
+    ['species', Object.keys(SPECIES), buildSpeciesPanelContent],
+    ['person', Object.keys(NPCS), buildNpcPanelContent],
+    ['creature', Object.keys(BESTIARY), buildCreaturePanelContent],
+  ].forEach(([kind, ids, build]) => ids.forEach(id => attempt(`${kind} ${id}`, () => {
+    // Parsed apart from the page, so no pictures are fetched.
+    checkText(`${kind} ${id}`, new DOMParser().parseFromString(build(id), 'text/html').body);
+  })));
+
+  if (getActiveMapKey() !== 'wickermoor') openWickermoor();
   WICKERMOOR_HOTSPOTS.filter(hs => isUnlockedForGroup(hs.id, group)).forEach(hs => attempt(`panel ${hs.id}`, () => {
     openPanel(hs.id, hs.label);
     checkText(`panel ${hs.id}`, panel);
