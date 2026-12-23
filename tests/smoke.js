@@ -99,6 +99,12 @@ function walkGroup() {
   }));
   closePanel();
 
+  // Nobody the group mustn't know about yet (NPCS `knownTo`) is offered.
+  const known = knownNpcIds();
+  Object.entries(NPCS).forEach(([id, n]) => {
+    if (n.knownTo && !n.knownTo.includes(group) && known.has(id)) problems.push(`person ${id}: shown to group ${group}, not in knownTo`);
+  });
+
   // The party's route: one marker per place they travelled to.
   attempt('route', () => {
     store.set(ROUTE_STORAGE_KEY, 'true');

@@ -147,6 +147,10 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   added with `metBy`, e.g. `"metBy": ["1", "3"]`. The GM sees everyone.
   Their page links to the story wherever `{{npc:id}}` names them, so
   adding that to a group's text is all a new link needs.
+  If a text names someone a group mustn't have an entry for yet, add
+  `"knownTo": ["1"]` to the person: other groups see the name as plain
+  text, with no link and no entry (Matron Lethica, on the Crimson Abbot's
+  page).
   To keep a portrait back, add `"portraitFor": []` to the person: only the
   GM sees it until you list groups there (`["1"]`) or remove the line.
   Someone with no `image` at all gets the same blank portrait. A picture

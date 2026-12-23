@@ -231,7 +231,22 @@ function hasMeaningfulContent(html) {
   return !!(html && html.replace(/<[^>]*>/g, '').trim().length > 0);
 }
 
+// Links to people this visitor's group mustn't know about yet (NPCS
+// `knownTo`, a list of group ids) become plain text: the name stays, their
+// entry isn't offered. Everyone else is linked for all. The GM keeps the links.
+function withoutUnknownPeople(html, groupId) {
+  if (isAdminUnlocked()) return html;
+  return html.replace(/<strong [^>]*data-npc="([^"]+)"[^>]*>(.*?)<\/strong>/g, (link, id, text) => {
+    const knownTo = NPCS[id]?.knownTo;
+    return knownTo && !knownTo.includes(groupId) ? text : link;
+  });
+}
+
 function revealedLoreHtml(id, groupId, characterName) {
+  return withoutUnknownPeople(resolvedLoreHtml(id, groupId, characterName), groupId);
+}
+
+function resolvedLoreHtml(id, groupId, characterName) {
   const entry = WM_LORE[id];
   if (!entry) {
     return `<p class="panel-body" style="font-style:italic; opacity:0.5;">Content will appear here when added by the GM.</p>`;
