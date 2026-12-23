@@ -264,8 +264,8 @@ function npcGalleryLocation(id) {
 // GALLERY_SECTIONS (data/descriptions.json) can file people differently
 // from one section per place:
 //   { "title": "Outsiders", "npcs": ["phillip", ...] }
-//       these people under their own heading, in the order listed, after
-//       the places (and before "Elsewhere in the Hollow");
+//       these people under their own heading, in the order listed, at
+//       the top, before the places;
 //   { "places": ["wm_dawns_gate", "wm_crimson"] }
 //       the people of several places shown as one section. Its heading
 //       names only the places the visitor has unlocked, so it gives
@@ -313,14 +313,14 @@ function galleryHtml() {
     sections.get(key).push(id);
   });
 
-  // Places by chapter (a combined section by its earliest place); then the
-  // named groups such as Outsiders, in the order listed; then Elsewhere.
+  // The named groups such as Outsiders, in the order listed; then places by
+  // chapter (a combined section by its earliest place); then Elsewhere.
   const placeOrder = id => [WM_CHAPTERS[id]?.chapter ?? 99, chapterListOrder(id)];
   const sortKey = key => {
     if (key === null) return [999, 0];
     if (!key.startsWith('cfg:')) return placeOrder(key);
     const i = Number(key.slice(4));
-    if (config[i].npcs) return [998, i];
+    if (config[i].npcs) return [-1, i];
     return unlockedOf(i).map(placeOrder).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
   };
   const title = key => {
@@ -345,8 +345,11 @@ function galleryHtml() {
       : (a, b) => NPCS[a].name.localeCompare(NPCS[b].name));
     html += `<h3 class="codex-section-title">${escHtml(title(key))}</h3><div class="codex-grid portraits">`;
     ids.forEach(id => {
-      html += `<button class="codex-card" data-npc="${escHtml(id)}">
-        <img src="${NPCS[id].image}" alt="" loading="lazy" decoding="async">
+      const portrait = visiblePortrait(NPCS[id]);
+      html += `<button class="codex-card${NPCS[id].wideCard ? ' wide' : ''}" data-npc="${escHtml(id)}">
+        ${portrait
+          ? `<img src="${portrait}" alt="" loading="lazy" decoding="async">`
+          : '<span class="codex-card-noportrait" aria-hidden="true">⬡</span>'}
         <span class="codex-card-name">${escHtml(NPCS[id].name)}</span>
         ${fresh.has(id) ? NEW_BADGE : ''}
       </button>`;

@@ -182,6 +182,11 @@ function validate(data, hotspots) {
     if (n.location && !(hotspots.WICKERMOOR_HOTSPOTS || []).some(h => h.id === n.location)) {
       errors.push(`NPCS.${id}.location: "${n.location}" is not a Wickermoor hotspot id`);
     }
+    // portraitFor: the groups who may see the portrait ([] = none yet).
+    if (n.portraitFor !== undefined) {
+      if (!Array.isArray(n.portraitFor)) errors.push(`NPCS.${id}.portraitFor: should be a list of group ids, like ["1", "3"]`);
+      else n.portraitFor.filter(g => !GROUPS[g]).forEach(g => errors.push(`NPCS.${id}.portraitFor: "${g}" is not a group in GROUPS`));
+    }
     // metBy: the groups who have met this NPC, shown in their Gallery even
     // if no lore they can read names them.
     if (n.metBy !== undefined) {
