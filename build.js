@@ -189,6 +189,14 @@ function validate(data, hotspots) {
       if (!Array.isArray(n.portraitFor)) errors.push(`NPCS.${id}.portraitFor: should be a list of group ids, like ["1", "3"]`);
       else n.portraitFor.filter(g => !GROUPS[g]).forEach(g => errors.push(`NPCS.${id}.portraitFor: "${g}" is not a group in GROUPS`));
     }
+    // knownTo: the only groups whose lore links to this NPC (left out = all).
+    if (n.knownTo !== undefined) {
+      if (!Array.isArray(n.knownTo)) errors.push(`NPCS.${id}.knownTo: should be a list of group ids, like ["1", "3"]`);
+      else {
+        n.knownTo.filter(g => !GROUPS[g]).forEach(g => errors.push(`NPCS.${id}.knownTo: "${g}" is not a group in GROUPS`));
+        if (Array.isArray(n.metBy)) n.metBy.filter(g => !n.knownTo.includes(g)).forEach(g => errors.push(`NPCS.${id}: metBy group "${g}" is missing from knownTo`));
+      }
+    }
     // metBy: the groups who have met this NPC, shown in their Gallery even
     // if no lore they can read names them.
     if (n.metBy !== undefined) {
