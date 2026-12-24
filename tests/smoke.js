@@ -605,7 +605,7 @@ async function checkVillage(browser, base) {
     });
     cards.forEach(b => problem(`${size}: ${b}`));
 
-    await page.evaluate(() => { closeVillagePlace(); centreVillageOn(845, 1050); });
+    await page.evaluate(() => { closeVillagePlace(); centreVillageOn(410, 1170); });
     await press('[data-place="bookstore"] text');
     await page.waitForTimeout(300);
     await shot('bookstore');
