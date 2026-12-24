@@ -22,6 +22,8 @@
 //     not fitting a phone,
 //   - an hour of the clock that doesn't light the maps or the village, or a
 //     clock that doesn't open, choose or close,
+//   - Adela's tarot card being out of reach, changing by itself, or shared by
+//     two of a party, or her table not fitting a phone,
 //   - an easter egg on a map that can't be clicked, shows nothing, or leaves
 //     something behind,
 //   - a night effect (wind, headlight, lightning, eyes, the
@@ -29,7 +31,7 @@
 //
 //   node build.js && node tests/smoke.js
 //   node tests/smoke.js 2 links    only these parts (a group, "links", "party",
-//                                  "village", "eggs" or "books"), so they can be run side by side
+//                                  "village", "eggs", "tarot" or "books"), so they can be run side by side
 //
 // Needs Playwright (npm install --no-save playwright && npx playwright
 // install chromium). Run by .github/workflows/check-build.yml on every push.
@@ -924,6 +926,123 @@ async function checkBooks(browser, base) {
   return problems;
 }
 
+// Adela's tarot reading: reached from the estate and from her page, one card
+// per character that stays until their party's story goes on.
+async function checkTarot(browser, base) {
+  const problems = [];
+  for (const [size, viewport] of [['phone', { width: 390, height: 780 }], ['desktop', { width: 1280, height: 800 }]]) {
+    const problem = text => problems.push(`tarot: ${size}: ${text}`);
+    const page = await (await browser.newContext({ viewport, deviceScaleFactor: 2 })).newPage();
+    page.on('pageerror', e => problem(`script error: ${e.message}`));
+    page.on('response', r => { if (r.status() >= 400) problem(`${r.status()} ${r.url()}`); });
+    const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `tarot-${name}-${size}.png`) }); };
+    const expect = async (what, fn, arg) => { await page.waitForTimeout(400); if (!await page.evaluate(fn, arg)) problem(what); };
+    await page.goto(base);
+    await page.click('.enter-btn');
+    await page.waitForTimeout(1200);
+    await expect('open to someone unrecognised', () => { openTarot(); return !isPanelOpen('tarot') && !tarotButtonHtml(); });
+
+    // No two of a party share a card, a second spelling of a name gets the
+    // same one, and the next step of the story brings everyone another.
+    const deals = await page.evaluate(groups => {
+      const bad = [];
+      const plain = name => name.toLowerCase().replace(/[^a-z]/g, '');
+      for (const [groupId, names] of Object.entries(groups)) {
+        const deal = () => names.map(name => { setRecognizedIdentity({ groupId, name: name.toLowerCase() }); return fatedCard(); });
+        const cards = deal();
+        names.forEach((a, i) => names.forEach((b, j) => {
+          if (i < j && (cards[i] === cards[j]) !== (plain(a) === plain(b))) bad.push(`${a} and ${b} draw ${cards[i]} and ${cards[j]}`);
+        }));
+        STORY_ORDER[groupId].push({});
+        deal().forEach((card, i) => { if (card === cards[i]) bad.push(`${names[i]} keeps the same card`); });
+        STORY_ORDER[groupId].pop();
+        if (deal().join() !== cards.join()) bad.push(`group ${groupId}'s cards change by themselves`);
+        if (!canVisitTarot()) bad.push(`group ${groupId} can't visit Adela`);
+      }
+      return bad;
+    }, DATA.GROUPS);
+    deals.forEach(problem);
+
+    await page.evaluate(name => {
+      setRecognizedIdentity({ groupId: '3', name });
+      openWickermoor(); openPanel('wm_village', 'Wickermoor Village'); openVillage(); openVillagePlace('estate');
+    }, DATA.GROUPS['3'][0].toLowerCase());
+    await page.waitForTimeout(600);
+    await shot('estate');
+    await page.click('#village-card [data-action="openTarot"]');
+    await expect("the table doesn't open", () => isPanelOpen('tarot') && document.querySelectorAll('#tarot .tarot-choices button').length === 2);
+    await page.waitForTimeout(500);
+    await shot('table');
+    await page.click('[data-action="tarotCard"]');
+    await expect("the cards aren't laid out", () => document.querySelectorAll('.tarot-pick').length === 5);
+    await shot('fan');
+    await expect('the cards run off the screen', () => [...document.querySelectorAll('.tarot-pick')].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+    await page.click('.tarot-pick:last-child');
+    await page.waitForTimeout(400);
+    await shot('turning');
+    await page.waitForTimeout(1500);
+    await shot('card');
+    await expect("the card isn't the character's own", () => document.querySelector('#tarot .panel-title')?.textContent === MAJOR_ARCANA[fatedCard()].name);
+    await expect("the card's words run off the screen", () => { const c = document.getElementById('tarot-content'); return c.scrollWidth <= innerWidth && c.scrollHeight <= c.clientHeight; });
+    await page.click('.tarot-face');
+    await expect("the card doesn't enlarge", () => isPanelOpen('lightbox'));
+    await page.keyboard.press('Escape');
+    await expect('Escape from the enlarged card', () => !isPanelOpen('lightbox') && isPanelOpen('tarot'));
+    await page.keyboard.press('Escape');
+    await expect('Escape from the table', () => !isPanelOpen('tarot') && isPanelOpen('village'));
+    await page.evaluate(() => openNpcPanel('adela'));
+    await page.waitForTimeout(500);
+    await shot('adela');
+    await page.click('#npc-panel [data-action="openTarot"]');
+    await page.click('[data-action="tarotCard"]');
+    await expect('a card already drawn has to be picked again', () => document.querySelector('.tarot-drawn') && !document.querySelector('.turning'));
+    await page.evaluate(() => history.back());
+    await expect('Back from the table', () => !isPanelOpen('tarot') && isPanelOpen('npc-panel') && isPanelOpen('village'));
+    // The whole reading: three different cards, kept until asked for again.
+    await page.evaluate(() => openTarot());
+    await page.click('[data-action="tarotReading"]');
+    await expect('no cards to pick for a reading', () => document.querySelectorAll('.tarot-pick').length === 7);
+    await shot('seven');
+    await expect('the seven cards run off the screen', () => [...document.querySelectorAll('.tarot-pick')].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+    for (let i = 0; i < 3; i++) { await page.click('.tarot-pick:last-child'); await page.waitForTimeout(150); }
+    await page.waitForTimeout(3500);
+    await shot('reading');
+    const drawn = () => page.evaluate(() => [...document.querySelectorAll('.tarot-place')].map(p => p.querySelector('h4').textContent + p.querySelector('.tarot-way').textContent).join());
+    const first = await drawn();
+    if (new Set(first.split(',')).size !== 3) problem(`a reading of ${first}`);
+    await expect('the reading is wider than the screen', () => { const c = document.getElementById('tarot-content'); return c.scrollWidth <= innerWidth; });
+    await page.evaluate(() => { closeTarot(); openTarot(); });
+    await page.click('[data-action="tarotReading"]');
+    if (await drawn() !== first) problem('the last reading is forgotten');
+    await page.click('[data-action="tarotAgain"]');
+    await expect("can't ask the cards again", () => document.querySelectorAll('.tarot-pick').length === 7);
+    // Every card shows, with all its meanings; the one card fits; and the GM can draw again.
+    const cards = await page.evaluate(async () => {
+      setRecognizedIdentity({ admin: true });
+      openTarot();
+      const bad = [];
+      if (TAROT.length !== 78 || MAJOR_ARCANA.length !== 22) bad.push(`${TAROT.length} cards, ${MAJOR_ARCANA.length} of them Major Arcana`);
+      for (const card of TAROT) {
+        if (!card.about || !card.upright || !card.reversed) bad.push(`${card.name} has no meaning`);
+        const img = new Image();
+        img.src = card.image;
+        await img.decode().catch(() => bad.push(`${card.name} doesn't show`));
+      }
+      for (let i = 0; i < MAJOR_ARCANA.length; i++) {
+        showTarotCard(i);
+        const c = document.getElementById('tarot-content');
+        if (c.scrollHeight > c.clientHeight) bad.push(`${MAJOR_ARCANA[i].name} doesn't fit (${c.scrollHeight - c.clientHeight}px over)`);
+      }
+      return bad;
+    });
+    cards.forEach(problem);
+    await page.click('.tarot-drawn [data-action="tarotCard"]');
+    await expect("the GM can't draw again", () => document.querySelectorAll('.tarot-pick').length === 5);
+    await page.context().close();
+  }
+  return problems;
+}
+
 // "Continue reading" offers the earliest unread step; saves from when only
 // the furthest step was kept still count everything up to it as read.
 function checkResume() {
@@ -1010,6 +1129,7 @@ function checkResume() {
   if (wanted('books')) failures.push(...await checkBooks(browser, base));
   if (wanted('village')) failures.push(...await checkVillage(browser, base));
   if (wanted('eggs')) failures.push(...await checkEggs(browser, base));
+  if (wanted('tarot')) failures.push(...await checkTarot(browser, base));
   if (wanted('links')) failures.push(...await checkLinks(browser, base, names));
 
   await browser.close();

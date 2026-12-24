@@ -86,6 +86,13 @@ const ACTIONS = {
   closeVillagePlace: () => closeVillagePlace(),
   villageSmaller: () => zoomVillage(-1),
   villageLarger: () => zoomVillage(1),
+  openTarot: () => openTarot(),
+  closeTarot: () => closeTarot(),
+  tarotTable: () => renderTarot(),
+  tarotCard: () => openTarotCard(),
+  tarotReading: () => openTarotReading(),
+  tarotAgain: () => openTarotReading({ again: true }),
+  drawTarot: el => drawTarot(el),
   playEgg: el => playEgg(el.dataset.egg),
   openBook: el => openBook(el.dataset.book),
   closeBook: () => closeBook(),
@@ -142,7 +149,8 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: the clock; a book, the
+// Escape unwinds one layer at a time, top-most first: the clock; Adela's
+// cards; a book, the
 // bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
@@ -153,6 +161,8 @@ document.addEventListener('keydown', e => {
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
   if (isOpen('clock')) {
     closeClock();
+  } else if (isOpen('tarot')) {
+    closeTarot();
   } else if (isOpen('book-reader')) {
     closeBook();
   } else if (isOpen('bookshop')) {
@@ -208,7 +218,7 @@ document.addEventListener('pointerdown', e => {
 // top-most open panel or the Codex, laid out as plain pages — see the
 // PRINTING section of styles.css, keyed off body[data-print]. With
 // nothing open, the browser's default printout is left alone.
-const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'village', 'lore-panel', 'codex'];
+const PRINT_LAYERS = ['tarot', 'book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'village', 'lore-panel', 'codex'];
 
 // Marks what to print, and switches its lazy-loaded pictures to load now —
 // otherwise any the reader never scrolled to would print as blanks.

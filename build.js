@@ -1,5 +1,5 @@
 // Combines src/template.html + src/styles.css + src/js/*.js +
-// src/data/{descriptions,bestiary,books,village,eggs,hotspots}.json into the final,
+// src/data/{descriptions,bestiary,books,village,eggs,tarot,hotspots}.json into the final,
 // self-contained docs/index.html — the file GitHub Pages serves (repo
 // setting: Pages source = main branch, /docs folder).
 //
@@ -59,6 +59,7 @@ const SCRIPT_FILES = [
   'reading.js',
   'bookshop.js',
   'village.js',
+  'tarot.js',
   'route.js',
   'ambient.js',
   'nightfall.js',
@@ -398,7 +399,7 @@ function build() {
   const expandErrors = [];
   // The other files are kept separate only for size; they're merged in here
   // and treated exactly like the rest of descriptions.json from now on.
-  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/village-lights.json'), ...readJson('data/eggs.json') }, expandErrors);
+  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/village-lights.json'), ...readJson('data/eggs.json'), ...readJson('data/tarot.json') }, expandErrors);
   const result = validate(descriptions, hotspots);
   // Character names are validated in plain text above, then shipped to the
   // page only as hashes (see src/js/hash.js) so they can't be read from it.
