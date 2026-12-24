@@ -76,6 +76,7 @@ function buildCreaturePanelContent(id) {
 
 function openCreaturePanel(id) {
   openSecondaryPanel('creature', buildCreaturePanelContent(id));
+  setPanelLink('creature', id);
   markCodexSeen('creature', [id]);
 }
 function closeCreaturePanel()  { closeSecondaryPanel('creature'); }
@@ -97,6 +98,7 @@ function openCodex(tab = codexTab) {
   // before rendering, so the Chronicle doesn't count whatever happened to
   // be on screen last time as read.
   if (!wasOpen) content.scrollTop = 0;
+  codexLink = null;
   renderCodex();
   codex.classList.add('open');
   afterPanelOpened('codex', content, wasOpen);
@@ -114,6 +116,7 @@ function closeCodex() {
 // Switching tabs replaces the current history entry rather than adding
 // one, so Back leaves the Codex instead of stepping through tabs.
 function showCodexTab(tab) {
+  codexLink = null;
   codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
   renderCodex();
   document.getElementById('codex-content').scrollTop = 0;
@@ -131,7 +134,12 @@ function renderCodex() {
   });
   content.setAttribute('aria-labelledby', `codex-tab-${codexTab}`);
   if (codexTab === 'gallery') content.innerHTML = galleryHtml();
-  else if (codexTab === 'chronicle') { content.innerHTML = chronicleHtml(); watchChronicleReading(content); }
+  else if (codexTab === 'chronicle') {
+    content.innerHTML = chronicleHtml();
+    watchChronicleReading(content);
+    refreshTextSizeButtons();
+    updateChapterBar();
+  }
   else content.innerHTML = bestiaryHtml();
   refreshCodexNewMarks();
 }
@@ -186,12 +194,14 @@ function markPlacesRead() {
   }
 }
 
-// Shown at the top of every tab until the visitor is recognised.
+// Shown at the top of every tab until the visitor is recognised, or when a
+// link led to something their party hasn't discovered (see followCodexLink).
 function notRecognizedHint() {
-  return isAdminUnlocked() || getRecognizedGroup()
-    ? ''
-    : `<div class="codex-name-entry">
-        <label class="codex-name-label" for="codex-name-input">Enter one of your characters' names to see what your party has discovered.</label>
+  if (isAdminUnlocked() || getRecognizedGroup()) {
+    return codexLink ? `<p class="codex-link-note" role="status">${CODEX_LINK_NOTES[codexTab]}</p>` : '';
+  }
+  return `<div class="codex-name-entry">
+        <label class="codex-name-label" for="codex-name-input">Enter one of your characters' names to ${codexLink ? 'follow this link' : 'see what your party has discovered'}.</label>
         <div class="password-input-row">
           <input type="text" class="password-input" id="codex-name-input" placeholder="Enter a character's name…" autocomplete="off">
           <button class="password-btn" data-action="submitCodexName">Unlock</button>
@@ -210,6 +220,64 @@ function submitCodexName() {
   const content = document.getElementById('codex-content');
   content.scrollTop = 0;
   content.focus({ preventScroll: true });
+  if (codexLink) followCodexLink(codexLink);
+}
+
+// ── Links to one person, creature or step ─────────────────────────
+// #codex/gallery/<key>, #codex/bestiary/<key> and #codex/chronicle/<key>
+// (see js/router.js). The key is a hash, so the link itself doesn't say who
+// or what it leads to; and it's only looked up among what the visitor can
+// already see, so anything else (not met yet, another party's, mistyped)
+// gets the same answer, below, and gives nothing away.
+const CODEX_LINK_NOTES = {
+  bestiary: "This link leads to a creature your party hasn't met.",
+  gallery: "This link leads to someone your party hasn't met.",
+  chronicle: "This link leads to a part of the story that isn't in your party's Chronicle.",
+};
+
+// The key of a link that couldn't be followed (yet): kept while its tab is
+// showing, so it opens once the visitor enters a name that allows it.
+let codexLink = null;
+
+// A step is known by its party, place and heading rather than its number,
+// which changes when something is added before it.
+function codexLinkKey(tab, ...what) {
+  return nameHash([tab, ...what].join('|'));
+}
+
+function stepLinkKey(group, step) {
+  return codexLinkKey('chronicle', group, step.place, step.beat);
+}
+
+// Called with the link's tab already showing.
+function followCodexLink(key) {
+  codexLink = null;
+  if (codexTab === 'chronicle') {
+    const groups = isAdminUnlocked() ? Object.keys(GROUPS) : [getRecognizedGroup()];
+    for (const group of groups) {
+      const step = timelineSteps(group).find(s => stepLinkKey(group, s) === key);
+      if (!step) continue;
+      if (group !== chronicleGroup()) {
+        chronicleGroupChoice = group; // only the GM can get here
+        renderCodex();
+        refreshRoute();
+      }
+      const entry = document.getElementById(`chronicle-step-${step.step}`);
+      jumpInChronicle(entry);
+      entry.querySelector('.chronicle-title').classList.add('met-mention');
+      return;
+    }
+  } else {
+    const kind = CODEX_TAB_KINDS[codexTab];
+    const id = metCodexIds(kind).find(x => codexLinkKey(codexTab, x) === key);
+    if (id) {
+      if (kind === 'npc') openNpcPanel(id);
+      else openCreaturePanel(id);
+      return;
+    }
+  }
+  codexLink = key;
+  renderCodex();
 }
 
 document.addEventListener('keydown', e => {
@@ -478,6 +546,7 @@ function timelineBeat(step, group, seen) {
 
   return {
     hs, beat, date, step: step.step,
+    linkBeat: beatTitle,
     chapter: ch.chapter ?? 99,
     title: ch.title || '',
     heading: ch.heading || '',
@@ -533,13 +602,11 @@ function chronicleHtml() {
   });
 
   const resume = chronicleResumeStep(entries);
-  html += `<nav class="chronicle-toc" aria-label="Chapters">` +
+  html += `<nav class="chronicle-toc" aria-label="Reading the Chronicle">` +
     `<button class="chronicle-print" data-print-top title="Print the Chronicle, or save it as a PDF">Print / PDF</button>` +
     (resume ? `<button class="chronicle-resume" data-chronicle-jump="chronicle-step-${resume}">Continue reading · step ${resume}</button>` : '') +
     (entries.some(e => e.isNew) ? `<button class="mark-all-btn" data-action="markPlacesRead">Mark all as read</button>` : '') +
-    `<details><summary>Chapters</summary><ol>` +
-    runs.map((r, i) => `<li><button data-chronicle-jump="chronicle-ch-${i}">${escHtml(r.label)}<span class="chronicle-toc-steps">${r.from === r.to ? r.from : `${r.from}–${r.to}`}</span></button></li>`).join('') +
-    `</ol></details></nav>`;
+    `</nav>` + chapterBarHtml(runs);
 
   // The last beat of each place: reading to the end of it counts as having
   // read that place's lore (clears its "new" marker on the map).
@@ -573,6 +640,7 @@ function chronicleHtml() {
       <div class="chronicle-body">${e.body}</div>
       <div class="chronicle-actions">
         <button class="chronicle-read" data-chronicle="${escHtml(e.hs.id)}" data-beat="${escHtml(e.beat)}">Show on the map</button>
+        <button class="chronicle-read" data-action="copyStepLink" data-key="${stepLinkKey(chronicleGroup(), { place: e.hs.id, beat: e.linkBeat })}" title="Copy a link to this step">Copy link</button>
         ${track}
       </div>
     </li>`;
@@ -732,7 +800,11 @@ document.addEventListener('click', e => {
   const figure = e.target.closest?.('[data-lightbox]');
   if (figure) { openLightbox(figure.dataset.lightbox); return; }
   const jump = e.target.closest?.('[data-chronicle-jump]');
-  if (jump) { document.getElementById(jump.dataset.chronicleJump)?.scrollIntoView({ block: 'start' }); return; }
+  if (jump) {
+    closeChapterList({ returnFocus: true });
+    jumpInChronicle(document.getElementById(jump.dataset.chronicleJump));
+    return;
+  }
   if (e.target.closest?.('[data-print-top]')) { printTopLayer(); return; }
   const pick = e.target.closest?.('[data-chronicle-group]');
   if (pick) {

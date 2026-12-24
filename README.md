@@ -32,6 +32,7 @@ src/              Source files that get combined into docs/index.html
     router.js        shareable links and Back/Forward
     index.js         the 🔍 search: names and the text of readable lore
     codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
+    reading.js       the Chronicle's chapter bar, and the text size setting
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
@@ -73,7 +74,14 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   person, species or creature), then steps back through panels and maps;
   Forward only reopens what has an address. A link to a location the
   visitor's group hasn't unlocked just shows its locked "???" panel.
-- **Search:** 🔍 (or press `/`, also inside the Codex) lists provinces, discovered Wickermoor
+- **Links to one person, creature or story step:** 🔗 on a person's or
+  creature's page, and "Copy link" under each step of the Chronicle, copy an
+  address like `#codex/gallery/1d5nlbghxiu`. It doesn't say who or what it
+  leads to. A visitor whose party hasn't met them (or whose story it isn't)
+  is only told so, and one who isn't recognised yet is asked for a name
+  first. Someone's link changes only if their id does; a step's if its
+  `place` or `beat` heading does, not when steps are added before it.
+- **Search:** 🔍 (or press `/`), on the map and inside the Codex, lists provinces, discovered Wickermoor
   locations, species, and people met in readable lore. Typing three or more
   letters also searches the *text* of everything the visitor can read
   (provinces, their party's unlocked lore, species, and the people and
@@ -187,8 +195,10 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   Keep a place's sections in the order they happened: each heading in
   the place's panel carries its step number from the timeline. "Show on
   the map" opens the place at that section; signed in as the GM you can
-  switch between groups. A "Chapters" list at the top jumps to any
-  chapter, and "Continue reading" goes to the earliest beat the
+  switch between groups. The bar that stays at the top names the chapter
+  being read and opens a list to jump to any other; its A− and A+ set the
+  text size, for the Chronicle and every lore panel (remembered in the
+  browser). And "Continue reading" goes to the earliest beat the
   visitor hasn't read to the end (remembered in their browser). Reading a
   place's last beat in the Chronicle also clears its "new" glow on the
   map.
@@ -258,7 +268,8 @@ failing on script errors, missing images, tracks or fonts, leftover `{{…}}` /
 `[[…]]` tags, or a Chronicle beat with no text. (One run per push; a pull
 request shows the result for its latest commit.) To run it yourself:
 `npm install --no-save playwright && npx playwright install chromium`,
-then `node tests/smoke.js`.
+then `node tests/smoke.js` (or only some parts of it, such as
+`node tests/smoke.js 2 links`).
 
 ### Writing lore
 

@@ -8,9 +8,15 @@
 //   #wickermoor/wm_crimson    Wickermoor with a location's panel open
 //   #codex/bestiary           the Codex, on a tab (bestiary, gallery,
 //                             chronicle) — over whichever map was showing
+//   #codex/gallery/<key>      the Codex with one person's page open, one
+//                             creature's (#codex/bestiary/<key>), or at one
+//                             step of the story (#codex/chronicle/<key>)
 //
 // A link to a Wickermoor location the visitor's group hasn't unlocked
 // simply opens its locked "???" panel — the link itself gives nothing away.
+// The same goes for the links with a <key>: see followCodexLink in
+// js/codex.js. They're for arriving by (🔗 copies them); once followed, the
+// address goes back to the Codex tab's own.
 //
 // A person, species or creature panel and an enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
@@ -109,7 +115,10 @@ function syncOverlays() {
 
 function parseRoute(hash) {
   const raw = decodeURIComponent(hash.replace(/^#/, ''));
-  if (raw === 'codex' || raw.startsWith('codex/')) return { codexTab: raw.split('/')[1] || 'bestiary' };
+  if (raw === 'codex' || raw.startsWith('codex/')) {
+    const [, tab, key] = raw.split('/');
+    return { codexTab: tab || 'bestiary', codexKey: CODEX_TABS.includes(tab) ? key : '' };
+  }
   if (raw === 'wickermoor') return { mapKey: 'wickermoor', panelId: null };
   if (raw.startsWith('wickermoor/')) return { mapKey: 'wickermoor', panelId: raw.slice('wickermoor/'.length) };
   return { mapKey: 'main', panelId: raw || null };
@@ -128,7 +137,9 @@ function applyRoute() {
   // An entry for an overlay that isn't open any more (reached with Forward,
   // or by reloading the page) would make the next Back seem to do nothing:
   // step off it.
-  if (openOverlays().length < historyDepth()) stepBack(historyDepth() - openOverlays().length);
+  // And a person or creature opened by a link needs an entry for Back to
+  // close.
+  syncOverlays();
 }
 
 function applyAddress() {
@@ -138,7 +149,8 @@ function applyAddress() {
     try {
       if (currentOpenPanelId) closePanel();
       if (!isCodexOpen()) openCodex(route.codexTab);
-      else if (codexTab !== route.codexTab) showCodexTab(route.codexTab);
+      else if (codexTab !== route.codexTab || route.codexKey) showCodexTab(route.codexTab);
+      if (route.codexKey) followCodexLink(route.codexKey);
     } finally {
       applyingRoute = false;
     }
@@ -181,21 +193,44 @@ window.addEventListener('popstate', () => {
 });
 
 // The 🔗 button in the lore panel.
-async function copyPanelLink() {
-  const btn = document.getElementById('panel-link');
+function copyPanelLink() {
+  copyLink(document.getElementById('panel-link'), location.href, '✓');
+}
+
+// The 🔗 buttons in a person's and a creature's panel, which lead to them
+// in their Codex tab.
+function setPanelLink(kind, id) {
+  const btn = document.getElementById(`${kind}-panel-link`);
+  const tab = Object.keys(CODEX_TAB_KINDS).find(t => CODEX_TAB_KINDS[t] === kind);
+  if (!btn) return;
+  btn.dataset.key = codexLinkKey(tab, id);
+  btn.dataset.tab = tab;
+  // Nothing to share about someone the visitor can't see themselves.
+  btn.hidden = !metCodexIds(kind).includes(id);
+}
+
+function copyCodexLink(btn, tab, done) {
+  copyLink(btn, `${location.href.split('#')[0]}#codex/${tab}/${btn.dataset.key}`, done);
+}
+
+// Copies an address and says so on the button for a moment.
+async function copyLink(btn, url, done) {
   try {
-    await navigator.clipboard.writeText(location.href);
+    await navigator.clipboard.writeText(url);
   } catch {
     // Clipboard access can be refused (older browsers, some privacy
     // settings) — fall back to showing the link to copy by hand.
-    window.prompt('Copy this link:', location.href);
+    window.prompt('Copy this link:', url);
     return;
   }
-  if (!btn) return;
-  btn.textContent = '✓';
+  if (!btn || btn.dataset.copied) return;
+  const { textContent, title } = btn;
+  btn.dataset.copied = 'true';
+  btn.textContent = done;
   btn.title = 'Link copied';
   setTimeout(() => {
-    btn.textContent = '🔗';
-    btn.title = 'Copy a link to this page';
+    delete btn.dataset.copied;
+    btn.textContent = textContent;
+    btn.title = title;
   }, 1500);
 }

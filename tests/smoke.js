@@ -14,10 +14,15 @@
 //   - Back closing anything but the top layer, or "Continue reading"
 //     skipping a step that hasn't been read,
 //   - a person's page not linking to where the story names them,
+//   - a link to a person, creature or story step that doesn't lead there, or
+//     that tells another party anything,
+//   - the Chronicle's chapter bar or text size not keeping up,
 //   - a night effect (wind, headlight, lightning, eyes, the
 //     Fallen noticing the mouse) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
+//   node tests/smoke.js 2 links    only these parts (a group, or "links"),
+//                                  so they can be run side by side
 //
 // Needs Playwright (npm install --no-save playwright && npx playwright
 // install chromium). Run by .github/workflows/check-build.yml on every push.
@@ -357,6 +362,131 @@ async function checkMeetings(page, group) {
   return problems;
 }
 
+// Links to one person, creature or step: followed by the party they belong
+// to, they open it; followed by another party, or by someone not recognised
+// yet, they give nothing away (and open once a name that allows it is typed).
+async function checkLinks(browser, base, names) {
+  const problems = [];
+  const visit = async (hash, name) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+    page.on('pageerror', e => problems.push(`link ${hash}: script error: ${e.message}`));
+    await page.goto(base + hash);
+    if (name) await page.evaluate(n => recognizeEnteredName({ value: n }, {}), name);
+    await page.click('.enter-btn');
+    await page.waitForFunction(() => routerReady);
+    await page.waitForTimeout(400);
+    return page;
+  };
+  const state = page => page.evaluate(() => {
+    const line = chronicleReadingLine() + 30; // past the gap left under the bar
+    const at = [...document.querySelectorAll('.chronicle-entry')].find(e => e.getBoundingClientRect().bottom > line);
+    return {
+      open: ['npc-panel', 'creature-panel', 'lore-panel', 'codex'].filter(isPanelOpen).join(' + '),
+      step: codexTab === 'chronicle' ? at?.dataset.step : null,
+      note: document.querySelector('.codex-link-note')?.textContent || '', hash: location.hash,
+      nameBox: document.querySelector('.codex-name-label')?.textContent || '',
+      npc: document.querySelector('#npc-panel-content .panel-title')?.textContent || '',
+      creature: document.querySelector('#creature-panel-content .panel-title')?.textContent || '',
+    };
+  });
+  const close = page => page.context().close();
+
+  // Something only the first party has of each kind.
+  const [mine, other] = [names['1'], names['2']];
+  const maker = await visit('', mine);
+  const links = await maker.evaluate(() => {
+    const only = (tab, kind) => metCodexIds(kind).find(id => {
+      const e = kind === 'npc' ? NPCS[id] : BESTIARY[id];
+      const met = kind === 'npc' ? e.metBy : e.groups;
+      return met && met.join() === '1' && !(e.knownTo && !e.knownTo.includes('1'));
+    });
+    const npc = only('gallery', 'npc'), creature = only('bestiary', 'creature');
+    const steps = timelineSteps('1');
+    return {
+      npc: { hash: `#codex/gallery/${codexLinkKey('gallery', npc)}`, id: npc, name: NPCS[npc].name },
+      creature: { hash: `#codex/bestiary/${codexLinkKey('bestiary', creature)}`, id: creature, name: BESTIARY[creature].name },
+      step: { hash: `#codex/chronicle/${stepLinkKey('1', steps[steps.length - 3])}`, step: String(steps.length - 2) },
+    };
+  });
+  await close(maker);
+
+  for (const kind of ['npc', 'creature']) {
+    const { hash, name } = links[kind];
+    let page = await visit(hash, mine);
+    let s = await state(page);
+    if (s.open !== `${kind}-panel + codex` || s[kind] !== name) problems.push(`link to ${name}: opened ${s.open} "${s[kind]}"`);
+    await page.evaluate(() => history.back());
+    await page.waitForTimeout(200);
+    if ((s = await state(page)).open !== 'codex') problems.push(`link to ${name}, Back: ${s.open} open`);
+    await close(page);
+
+    page = await visit(hash, other);
+    s = await state(page);
+    if (s.open !== 'codex' || !s.note) problems.push(`link to ${name}, another party: ${s.open} open, note "${s.note}"`);
+    if ((await page.evaluate(() => document.getElementById('codex').textContent + location.href)).includes(name)) problems.push(`link to ${name}: names them to another party`);
+    await close(page);
+
+    page = await visit(hash);
+    s = await state(page);
+    if (s.open !== 'codex' || !s.nameBox.includes('follow this link')) problems.push(`link to ${name}, not recognised: ${s.open} open, "${s.nameBox}"`);
+    await page.fill('#codex-name-input', mine);
+    await page.press('#codex-name-input', 'Enter');
+    await page.waitForTimeout(300);
+    if ((s = await state(page)).open !== `${kind}-panel + codex` || s[kind] !== name) problems.push(`link to ${name}, once recognised: opened ${s.open}`);
+    await close(page);
+  }
+
+  let page = await visit(links.step.hash, mine);
+  await page.waitForTimeout(1500); // pictures above it load
+  let s = await state(page);
+  if (s.step !== links.step.step) problems.push(`link to step ${links.step.step}: at step ${s.step}`);
+  // The bar names the chapter; a larger text size keeps the place.
+  const bar = await page.evaluate(() => {
+    const step = document.getElementById('chronicle-step-' + timelineSteps('1').slice(-3)[0].step);
+    let chapter = step;
+    while (!chapter.matches('.chronicle-chapter')) chapter = chapter.previousElementSibling;
+    const body = () => parseFloat(getComputedStyle(step.querySelector('.panel-body')).fontSize);
+    const was = body(), top = step.getBoundingClientRect().top;
+    document.querySelector('[data-action="textLarger"]').click();
+    return {
+      wanted: chapter.textContent, shown: document.querySelector('.chronicle-now').textContent,
+      stuck: Math.abs(document.querySelector('.chronicle-bar').getBoundingClientRect().top - document.getElementById('codex-content').getBoundingClientRect().top),
+      grew: body() > was, moved: Math.abs(step.getBoundingClientRect().top - top),
+    };
+  });
+  if (bar.shown !== bar.wanted) problems.push(`chapter bar: shows "${bar.shown}" in "${bar.wanted}"`);
+  if (bar.stuck > 1) problems.push(`chapter bar: ${bar.stuck}px from the top`);
+  if (!bar.grew || bar.moved > 4) problems.push(`text size: ${bar.grew ? '' : 'did not grow, '}moved the page ${bar.moved}px`);
+  await page.click('#codex-search');
+  if (!await page.isVisible('#codex #index-filter')) problems.push('codex search button: search did not open');
+  await page.click('#codex-search');
+  if (await page.isVisible('#index-filter')) problems.push('codex search button: search did not close');
+  await close(page);
+
+  page = await visit(links.step.hash, other);
+  if (!(s = await state(page)).note || s.step !== '1') problems.push(`link to group 1's step, another party: note "${s.note}", at step ${s.step}`);
+  await close(page);
+  // The GM is taken to the story of whichever party the link is from.
+  page = await visit('');
+  const forGm = await page.evaluate(() => {
+    setRecognizedIdentity({ admin: true });
+    openCodex('chronicle');
+    const step = timelineSteps('3')[4];
+    followCodexLink(stepLinkKey('3', step));
+    return { group: chronicleGroup(), step: step.step };
+  });
+  await page.waitForTimeout(500);
+  if (forGm.group !== '3' || (s = await state(page)).step !== String(forGm.step)) problems.push(`link to group 3's step, GM: group ${forGm.group}, step ${s.step}`);
+  await close(page);
+  page = await visit(links.step.hash);
+  await page.fill('#codex-name-input', mine);
+  await page.click('[data-action="submitCodexName"]');
+  await page.waitForTimeout(1500);
+  if ((s = await state(page)).step !== links.step.step) problems.push(`link to step, once recognised: at step ${s.step}`);
+  await close(page);
+  return problems;
+}
+
 // "Continue reading" offers the earliest unread step; saves from when only
 // the furthest step was kept still count everything up to it as read.
 function checkResume() {
@@ -383,8 +513,11 @@ function checkResume() {
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   const failures = [];
+  const parts = process.argv.slice(2);
+  const wanted = part => !parts.length || parts.includes(part);
 
   for (const [group, names] of Object.entries(DATA.GROUPS)) {
+    if (!wanted(group)) continue;
     const name = names[0];
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     page.on('pageerror', e => failures.push(`group ${group}: script error: ${e.message}`));
@@ -434,6 +567,9 @@ function checkResume() {
     console.log(`group ${group} (${name}): checked ${media.length} images/tracks, ${problems.length} problem(s)`);
     await page.close();
   }
+
+  const names = Object.fromEntries(Object.entries(DATA.GROUPS).map(([g, n]) => [g, n[0]]));
+  if (wanted('links')) failures.push(...await checkLinks(browser, base, names));
 
   await browser.close();
   server.close();

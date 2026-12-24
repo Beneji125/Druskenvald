@@ -167,6 +167,7 @@ function buildSpeciesPanelContent(id) {
 // when one is present, rather than showing an empty one.
 function openNpcPanel(id) {
   openSecondaryPanel('npc', buildNpcPanelContent(id));
+  setPanelLink('npc', id);
   markCodexSeen('npc', [id]);
 }
 function closeNpcPanel()  { closeSecondaryPanel('npc'); }

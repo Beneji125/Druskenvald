@@ -207,7 +207,7 @@
        closed); see updatePanelInertness() in js/panels.js. -->
   <div id="lore-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
-    <button id="panel-link" data-action="copyPanelLink" title="Copy a link to this page" aria-label="Copy a link to this page">🔗</button>
+    <button id="panel-link" class="panel-link" data-action="copyPanelLink" title="Copy a link to this page" aria-label="Copy a link to this page">🔗</button>
     <button id="panel-close" data-action="closePanel" title="Close" aria-label="Close">✕</button>
     <div id="panel-content" tabindex="-1"></div>
   </div>
@@ -233,6 +233,7 @@
        on top of it. -->
   <div id="codex" role="dialog" aria-modal="true" aria-labelledby="codex-title" inert>
     <div class="panel-border-top"></div>
+    <button id="codex-search" data-action="toggleIndex" title="Search the realm ( / )" aria-label="Search the realm" aria-expanded="false" aria-controls="index-popover">🔍</button>
     <button id="codex-close" data-action="closeCodex" title="Close" aria-label="Close the Codex">✕</button>
     <div class="codex-header">
       <div class="panel-eyebrow" id="codex-title">The Codex</div>
@@ -250,6 +251,7 @@
   <div id="creature-overlay" data-action="closeCreaturePanel"></div>
   <div id="creature-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
+    <button id="creature-panel-link" class="panel-link" data-action="copyEntryLink" title="Copy a link to this creature" aria-label="Copy a link to this creature">🔗</button>
     <button id="creature-panel-close" data-action="closeCreaturePanel" title="Close" aria-label="Close">✕</button>
     <div id="creature-panel-content" tabindex="-1"></div>
   </div>
@@ -257,6 +259,7 @@
   <div id="npc-overlay" data-action="closeNpcPanel"></div>
   <div id="npc-panel" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
+    <button id="npc-panel-link" class="panel-link" data-action="copyEntryLink" title="Copy a link to this person" aria-label="Copy a link to this person">🔗</button>
     <button id="npc-panel-close" data-action="closeNpcPanel" title="Close" aria-label="Close">✕</button>
     <div id="npc-panel-content" tabindex="-1"></div>
   </div>
