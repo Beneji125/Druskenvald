@@ -5,7 +5,8 @@
 //   node covers.js              all of them, or: node covers.js gambling bargains
 //
 // Each cover is an SVG, 600 × 900, built from a material (leather, cloth,
-// paper), its wear, and its decoration. Two use drawings from their own pages.
+// paper), its wear, and its decoration. Some use pictures from their own
+// pages, or buildings cut out of the map of Wickermoor Village.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -31,17 +32,19 @@ const DEFS = `<defs>
   <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#6f7780"/><stop offset=".3" stop-color="#e9eef2"/><stop offset=".5" stop-color="#97a1aa"/>
     <stop offset=".7" stop-color="#f7fafc"/><stop offset="1" stop-color="#808a94"/></linearGradient>
-  <filter id="leather" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".09 .11" numOctaves="5" seed="4"/>
-    <feDiffuseLighting surfaceScale="3.2" lighting-color="#fff" diffuseConstant="1.15"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting></filter>
+  <filter id="leather" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".16 .18" numOctaves="4" seed="4"/>
+    <feDiffuseLighting surfaceScale="2.3" lighting-color="#fff" diffuseConstant="1.15"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting></filter>
   <filter id="cloth" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".5 .04" numOctaves="2" seed="7" result="a"/>
     <feTurbulence type="fractalNoise" baseFrequency=".04 .5" numOctaves="2" seed="9" result="b"/><feBlend in="a" in2="b" mode="multiply"/>
     <feDiffuseLighting surfaceScale="2.4" lighting-color="#fff" diffuseConstant="1.1"><feDistantLight azimuth="225" elevation="60"/></feDiffuseLighting></filter>
   <filter id="paper" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="6" seed="12"/>
     <feDiffuseLighting surfaceScale="1.6" lighting-color="#fff" diffuseConstant="1.12"><feDistantLight azimuth="225" elevation="62"/></feDiffuseLighting></filter>
-  <filter id="blotch" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".008 .006" numOctaves="4" seed="21"/>
-    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 3.4 0 0 -1.6"/></filter>
-  <filter id="scuff" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".035 .16" numOctaves="4" seed="33"/>
-    <feColorMatrix values="0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .72  0 0 7 0 -4.4"/></filter>
+  <filter id="blotch" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".005 .004" numOctaves="2" seed="21"/>
+    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 2.2 0 0 -.75"/></filter>
+  <!-- Rubbed edges: only where the mask lets the wear through. -->
+  <filter id="scuff" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="4" seed="33"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .66  0 0 4 0 -2"/></filter>
+  <mask id="edges"><path d="M0,0 H600 V900 H0Z" fill="none" stroke="#fff" stroke-width="18" filter="url(#blur3)"/></mask>
   <!-- Stamped foil: a ragged edge, worn through in places, pressed in. -->
   <filter id="foil" x="-.05" y="-.05" width="1.1" height="1.1"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="5" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="g"/>
@@ -66,7 +69,7 @@ function board(colour, stuff = 'leather', { scuffs = 0.5, blotches = 0.32, hinge
   const full = extra => `<rect width="${W}" height="${H}" ${extra}/>`;
   return {
     under: full(`fill="${colour}"`) + full(`filter="url(#${stuff})" style="mix-blend-mode:multiply"`) + full(`filter="url(#blotch)" opacity="${blotches}"`),
-    over: `<g style="mix-blend-mode:soft-light">${full(`filter="url(#scuff)" opacity="${scuffs}"`)}</g>` + full('fill="url(#vig)"') + (hinge ? full('fill="url(#hinge)"') : ''),
+    over: `<g mask="url(#edges)">${full(`filter="url(#scuff)" opacity="${scuffs * 0.3}"`)}</g>` + full('fill="url(#vig)"') + (hinge ? full('fill="url(#hinge)"') : ''),
   };
 }
 const gilt = (inner, extra = '') => `<g filter="url(#foil)" fill="url(#gold)" stroke="none" ${extra}>${inner}</g>`;
@@ -84,17 +87,19 @@ const leaf = (l, w) => `M0,0 C${f1(l * .25)},${-w} ${f1(l * .75)},${-w} ${l},0 C
 const FLEURON = [[45, 66, 13], [14, 54, 9], [76, 54, 9]].map(([a, l, w]) => `<g transform="rotate(${a})"><path d="${leaf(l, w)}"/></g>`).join('')
   + '<circle cx="54" cy="54" r="4.5"/><circle cx="66" cy="14" r="3.5"/><circle cx="14" cy="66" r="3.5"/>';
 
-// A rose from above: rings of petals, each lying on the one outside it.
-function rose(cx, cy, R, dark, light, edge) {
-  let out = '';
-  [[1, 7], [.8, 6], [.6, 5], [.41, 4], [.25, 3]].forEach(([k, n], ring) => {
-    range(n).forEach(i => {
-      const a = (i / n) * 360 + ring * 31;
-      const r = R * k;
-      out += `<g transform="translate(${cx} ${cy}) rotate(${f1(a)})"><path d="M0,0 C${f1(r * .15)},${f1(-r * .62)} ${f1(r * .8)},${f1(-r * .72)} ${f1(r * .97)},${f1(-r * .3)} C${f1(r * 1.05)},${f1(-r * .1)} ${f1(r * 1.05)},${f1(r * .12)} ${f1(r * .95)},${f1(r * .3)} C${f1(r * .8)},${f1(r * .66)} ${f1(r * .15)},${f1(r * .6)} 0,0Z" fill="${ring % 2 ? dark : light}" stroke="${edge}" stroke-width="${f1(R / 55)}"/><path d="M${f1(r * .45)},${f1(-r * .3)} Q${f1(r * .8)},0 ${f1(r * .45)},${f1(r * .3)}" fill="none" stroke="${edge}" stroke-opacity=".45" stroke-width="${f1(R / 80)}"/></g>`;
-    });
-  });
-  return out + `<path d="M${cx - R * .1},${cy} a${R * .1},${R * .1} 0 1 1 ${R * .1},${R * .1} a${R * .06},${R * .06} 0 1 1 ${R * .02},${-R * .1}" fill="none" stroke="${edge}" stroke-width="${f1(R / 45)}"/>`;
+// A rose from above: petals wound in a spiral, each smaller and lying on
+// the last, dark at its root and catching the light along its rim.
+function rose(cx, cy, R, [dark, mid, light]) {
+  const id = `r${Math.round(cx)}${Math.round(cy)}${Math.round(R)}`;
+  const petals = range(26).map(i => {
+    const k = 1 - (i / 26) ** .82;
+    const r = R * (.16 + .84 * k);
+    const w = r * (.66 - .1 * k);
+    const wob = [rnd(.92, 1.08), rnd(.9, 1.06), rnd(.92, 1.08)];
+    return `<g transform="translate(${cx} ${cy}) rotate(${f1(i * 137.5 + 20)})"><path filter="url(#petal)" d="M${f1(-r * .12)},0 C${f1(r * .05)},${f1(-w * 1.05)} ${f1(r * .62)},${f1(-w * 1.25)} ${f1(r * .9 * wob[0])},${f1(-w * .62)} C${f1(r * 1.02 * wob[1])},${f1(-w * .3)} ${f1(r * .98)},${f1(-w * .08)} ${f1(r * 1.03 * wob[1])},${f1(w * .1)} C${f1(r * 1.02)},${f1(w * .4)} ${f1(r * .9 * wob[2])},${f1(w * .75)} ${f1(r * .72)},${f1(w * .95)} C${f1(r * .4)},${f1(w * 1.2)} ${f1(r * .02)},${f1(w * .9)} ${f1(-r * .12)},0Z" fill="url(#${id})" stroke="${light}" stroke-opacity=".55" stroke-width="${f1(R / 75)}"/></g>`;
+  }).join('');
+  return `<defs><radialGradient id="${id}" gradientUnits="objectBoundingBox" cx="0" cy=".5" r="1.05"><stop offset="0" stop-color="${dark}"/><stop offset=".55" stop-color="${mid}"/><stop offset=".9" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></radialGradient>
+    <filter id="petal" x="-.3" y="-.3" width="1.6" height="1.6"><feDropShadow dx="0" dy="0" stdDeviation="${f1(R / 26)}" flood-color="#140204" flood-opacity=".85"/></filter></defs>${petals}`;
 }
 
 // A bare tree, grown from its foot.
@@ -109,61 +114,78 @@ function tree(x, y, len, angle, width, depth) {
 // Part of a book's page. `drawing` drops the page's own paper from behind it.
 const picture = (file, box, place, drawing = false) => ({ file, box, place, drawing });
 
+// Something from the map of Wickermoor Village, as an engraving to stamp in
+// foil: `lines` keeps the drawing's ink, otherwise everything but the ink.
+// `place` is [x, y, width]; what it returns is a mask's contents.
+const mapArt = (id, place, lines = false) => ({ id, place, lines });
+
 // ── The covers ────────────────────────────────────────────────────
 const COVERS = {
-  // The mayor's official account: brown calf, the village stamped in gilt.
+  // The mayor's official account: brown calf, his own house and its
+  // clocktower stamped in gilt.
   history() {
-    const b = board('#6b4423');
-    const house = (x, y, w, h, lean) => `<path d="M${x},${y} L${x + lean},${y - h} L${x - 8 + lean},${y - h + 4} L${x + w * .45 + lean * 2},${y - h - w * .75} L${x + w + 9 + lean},${y - h + 2} L${x + w + lean},${y - h} L${x + w},${y}Z"/>`;
-    const win = (x, y) => `<rect x="${x}" y="${y}" width="9" height="13" fill="#4a2d14"/>`;
-    seed = 77;
-    const village = house(168, 560, 62, 62, -4) + house(236, 560, 74, 92, 5) + house(402, 560, 68, 66, 6)
-      + `<path d="M330,560 L333,372 L322,374 L352,268 L380,374 L370,372 L374,560Z"/><rect x="350" y="240" width="3" height="34"/>`
-      + `<circle cx="352" cy="408" r="14" fill="#4a2d14"/><path d="M352,399 V408 L359,412" fill="none" stroke="url(#gold)" stroke-width="2.4"/>`
-      + win(190, 520) + win(212, 512) + win(262, 502) + win(284, 488) + win(268, 530) + win(424, 520) + win(446, 510)
-      + `<path d="M140,562 Q314,546 492,562 L492,568 Q314,553 140,568Z"/>`;
-    return b.under + gilt(frame(42, 5) + frame(54, 1.5) + corners(FLEURON, 66)
-      + lines([['A History', 58, 0], ['and Account of', 32, 46]], CX, 185, FELLI)
-      + `<circle cx="446" cy="338" r="24"/><circle cx="436" cy="332" r="21" fill="#5b3a1d"/>` + village
-      + lines([['Wickermoor', 60, 0], ['Hollow', 60, 60]], CX, 654, FELL)
-      + `<path d="M230,742 H398" stroke="url(#gold)" stroke-width="2"/>`
-      + lines([['Wendel Aldous Crane', 27, 0], ['Mayor', 22, 27]], CX, 776, FELLI)) + b.over;
+    const b = board('#6f4826');
+    const rule = y => `<path d="M150,${y} H286 M342,${y} H478" stroke="url(#gold)" stroke-width="2"/><path d="M${CX},${y - 9} l8,9 l-8,9 l-8,-9z"/>`;
+    return {
+      svg: b.under + `<g filter="url(#blind)"><rect x="104" y="250" width="420" height="392" fill="none" stroke="#000" stroke-width="3"/></g>`
+        + gilt(frame(34, 6) + frame(47, 1.5) + frame(54, 1.5) + corners(FLEURON, 66)
+        + lines([['A History and', 46, 0], ['Account of', 46, 50]], CX, 148, FELLI)
+        + `<rect x="104" y="250" width="420" height="392" fill="none" stroke="url(#gold)" stroke-width="1.5"/>`
+        + `<path d="M118,612 Q314,592 510,612" fill="none" stroke="url(#gold)" stroke-width="3"/><path d="M140,622 h60 M230,618 h40 M360,617 h70 M450,622 h34" stroke="url(#gold)" stroke-width="2"/>`
+        + `<path d="M168,292 a34,34 0 1 0 30,52 a40,40 0 0 1 -30,-52Z"/>` + [[250, 290], [290, 330], [226, 372], [470, 300], [160, 400]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')
+        + lines([['Wickermoor Hollow', 50, 0]], CX, 704, FELL) + rule(736)
+        + lines([['Wendel Aldous Crane, Mayor', 26, 0]], CX, 776, FELLI))
+        + `<!--MAP0-->` + b.over,
+      art: [mapArt(['mayor', 'clocktower'], [184, 280, 270])],
+    };
   },
 
-  // Rhymes and games: home-sewn green cloth and a child's chalk drawing.
+  // Rhymes and ring games: cut paper on green cloth, children dancing round
+  // a bare tree under a low moon.
   childlore() {
-    const b = board('#3f6146', 'cloth', { scuffs: .25 });
-    const child = (x, y, s, skirt, c) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="${c}"><circle r="19" cy="-62"/><path d="M-7,-65 v2 M7,-65 v2 M-7,-55 q7,7 14,0"/>${skirt ? '<path d="M0,-43 L-24,8 H24Z M-9,8 V36 M9,8 V36"/>' : '<path d="M0,-43 V4 L-15,36 M0,4 L15,36"/>'}<path d="M0,-30 L-40,-18 M0,-30 L40,-18"/></g>`;
-    const stitch = `<rect x="66" y="40" width="${W - 106}" height="${H - 80}" rx="14" fill="none" stroke="#e2c98f" stroke-width="5" stroke-dasharray="17 12" stroke-linecap="round"/>`;
-    return b.under + `<g filter="url(#ink)">${stitch}</g>
-      <g filter="url(#chalk)" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-        <g fill="#f6efd9" stroke="none">${lines([['Childlore', 86, 0]], CX, 176, 'Homemade Apple')}${lines([['of Druskenvald', 42, 0]], CX, 248, 'Homemade Apple')}</g>
-        <path stroke="#f3d873" d="M470,300 a48,48 0 1 0 22,88 a58,58 0 0 1 -22,-88 M424,342 l-22,4 M428,372 l-18,14 M446,392 l-8,20"/>
-        <path stroke="#f6efd9" d="M150,520 L142,410 L118,414 L196,314 L272,394 L250,398 L262,520Z M184,520 V462 H216 V520 M162,430 h26 v24 h-26z M212,424 h26 v24 h-26z M228,346 l2,-32 h18 l2,54"/>
-        <path stroke="#cfd6e8" d="M240,300 q14,-16 0,-28 q-14,-14 4,-28"/>
-        ${child(178, 690, 1, true, '#f0a58f')}${child(266, 700, .94, false, '#a9cfe6')}${child(350, 700, 1.02, true, '#f3d873')}${child(438, 690, .92, false, '#f6efd9')}
-        <path stroke="#a7cc8c" d="M100,744 q14,-20 24,0 q12,-24 24,0 M214,752 q12,-20 22,0 q10,-18 20,0 M318,752 q14,-22 24,0 M476,744 q12,-22 24,0 q12,-18 22,0"/>
-        <path stroke="#f0a58f" d="M390,476 q-14,-22 -28,-4 q-6,16 28,38 q34,-22 28,-38 q-14,-18 -28,4"/>
-      </g>
-      <g filter="url(#chalk)" fill="#f6efd9">${text('Caleb Wolcott', CX, 822, 30, 'Homemade Apple')}</g>` + b.over;
+    const b = board('#33543c', 'cloth', { scuffs: .5 });
+    seed = 4242;
+    const ink = '#15120d';
+    const trunk = `<g stroke="${ink}" fill="none" stroke-linecap="round">${tree(306, 640, 98, -Math.PI / 2 - .08, 25, 5)}</g><path fill="${ink}" d="M262,690 Q293,655 297,585 L310,585 Q318,655 352,690Z"/>`;
+    // Skipping round, hand in hand: \`far\` hand and near hand meet the neighbours'.
+    const girl = `<circle cx="1" cy="-74" r="12"/><path d="M-9,-82 q-16,4 -20,20 q10,-4 14,-10z M-3,-63 L6,-63 L10,-44 L26,-8 Q4,0 -22,-6 L-7,-44Z M-12,-8 L-20,16 L-32,18 L-31,23 L-15,21 L-3,-6Z M8,-7 L18,12 L14,25 L25,27 L26,22 L22,20 L27,10 L18,-8Z"/><path d="M-4,-56 Q-22,-60 -42,-46 M7,-56 Q24,-52 42,-62" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>`;
+    const boy = `<circle cx="0" cy="-76" r="11.5"/><path d="M-15,-82 L12,-90 L16,-84 L22,-80 L-13,-77Z M-9,-64 L10,-64 L12,-30 L-11,-30Z M-11,-32 L-15,-12 L-29,4 L-37,2 L-38,7 L-26,12 L-7,-8 L0,-26 L9,-10 L7,16 L20,18 L20,13 L14,11 L19,-12 L12,-32Z"/><path d="M-7,-58 Q-24,-62 -42,-62 M8,-58 Q26,-50 42,-46" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>`;
+    const kids = [[128, 668, 1.14, girl], [222, 684, 1.18, boy], [408, 684, 1.18, girl], [502, 668, 1.14, boy]]
+      .map(([x, y, s, who], i) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${[8, 3, -3, -8][i]})">${who}</g>`).join('');
+    const moon = `<circle cx="${CX}" cy="470" r="196" fill="#e9d9a4"/><circle cx="${CX}" cy="470" r="196" fill="url(#moonlight)"/>`;
+    return b.under + `<defs><radialGradient id="moonlight" cx=".4" cy=".35" r=".75"><stop offset=".4" stop-color="#fff6d2" stop-opacity=".7"/><stop offset="1" stop-color="#a9854a" stop-opacity=".55"/></radialGradient><clipPath id="panel"><rect x="76" y="238" width="476" height="512"/></clipPath></defs>
+      <g filter="url(#ink)" fill="none"><rect x="60" y="34" width="508" height="832" rx="6" stroke="#dcc88f" stroke-width="4"/><rect x="70" y="44" width="488" height="812" rx="3" stroke="#dcc88f" stroke-width="1.5"/></g>
+      <g filter="url(#drop)">${moon}</g>
+      <g filter="url(#drop)"><g fill="${ink}">${trunk}
+        <path d="M72,706 Q190,672 ${CX},680 Q440,672 556,706 V750 Q440,724 ${CX},728 Q190,724 72,750Z"/>${kids}</g></g>
+      <path d="M210,372 q9,-10 18,0 q9,-10 18,0 q-10,-3 -18,6 q-8,-9 -18,-6Z M408,340 q7,-8 14,0 q7,-8 14,0 q-8,-2 -14,5 q-6,-7 -14,-5Z M438,384 q6,-7 12,0 q6,-7 12,0 q-7,-2 -12,4 q-5,-6 -12,-4Z" fill="${ink}"/>
+      <g filter="url(#ink)" fill="#ead9a2">${lines([['Childlore', 92, 0], ['of Druskenvald', 40, 48]], CX, 144, 'Uncial Antiqua')}${text('Caleb Wolcott', CX, 812, 32, FELLI)}</g>` + b.over;
   },
 
-  // A brother's travel journal: slate leather, a strap, the path in silver.
+  // A brother's record: worn slate leather, and the road under its star in a
+  // silver roundel.
   'silver-path'() {
-    const b = board('#4d5a68', 'leather', { scuffs: .9, blotches: .7 });
-    const star = `<path d="${range(16).map(i => (i ? 'L' : 'M') + polar(CX, 246, i % 2 ? 13 : i % 4 ? 46 : 82, i * 22.5 - 90)).join(' ')}Z"/>`;
-    const road = `M274,580 C372,560 408,528 330,500 C262,476 268,452 320,434 C354,422 350,402 ${CX},388`;
-    return b.under + `<g filter="url(#blind)"><rect x="76" y="48" width="${W - 124}" height="${H - 96}" rx="10" fill="none" stroke="#000" stroke-width="5"/></g>
-      <g filter="url(#foil)" fill="url(#silver)">${star}
-        <path d="M128,392 L206,300 L250,352 L282,322 L${CX},376 L352,316 L384,350 L424,296 L502,392" fill="none" stroke="url(#silver)" stroke-width="4" stroke-linejoin="round"/>
-        <path d="${road}" fill="none" stroke="url(#silver)" stroke-width="15" stroke-linecap="round"/>
-        ${lines([['A Record of', 34, 0], ['The Silver Path', 58, 58], ['in Wickermoor Hollow', 32, 42]], CX, 650, FELLI)}
-      </g>` + b.over + `
-      <g filter="url(#drop)"><rect x="-10" y="800" width="${W + 20}" height="50" fill="#2b221b"/></g>
-      <rect y="800" width="${W}" height="50" filter="url(#leather)" style="mix-blend-mode:multiply"/>
-      <path d="M0,808 H600 M0,842 H600" stroke="#a08a68" stroke-width="2.5" stroke-dasharray="9 6"/>
-      <g filter="url(#drop)" fill="none" stroke="url(#silver)" stroke-width="9"><rect x="396" y="786" width="66" height="78" rx="8"/><path d="M396,825 H470" stroke-width="6"/></g>
-      ${range(4).map(i => `<circle cx="${300 - i * 34}" cy="825" r="4.5" fill="#0c0906"/>`).join('')}`;
+    const b = board('#4a5766', 'leather', { scuffs: 1 });
+    seed = 88;
+    const [cx, cy, R] = [CX, 500, 196];
+    const pine = (x, y, h) => `<path d="M${x},${y - h} L${f1(x + h * .15)},${f1(y - h * .66)} L${f1(x + h * .08)},${f1(y - h * .67)} L${f1(x + h * .22)},${f1(y - h * .36)} L${f1(x + h * .11)},${f1(y - h * .38)} L${f1(x + h * .29)},${f1(y - h * .06)} H${f1(x + h * .04)} V${y} H${f1(x - h * .04)} V${f1(y - h * .06)} H${f1(x - h * .29)} L${f1(x - h * .11)},${f1(y - h * .38)} L${f1(x - h * .22)},${f1(y - h * .36)} L${f1(x - h * .08)},${f1(y - h * .67)} L${f1(x - h * .15)},${f1(y - h * .66)}Z"/>`;
+    const star = `<path d="${range(16).map(i => (i ? 'L' : 'M') + polar(cx, 408, i % 2 ? 9 : i % 4 ? 30 : i === 4 * 2 ? 74 : 56, i * 22.5 - 90)).join(' ')}Z"/>`;
+    const rays = range(24).map(i => { const a = i * 15 + 7.5; const [x1, y1] = polar(cx, 408, 46, a); const [x2, y2] = polar(cx, 408, i % 2 ? 66 : 84, a); return `<path d="M${x1},${y1} L${x2},${y2}"/>`; }).join('');
+    const hatch = (x1, y1, x2, y2, n, len) => range(n).map(i => { const t = i / (n - 1); const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; return `<path d="M${f1(x)},${f1(y)} l${f1(len * .5)},${f1(len * rnd(.8, 1.2))}"/>`; }).join('');
+    const scene = `<g fill="none" stroke="url(#silver)" stroke-width="2.4" stroke-linecap="round">${rays}
+        <path stroke-width="3.5" d="M100,560 L176,498 L206,520 L252,470 L${cx},530 L372,474 L412,512 L446,486 L530,556"/>
+        ${hatch(178, 502, 150, 524, 5, 26)}${hatch(254, 476, 226, 508, 6, 30)}${hatch(374, 480, 344, 510, 6, 30)}${hatch(448, 492, 426, 512, 4, 24)}
+        <path stroke-width="3" d="M100,590 Q200,540 300,560 M330,560 Q430,540 530,596 M108,640 Q170,592 262,604 M382,602 Q470,592 524,640"/></g>
+      <path d="M308,540 C322,552 352,556 350,570 C348,586 280,588 276,610 C272,634 392,640 396,668 C398,684 372,700 356,712 L232,712 C262,694 330,684 326,668 C320,648 226,640 230,608 C234,580 316,580 318,568 C319,560 304,552 304,540Z"/>
+      ${[[150, 634, 74], [186, 646, 92], [128, 664, 80], [472, 634, 78], [438, 650, 96], [502, 660, 82], [214, 598, 40], [408, 596, 44], [428, 590, 34]].map(p => pine(...p)).join('')}`;
+    const ring = `<circle cx="${cx}" cy="${cy}" r="${R + 14}" fill="none" stroke="url(#silver)" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="${R + 2}" fill="none" stroke="url(#silver)" stroke-width="2"/>`
+      + range(72).map(i => { const [x, y] = polar(cx, cy, R + 27, i * 5); return `<circle cx="${x}" cy="${y}" r="2.6"/>`; }).join('');
+    const frameS = (i, w) => `<rect x="${i + 28}" y="${i}" width="${W - i * 2 - 28}" height="${H - i * 2}" fill="none" stroke="url(#silver)" stroke-width="${w}"/>`;
+    return b.under + `<defs><clipPath id="roundel"><circle cx="${cx}" cy="${cy}" r="${R - 4}"/></clipPath></defs>
+      <circle cx="${cx}" cy="${cy}" r="${R + 34}" opacity=".3"/><g filter="url(#blind)"><circle cx="${cx}" cy="${cy}" r="${R + 38}" fill="none" stroke="#000" stroke-width="3"/></g>
+      <g filter="url(#foil)" fill="url(#silver)">${frameS(38, 4)}${frameS(48, 1.5)}${corners(FLEURON, 58)}<g clip-path="url(#roundel)">${star}${scene}</g>${ring}
+        ${lines([['A Record of', 32, 0], ['The Silver Path', 62, 62], ['in Wickermoor Hollow', 32, 40]], CX, 118, FELLI)}
+        ${text('Brother Caelan', CX, 810, 32, FELLI)}</g>` + b.over;
   },
 
   // The scholar's great survey: dark green morocco under a gilt mistletoe bough.
@@ -216,18 +238,25 @@ const COVERS = {
     };
   },
 
-  // The lord of the realm on his realm: midnight blue and silver, fans and rays.
+  // The lord of the realm on his realm: midnight cloth and silver, his house
+  // against the moon.
   'on-druskenvald'() {
-    const b = board('#231c40', 'cloth', { scuffs: .15, blotches: .3 });
-    const rays = range(25).map(i => { const a = 180 + i * 7.5; const [x1, y1] = polar(CX, 560, 118, a); const [x2, y2] = polar(CX, 560, i % 2 ? 176 : 212, a); return `<path d="M${x1},${y1} L${x2},${y2}" stroke="url(#silver)" stroke-width="${i % 2 ? 2.5 : 5}"/>`; }).join('');
-    const fan = range(5).map(i => `<path d="M0,${28 + i * 22} A${28 + i * 22},${28 + i * 22} 0 0 0 ${28 + i * 22},0" fill="none" stroke="url(#silver)" stroke-width="${i === 4 ? 5 : 2.5}"/>`).join('') + range(6).map(i => { const [x, y] = polar(0, 0, 114, i * 18); return `<path d="M0,0 L${x},${y}" stroke="url(#silver)" stroke-width="1.8"/>`; }).join('');
+    const b = board('#28214a', 'cloth', { scuffs: .4 });
+    const [mx, my] = [CX, 420];
+    const rays = range(41).map(i => { const a = 180 + i * 4.5; const [x1, y1] = polar(mx, my, 178, a); const [x2, y2] = polar(mx, my, 420, a); return `<path d="M${x1},${y1} L${x2},${y2}" stroke="url(#silver)" stroke-width="${i % 2 ? 1.6 : 4}"/>`; }).join('');
     const rect = (i, w) => `<rect x="${i + 28}" y="${i}" width="${W - i * 2 - 28}" height="${H - i * 2}" fill="none" stroke="url(#silver)" stroke-width="${w}"/>`;
-    return b.under + `<g filter="url(#foil)" fill="url(#silver)">${rect(36, 6)}${rect(48, 2)}${corners(fan, 48)}${rays}
-      <path d="M${CX - 100},560 A100,100 0 0 1 ${CX + 100},560Z"/>
-      <path d="M96,560 H532 M96,570 H532" stroke="url(#silver)" stroke-width="3"/></g>
-      <g fill="none" stroke="#1c1735" stroke-width="6">${[78, 56, 34].map(r => `<path d="M${CX - r},560 A${r},${r} 0 0 1 ${CX + r},560"/>`).join('')}</g>
-      <g filter="url(#foil)" fill="url(#silver)">${lines([['ON', 44, 0], ['DRUSKENVALD', 57, 62]], CX, 642, 'Limelight')}
-      ${lines([['PHILLIP DRUSKENVALD', 22, 0]], CX, 762, 'Limelight', 'letter-spacing="2"')}</g>` + b.over;
+    const steps = `<path d="M0,0 H76 V10 H52 V24 H38 V38 H24 V52 H10 V76 H0Z"/>`;
+    return {
+      svg: b.under + `<defs><clipPath id="sky"><rect x="86" y="58" width="456" height="506"/></clipPath></defs>
+        <g filter="url(#foil)" fill="url(#silver)">${rect(32, 6)}${rect(46, 1.8)}${corners(steps, 54)}<g clip-path="url(#sky)">${rays}<circle cx="${mx}" cy="${my}" r="166" fill="none" stroke="url(#silver)" stroke-width="3"/><circle cx="${mx}" cy="${my}" r="156"/></g></g>
+        <!--SHADOW0--><!--MAP0-->
+        <path d="M88,565 V546 Q190,512 ${CX},508 Q440,512 540,546 V565Z" fill="#151029"/>
+        <g filter="url(#foil)" fill="url(#silver)"><path d="M86,566 H542 M86,576 H542" stroke="url(#silver)" stroke-width="3"/>
+        ${lines([['ON', 40, 0], ['DRUSKENVALD', 58, 64]], CX, 636, 'Limelight')}<path d="M${CX - 120},730 H${CX - 16} M${CX + 16},730 H${CX + 120}" stroke="url(#silver)" stroke-width="2.5"/><path d="M${CX},720 l9,10 l-9,10 l-9,-10z"/>
+        ${text('Phillip Druskenvald', CX, 784, 27, 'Limelight')}</g>` + b.over,
+      art: [mapArt(['estate'], [172, 236, 284])],
+      artFill: 'silver', shadow: '#151029',
+    };
   },
 
   // The gambler's handbook: the back of a card, a poster's lettering, two dice.
@@ -267,65 +296,105 @@ const COVERS = {
       <path d="M${CX - 62},596 Q${CX - 40},570 ${CX - 6},564" stroke="#f0a0a0" stroke-width="5" stroke-linecap="round" fill="none" opacity=".6"/>` + b.over;
   },
 
-  // Nothing on it is straight: teal cloth and the crooked seed taking root.
+  // Nothing on it is straight: teal cloth, a gnarled tree and the crooked
+  // seed it grew from.
   crookedness() {
-    const b = board('#28545a', 'cloth', { scuffs: .4 });
+    const b = board('#245057', 'cloth', { scuffs: .5 });
     seed = 63;
-    const ring = (r, w) => { const pts = range(72).map(i => { const a = i * 5; return polar(CX, 470, r * (1 + .07 * Math.sin(a * Math.PI / 60 + r / 30) + .045 * Math.sin(a * Math.PI / 36 + r / 17)), a); }); return `<path d="M${pts.join(' L')}Z" fill="none" stroke="url(#gold)" stroke-width="${w}" stroke-linejoin="round"/>`; };
-    const roots = range(7).map(i => tree(CX + (i - 3) * 7, 500, 40, Math.PI / 2 + (i - 3) * -.27, 6, 3)).join('');
-    const sprout = tree(CX - 2, 426, 42, -Math.PI / 2 - .25, 6, 3);
-    return b.under + gilt(`<path d="M74,58 L548,34 L566,838 L58,868Z M90,76 L532,52 L548,822 L76,850Z" fill="none" stroke="url(#gold)" stroke-width="4"/>`
-      + ring(206, 3) + ring(192, 1.6)
-      + `<g fill="none" stroke="url(#gold)" stroke-linecap="round">${roots}${sprout}</g><path d="M${CX - 4},414 C${CX + 46},430 ${CX + 40},496 ${CX + 6},512 C${CX - 40},502 ${CX - 46},440 ${CX - 4},414Z"/><path d="M${CX + 2},426 C${CX - 16},456 ${CX + 18},474 ${CX},504" fill="none" stroke="#1d4045" stroke-width="5"/>`
-      + `<g transform="rotate(-4 ${CX} 160)">${lines([['On the', 36, 0], ['Crookedness', 66, 64]], CX, 126, FELLI)}</g><g transform="rotate(3 ${CX} 730)">${lines([['of the World', 50, 0]], CX, 738, FELLI)}${lines([['Doctor Aldric Vorn', 27, 0]], CX, 794, FELLI)}</g>`) + b.over;
+    const crooked = (t, y, size) => { let was = 0; return `<text x="${CX}" y="${y}" font-size="${size}" font-family="Fell" text-anchor="middle" letter-spacing="2" rotate="${[...t].map(() => f1(rnd(-11, 11))).join(' ')}" dy="${[...t].map(() => { const to = f1(rnd(-5, 5)); const by = f1(to - was); was = to; return by; }).join(' ')}">${t}</text>`; };
+    const roots = range(9).map(i => tree(CX - 14 + (i - 4) * 6, 566, 38, Math.PI / 2 + (i - 4) * -.27, 6.5, 3)).join('');
+    const moon = `<path d="M${CX + 60},236 A186,186 0 1 0 ${CX + 176},468 A170,170 0 1 1 ${CX + 60},236Z" transform="rotate(-14 ${CX} 420)"/>`;
+    return {
+      svg: b.under + gilt(`<path d="M74,52 L552,32 L566,846 L56,868Z" fill="none" stroke="url(#gold)" stroke-width="6"/><path d="M89,70 L537,50 L549,829 L73,851Z" fill="none" stroke="url(#gold)" stroke-width="2"/>`
+        + `<g transform="rotate(-3 ${CX} 140)">${text('On the', CX, 116, 36, FELLI)}${crooked('Crookedness', 180, 70)}</g>` + moon
+        + `<g fill="none" stroke="url(#gold)" stroke-linecap="round">${roots}</g>`
+        + `<g transform="rotate(2.5 ${CX} 760)">${crooked('of the World', 756, 54)}${text('Doctor Aldric Vorn', CX, 806, 27, FELLI)}</g>`)
+        + `<!--MAP0-->` + gilt(`<path d="M${CX - 20},532 C${CX + 18},540 ${CX + 16},588 ${CX - 10},604 C${CX - 48},592 ${CX - 52},546 ${CX - 20},532Z"/><path d="M${CX - 16},544 C${CX - 32},564 ${CX - 2},574 ${CX - 16},594" fill="none" stroke="#1a3c42" stroke-width="4.5"/>`) + b.over,
+      art: [mapArt(['oak'], [204, 268, 292], true)],
+    };
   },
 
-  // A knight turned abbot: near-black leather, one rose, his initials.
+  // A knight turned abbot: near-black leather, his sword bound in briar, and
+  // the rose that bound it.
   'renathyrs-journal'() {
-    const b = board('#3d1014', 'leather', { scuffs: 1, blotches: .9 });
-    const thorn = (x, y, d) => `<path d="M${x},${y} l${d * 17},-9 l${-d * 13},20Z"/>`;
-    const sword = `<path d="M${CX - 9},470 L${CX - 6},742 L${CX},768 L${CX + 6},742 L${CX + 9},470Z"/><path d="M${CX},480 V740" stroke="#3a1013" stroke-width="2"/><path d="M${CX - 5},176 h10 v80 h-10z"/><circle cx="${CX}" cy="166" r="14"/><path d="M${CX - 84},262 Q${CX},238 ${CX + 84},262 L${CX + 80},276 Q${CX},256 ${CX - 80},276Z"/>`;
-    const briar = side => `<path d="M${CX},748 C${CX + side * 130},700 ${CX + side * 170},600 ${CX + side * 150},480 C${CX + side * 138},400 ${CX + side * 170},330 ${CX + side * 178},290" fill="none" stroke="#000" stroke-width="7"/>` + [[118, 672, 1], [152, 600, -1], [156, 520, 1], [148, 440, -1], [160, 360, 1]].map(([x, y, d]) => thorn(CX + side * x, y, side * d)).join('')
-      + [[140, 640, 20], [158, 480, -10], [152, 390, 200]].map(([x, y, r]) => `<g transform="translate(${CX + side * x} ${y}) scale(${side} 1) rotate(${r})"><path d="${leaf(46, 14)}"/></g>`).join('');
-    return b.under + `<g filter="url(#blind)"><rect x="72" y="44" width="${W - 116}" height="${H - 88}" fill="none" stroke="#000" stroke-width="6"/>${briar(1)}${briar(-1)}</g>
-      <g filter="url(#foil)" fill="url(#silver)" opacity=".9">${sword}</g>
-      <g filter="url(#drop)">${rose(CX, 372, 104, '#6d0d14', '#8f1720', '#24060a')}</g>`
-      + gilt(lines([['Renathyr’s Journal', 45, 0]], CX, 120, 'Pirata One') + lines([['M . R .', 34, 0]], CX, 824, FELL), 'opacity=".92"') + b.over;
+    const b = board('#34151a', 'leather', { scuffs: 1 });
+    seed = 31;
+    const sword = `<path d="M${CX - 15},392 L${CX - 11},720 L${CX},762 L${CX + 11},720 L${CX + 15},392Z"/><path d="M${CX - 3.5},400 L${CX - 1},690 L${CX + 1},690 L${CX + 3.5},400Z" fill="#2a1216"/>
+      <path d="M${CX - 9},196 H${CX + 9} L${CX + 7},318 H${CX - 7}Z"/>${range(9).map(i => `<path d="M${CX - 9},${208 + i * 12} l18,-7" stroke="#2a1216" stroke-width="3"/>`).join('')}
+      <path d="M${CX},150 l15,9 l6,15 l-6,15 l-15,9 l-15,-9 l-6,-15 l6,-15z"/><circle cx="${CX}" cy="174" r="8" fill="#7d0f18"/>
+      <path d="M${CX - 122},300 q8,-18 24,-12 Q${CX - 40},318 ${CX},318 Q${CX + 40},318 ${CX + 98},288 q16,-6 24,12 q-4,16 -20,14 Q${CX + 46},338 ${CX},340 Q${CX - 46},338 ${CX - 102},314 q-16,2 -20,-14Z"/>`;
+    // The briar crosses the blade and passes behind it by turns.
+    const wind = t => [CX + 52 * Math.sin(t * Math.PI * 2 * 1.75 + .4) * (1 - t * .45), 440 + t * 300];
+    const piece = (from, to) => { const pts = range(15).map(i => wind(from + (to - from) * i / 14).map(f1)); return `M${pts.join(' L')}`; };
+    const turn = n => (n - .4 / Math.PI) / 3.5; // where it crosses the middle
+    const briar = d => `<path d="${d}" fill="none" stroke="#0b0504" stroke-width="13" stroke-linecap="round" opacity=".55"/><path d="${d}" fill="none" stroke="#3f4a2a" stroke-width="9" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#7d8a52" stroke-width="2.5" stroke-linecap="round" transform="translate(-1.5 -1.5)"/>`;
+    const quarter = .5 / 3.5;
+    const behind = [1, 3].map(n => piece(Math.max(0, turn(n) - quarter), Math.min(1, turn(n) + quarter)));
+    const front = [0, 2, 4].map(n => piece(Math.max(0, turn(n) - quarter), Math.min(1, turn(n) + quarter)));
+    const thorns = range(11).map(i => { const t = .05 + i * .088; const [x, y] = wind(t); const d = i % 2 ? 1 : -1; return `<path d="M${f1(x)},${f1(y - 6)} l${d * 17},-8 l${-d * 12},17Z" fill="#59643a"/>`; }).join('');
+    const leaves = [[.13, 25, 1], [.42, 160, 1], [.7, 20, .85], [.27, 200, .8]].map(([t, a, k]) => { const [x, y] = wind(t); return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${a}) scale(${k})" filter="url(#drop)"><path d="${leaf(62, 19)}" fill="#46532c" stroke="#8c985f" stroke-width="1.5"/><path d="M4,0 H56 M16,0 l8,-8 M16,0 l8,8 M30,0 l8,-8 M30,0 l8,8" stroke="#8c985f" stroke-width="1.6" fill="none"/></g>`; }).join('');
+    return b.under + `<g filter="url(#blind)"><rect x="66" y="38" width="${W - 104}" height="${H - 76}" fill="none" stroke="#000" stroke-width="7"/><rect x="82" y="54" width="${W - 136}" height="${H - 108}" fill="none" stroke="#000" stroke-width="2"/></g>
+      ${behind.map(briar).join('')}<g filter="url(#drop)"><g filter="url(#foil)" fill="url(#silver)">${sword}</g></g>${front.map(briar).join('')}${thorns}${leaves}
+      <g filter="url(#drop)">${rose(CX, 400, 112, ['#2c0206', '#7c0d17', '#c22a35'])}</g>`
+      + gilt(text('Renathyr’s Journal', CX, 122, 52, 'Pirata One') + text('M . R .', CX, 816, 32, FELL)) + b.over;
   },
 
-  // Scripture for the faithful: crimson velvet, gilt metalwork, a jewelled rose.
+  // Scripture for the faithful: crimson velvet, gilt metalwork, the rose in
+  // a window like a chapel's.
   'crimson-writings'() {
-    const b = board('#9c1420', 'cloth', { scuffs: .1, blotches: .4 });
-    const metal = (d, extra = '') => `<g filter="url(#drop)"><path d="${d}" fill="url(#gold)" stroke="#5f4015" stroke-width="2" ${extra}/></g>`;
-    const gem = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="#6b4a1a"/><circle cx="${x}" cy="${y}" r="${r}" fill="#7d0812"/><ellipse cx="${x - r * .3}" cy="${y - r * .35}" rx="${r * .35}" ry="${r * .22}" fill="#ffc3c3" opacity=".85"/>`;
-    const corner = corners(`<g filter="url(#drop)"><path d="M-14,-14 H128 C120,8 96,6 92,28 C110,40 96,62 76,52 C74,66 66,74 52,76 C62,96 40,110 28,92 C6,96 8,120 -14,128Z" fill="url(#gold)" stroke="#5f4015" stroke-width="2"/></g><path d="M6,6 H86 M6,6 V86 M12,12 L50,50" stroke="#6b4a1a" stroke-width="3" fill="none"/>${gem(34, 34, 12)}`, 50);
-    const lobes = range(8).map(i => { const [x, y] = polar(CX, 455, 132, i * 45); return `<circle cx="${x}" cy="${y}" r="46"/>`; }).join('');
-    const gems = range(8).map(i => { const [x, y] = polar(CX, 455, 150, i * 45); return gem(x, y, 11); }).join('');
-    const pearls = range(40).map(i => { const [x, y] = polar(CX, 455, 116, i * 9); return `<circle cx="${x}" cy="${y}" r="4.4" fill="#f5e6c4" stroke="#6b4a1a"/>`; }).join('');
-    return b.under + gilt(`<rect x="100" y="72" width="428" height="756" fill="none" stroke="url(#gold)" stroke-width="3"/>`) + corner
-      + `<g filter="url(#drop)" fill="url(#gold)" stroke="#5f4015" stroke-width="2">${lobes}</g><circle cx="${CX}" cy="455" r="128" fill="url(#gold)"/><circle cx="${CX}" cy="455" r="108" fill="#3a0509"/>${pearls}${gems}
-      ${rose(CX, 455, 92, '#8d0d18', '#c01b28', '#3a0509')}`
-      + gilt(lines([['The Crimson', 55, 0]], CX, 218, 'Uncial Antiqua') + lines([['Writings', 66, 0]], CX, 722, 'Uncial Antiqua') + lines([['Collected by the faithful', 27, 0]], CX, 772, FELLI)) + b.over;
+    const b = board('#8f1420', 'cloth', { scuffs: .25 });
+    seed = 12;
+    const cy = 450;
+    const gem = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="#6b4a1a"/><circle cx="${x}" cy="${y}" r="${r}" fill="#7d0812"/><circle cx="${x}" cy="${y}" r="${r * .6}" fill="#c21f2e" opacity=".7"/><ellipse cx="${x - r * .3}" cy="${y - r * .35}" rx="${r * .35}" ry="${r * .22}" fill="#ffd9d9" opacity=".9"/>`;
+    const scroll = `<path d="M46,14 C78,14 92,34 80,48 C70,58 56,48 64,38 M14,46 C14,78 34,92 48,80 C58,70 48,56 38,64 M30,30 L62,62" fill="none" stroke="#5f4015" stroke-width="3.5" stroke-linecap="round"/>`;
+    const corner = corners(`<g filter="url(#drop)"><path d="M-14,-14 H138 L126,2 L104,6 C104,26 100,34 88,40 C96,60 84,84 62,86 C60,92 50,98 40,88 C34,100 26,104 6,104 L2,126 L-14,138Z" fill="url(#gold)" stroke="#5f4015" stroke-width="2"/></g>${scroll}${gem(20, 20, 13)}`, 50);
+    const petal = (a, r1, r2, w, extra) => { const m = (r1 + r2) / 2; return `<path transform="rotate(${a} ${CX} ${cy})" d="M${CX},${cy - r1} C${CX - w},${cy - r1 - (m - r1) * .4} ${CX - w},${cy - m} ${CX},${cy - r2} C${CX + w},${cy - m} ${CX + w},${cy - r1 - (m - r1) * .4} ${CX},${cy - r1}Z" ${extra}/>`; };
+    const points = `M${range(24).map(i => polar(CX, cy, i % 2 ? 172 : 200, i * 15 - 90)).join(' L')}Z`;
+    const windowRose = `<g filter="url(#drop)"><path d="${points}" fill="url(#gold)" stroke="#5f4015" stroke-width="2" stroke-linejoin="round"/></g>
+      <circle cx="${CX}" cy="${cy}" r="166" fill="none" stroke="#5f4015" stroke-width="2.5"/>
+      ${range(12).map(i => petal(i * 30, 108, 160, 21, 'fill="#4a060d" stroke="#5f4015" stroke-width="3"') + petal(i * 30, 116, 150, 12, 'fill="#a81624"') + petal(i * 30, 124, 138, 5, 'fill="#ff8d8d" opacity=".6"')).join('')}
+      ${range(12).map(i => { const [x, y] = polar(CX, cy, 152, i * 30 + 15 - 90); return gem(x, y, 5); }).join('')}
+      <circle cx="${CX}" cy="${cy}" r="106" fill="url(#gold)" stroke="#5f4015" stroke-width="2"/>${range(48).map(i => { const [x, y] = polar(CX, cy, 99, i * 7.5); return `<circle cx="${x}" cy="${y}" r="3.8" fill="#f7ead0" stroke="#6b4a1a"/>`; }).join('')}
+      <circle cx="${CX}" cy="${cy}" r="91" fill="#1d0205"/>`;
+    return b.under + gilt(`<rect x="100" y="72" width="428" height="756" fill="none" stroke="url(#gold)" stroke-width="3"/><rect x="108" y="80" width="412" height="740" fill="none" stroke="url(#gold)" stroke-width="1.2"/>`) + corner
+      + windowRose + rose(CX, cy, 88, ['#3d0308', '#940e1c', '#c9303c'])
+      + gilt(lines([['The Crimson', 55, 0]], CX, 212, 'Uncial Antiqua') + lines([['Writings', 66, 0]], CX, 728, 'Uncial Antiqua') + lines([['Collected by the faithful', 27, 0]], CX, 774, FELLI)) + b.over;
   },
 
-  // Not a book at all: loose leaves folded in parchment and tied with twine.
+  // Not a book at all: the loose leaves themselves, tied up with twine and
+  // given a label.
   'monastery-notes'() {
-    seed = 15;
-    const sheet = (x, y, w, h, rot, c) => `<g transform="rotate(${rot} 300 450)"><g filter="url(#torn)"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/></g></g>`;
-    const twine = d => `<path d="${d}" stroke="#2a1a0c" stroke-width="11" fill="none" opacity=".45" transform="translate(3 6)" filter="url(#blur3)"/><path d="${d}" stroke="#a5854f" stroke-width="9" fill="none"/><path d="${d}" stroke="#5f4522" stroke-width="9" fill="none" stroke-dasharray="3 6"/>`;
-    const b = board('#4d4030', 'paper', { hinge: false, scuffs: .3 });
-    return `<rect width="${W}" height="${H}" fill="#2b2118"/><rect width="${W}" height="${H}" filter="url(#cloth)" style="mix-blend-mode:multiply"/>`
-      + sheet(48, 40, 506, 806, 3.2, '#a98a55') + sheet(46, 46, 506, 806, -2.6, '#bd9e66') + sheet(44, 44, 512, 812, .4, '#cfb27a')
-      + `<rect x="44" y="44" width="512" height="812" filter="url(#paper)" style="mix-blend-mode:multiply" opacity=".8"/><rect x="44" y="44" width="512" height="812" filter="url(#blotch)" opacity=".16"/>
-      <path d="M44,300 L556,292" stroke="#6d5128" stroke-width="2" opacity=".6"/><path d="M44,303 L556,295" stroke="#fff" stroke-width="2" opacity=".25"/>
-      <g filter="url(#ink)" fill="#2c1b0b">${lines([['Notes', 88, 0], ['from the', 34, 66], ['Monastery', 60, 82]], 300, 184, 'Homemade Apple')}</g>
-      <g transform="translate(300 730) rotate(14)" filter="url(#ink)" opacity=".8"><g transform="scale(1.5)">${rose(0, 0, 44, '#c2a266', '#cdb079', '#6e1713')}</g></g>`
-      + twine('M-10,494 Q300,506 610,488') + twine('M-10,516 Q300,528 610,512')
-      + twine('M306,510 C230,430 190,470 214,500 C236,522 280,514 306,510 C380,440 430,462 408,498 C390,524 340,516 306,510') + twine('M306,510 C290,560 262,590 250,622') + twine('M306,510 C330,556 350,574 356,612')
-      + `<circle cx="306" cy="510" r="13" fill="#8a6b3a" stroke="#4b3516" stroke-width="3"/>`
-      + `<rect width="${W}" height="${H}" fill="url(#vig)" opacity=".8"/>`;
+    const leafOf = (rot, dx, dy, n) => `<g transform="translate(${dx} ${dy}) rotate(${rot} 300 450)" filter="url(#drop)"><!--PICTURE${n}--></g>`;
+    const cord = d => `<path d="${d}" stroke="#000" stroke-width="10" fill="none" opacity=".5" transform="translate(3 6)" filter="url(#blur3)"/><path d="${d}" stroke="#6b4e27" stroke-width="10" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#c9a768" stroke-width="8" fill="none" stroke-dasharray="5 2.5"/><path d="${d}" stroke="#ecd7a2" stroke-width="2" fill="none" stroke-dasharray="4 3.5" transform="translate(-1 -2)"/>`;
+    const tag = `<path d="M176,520 L206,494 H470 V640 H206 L176,614Z" fill="#ead9b0" stroke="#7a5c30" stroke-width="2"/>`;
+    return {
+      svg: `<rect width="${W}" height="${H}" fill="#33251a"/><rect width="${W}" height="${H}" filter="url(#leather)" style="mix-blend-mode:multiply"/>`
+        + leafOf(5, 8, 4, 1) + leafOf(-3.5, -6, 2, 1) + leafOf(.8, 0, 0, 0)
+        + cord('M196,-10 Q190,450 202,910') + cord('M-10,434 Q300,446 610,428')
+        + cord('M200,438 C120,350 76,398 108,430 C134,452 176,446 200,438 C262,358 318,372 298,414 C282,444 232,446 200,438') + cord('M200,440 C186,492 160,508 148,548') + cord('M200,440 C206,470 196,520 196,556')
+        + `<g transform="rotate(-5 320 560) translate(16 6)"><g filter="url(#drop)">${tag}</g><path d="M176,520 L206,494 H470 V640 H206 L176,614Z" filter="url(#paper)" style="mix-blend-mode:multiply"/><circle cx="196" cy="567" r="9" fill="#33251a" stroke="#a57e42" stroke-width="4"/><g filter="url(#ink)" fill="#2c1b0b">${lines([['Notes from the', 27, 0], ['Monastery', 42, 58]], 338, 548, 'Homemade Apple')}</g></g>`
+        + `<circle cx="200" cy="438" r="12" fill="#a5854f" stroke="#5f4522" stroke-width="3"/><rect width="${W}" height="${H}" fill="url(#vig)" opacity=".7"/>`,
+      pictures: [picture('monastery-notes/01', null, [44, 40, 512, 820]), picture('monastery-notes/02', null, [44, 40, 512, 820])],
+    };
   },
 };
+
+// Cuts places out of the village map along their outlines (village.json) and
+// turns them into two masks: the engraving, and the solid shape behind it.
+async function engrave({ id: ids, place: [x, y, w], lines }) {
+  const { VILLAGE_PLACES, VILLAGE_MAP } = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/data/village.json')));
+  const shape = ids.map(id => VILLAGE_PLACES.find(p => p.id === id).shape).join(' ');
+  const pts = [...shape.matchAll(/(\d+),(\d+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+  const [left, top] = [0, 1].map(i => Math.min(...pts.map(p => p[i])) - 6);
+  const [width, height] = [0, 1].map(i => Math.max(...pts.map(p => p[i])) + 6 - [left, top][i]);
+  const size = { width: width * 6, height: height * 6 };
+  const cut = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="${left} ${top} ${width} ${height}"><rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#000"/><path d="${shape}" fill="#fff" stroke="#fff" stroke-width="${lines ? 4 : 0}"/></svg>`);
+  const solid = await sharp(cut).png().toBuffer();
+  let art = sharp(path.join(DOCS, VILLAGE_MAP.image)).extract({ left, top, width, height }).greyscale().resize({ ...size, kernel: 'cubic' }).blur(2.2);
+  art = lines ? art.linear(-9, 620) : art.linear(7, -300);
+  const ink = await sharp(await art.toColourspace('srgb').png().toBuffer()).composite([{ input: solid, blend: 'multiply' }]).png().toBuffer();
+  return { ink, solid, place: [x, y, w, Math.round(w * height / width)] };
+}
 
 // ── Drawing them ──────────────────────────────────────────────────
 const fontFace = (name, file, extra = '') => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${fs.readFileSync(file).toString('base64')});${extra}}`;
@@ -342,13 +411,20 @@ const pkg = (id, weight = 400) => path.join(path.dirname(require.resolve(`@fonts
     if (wanted.length && !wanted.includes(id)) continue;
     const made = draw();
     let svg = made.svg || made;
-    if (made.pictures) {
-      const tags = await Promise.all(made.pictures.map(async ({ file, drawing, box: [left, top, width, height], place: [x, y, w, h] }) => {
-        const cropped = sharp(path.join(DOCS, 'books', `${file}.webp`)).extract({ left, top, width, height });
-        const cut = await (drawing ? cropped.greyscale().linear(1.75, -75) : cropped).png().toBuffer();
-        return `<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,${cut.toString('base64')}" style="mix-blend-mode:multiply"/>`;
-      }));
-      svg = svg.replace('<!--PICTURES-->', tags.join(''));
+    const tag = (png, [x, y, w, h], extra = '') => `<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,${png.toString('base64')}" ${extra}/>`;
+    const tags = await Promise.all((made.pictures || []).map(async ({ file, drawing, box, place }) => {
+      let img = sharp(path.join(DOCS, 'books', `${file}.webp`));
+      if (box) { const [left, top, width, height] = box; img = img.extract({ left, top, width, height }); }
+      const png = await (drawing ? img.greyscale().linear(1.75, -75) : img).png().toBuffer();
+      return tag(png, place, box ? 'style="mix-blend-mode:multiply"' : '');
+    }));
+    // Each numbered spot gets its own picture; the rest go in together.
+    svg = svg.replace('<!--PICTURES-->', tags.join('')).replace(/<!--PICTURE(\d)-->/g, (_, n) => tags[n]);
+    for (const [n, art] of (made.art || []).entries()) {
+      const { ink, solid, place } = await engrave(art);
+      const stamp = (id, png, fill, extra) => `<mask id="${id}">${tag(png, place)}</mask><g ${extra}><rect x="${place[0]}" y="${place[1]}" width="${place[2]}" height="${place[3]}" fill="${fill}" mask="url(#${id})"/></g>`;
+      svg = svg.replace(`<!--SHADOW${n}-->`, () => stamp(`solid${n}`, solid, made.shadow, ''))
+        .replace(`<!--MAP${n}-->`, () => stamp(`ink${n}`, ink, `url(#${made.artFill || 'gold'})`, 'filter="url(#foil)"'));
     }
     await page.setContent(`<style>${css} body{margin:0} svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${DEFS}${svg}</svg>`);
     await page.evaluate(() => document.fonts.ready);
