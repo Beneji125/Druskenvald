@@ -3,7 +3,7 @@
     "history": {
       "title": "A History and Account of Wickermoor Hollow",
       "author": "Wendel Aldous Crane, Mayor",
-      "cover": "#3f2a1a",
+      "cover": "books/history/cover.webp",
       "pages": [
         "books/history/01.webp",
         "books/history/02.webp",
@@ -15,7 +15,7 @@
     "childlore": {
       "title": "Childlore of Druskenvald",
       "author": "Caleb Wolcott",
-      "cover": "#27382a",
+      "cover": "books/childlore/cover.webp",
       "pages": [
         {
           "heading": "Childlore of Druskenvald",
@@ -46,7 +46,7 @@
     "silver-path": {
       "title": "A Record of the Silver Path in Wickermoor Hollow",
       "author": "Brother Caelan",
-      "cover": "#343b45",
+      "cover": "books/silver-path/cover.webp",
       "pages": [
         "books/silver-path/01.webp",
         "books/silver-path/02.webp",
@@ -56,7 +56,7 @@
     "golden-bough": {
       "title": "The Golden Bough",
       "author": "James George Frazer, Fellow of Gandorhal",
-      "cover": "#4b3a12",
+      "cover": "books/golden-bough/cover.webp",
       "pages": [
         "books/golden-bough/01.webp",
         "books/golden-bough/02.webp",
@@ -84,7 +84,7 @@
     "hazardous-fauna": {
       "title": "On the Hazardous Fauna of Wickermoor Hollow",
       "author": "A field naturalist",
-      "cover": "#2e3718",
+      "cover": "books/hazardous-fauna/cover.webp",
       "pages": [
         "books/hazardous-fauna/01.webp",
         "books/hazardous-fauna/02.webp",
@@ -94,7 +94,7 @@
     "folk-tales": {
       "title": "Three Folk Tales",
       "author": "An illuminator’s working copy",
-      "cover": "#4a2416",
+      "cover": "books/folk-tales/cover.webp",
       "pages": [
         "books/folk-tales/01.webp",
         "books/folk-tales/02.webp",
@@ -104,7 +104,7 @@
     "on-druskenvald": {
       "title": "On Druskenvald",
       "author": "Phillip Druskenvald",
-      "cover": "#2b2140",
+      "cover": "books/on-druskenvald/cover.webp",
       "pages": [
         "books/on-druskenvald/01.webp",
         "books/on-druskenvald/02.webp"
@@ -113,7 +113,7 @@
     "gambling": {
       "title": "Gambling and You",
       "author": "Elias Greaves",
-      "cover": "#571a1a",
+      "cover": "books/gambling/cover.webp",
       "pages": [
         "books/gambling/01.webp",
         "books/gambling/02.webp",
@@ -123,7 +123,7 @@
     "bargains": {
       "title": "Bargains with Higher Powers",
       "author": "C. Mourne, Esq.",
-      "cover": "#1f1f24",
+      "cover": "books/bargains/cover.webp",
       "pages": [
         "books/bargains/01.webp",
         "books/bargains/02.webp",
@@ -134,7 +134,7 @@
     "crookedness": {
       "title": "On the Crookedness of the World",
       "author": "Doctor Aldric Vorn",
-      "cover": "#1d3438",
+      "cover": "books/crookedness/cover.webp",
       "pages": [
         "books/crookedness/01.webp",
         "books/crookedness/02.webp",
@@ -145,7 +145,7 @@
     "renathyrs-journal": {
       "title": "Renathyr’s Journal",
       "author": "Marius Renathyr",
-      "cover": "#4a1216",
+      "cover": "books/renathyrs-journal/cover.webp",
       "pages": [
         "books/renathyrs-journal/01.webp",
         "books/renathyrs-journal/02.webp",
@@ -162,7 +162,7 @@
     "crimson-writings": {
       "title": "The Crimson Writings",
       "author": "Collected by the faithful",
-      "cover": "#6b1a20",
+      "cover": "books/crimson-writings/cover.webp",
       "pages": [
         "books/crimson-writings/01.webp",
         "books/crimson-writings/02.webp"
@@ -175,7 +175,7 @@
     "monastery-notes": {
       "title": "Notes from the Monastery",
       "author": "Unsigned",
-      "cover": "#4d4030",
+      "cover": "books/monastery-notes/cover.webp",
       "pages": [
         "books/monastery-notes/01.webp",
         "books/monastery-notes/02.webp"

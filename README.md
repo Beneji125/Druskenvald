@@ -57,6 +57,7 @@ source-assets/    Large working files, not part of the published site
   MAP_Druskenvald_Sources.xcf        GIMP source — the main map's paths/vectors
   MAP_Wickermoor_Hollow_Sources.xcf  GIMP source — Wickermoor Hollow's
   crooked_moon_reference.md     full lore/rules reference document
+  book-covers/     covers.js, which draws the bookstore's covers
   originals/       full-quality masters of everything optimize_assets.py
                    has compressed (same folder layout as docs/)
   crooked-house/   maps 12.1-12.4 (clean and gridded) and the Lockwood
@@ -167,7 +168,8 @@ glance, but this repository and the links in it are public.
 ## Adding a book to the bookstore
 
 Books are `BOOKS` in `src/data/books.json`: a `title`, an `author`, a `cover`
-colour and `pages`, shown in the order listed. A page is either a picture
+picture (2:3, with the title lettered on it; the current ones are drawn by
+`source-assets/book-covers/covers.js`) and `pages`, shown in the order listed. A page is either a picture
 (`"books/gambling/01.webp"`, under `docs/`) or text
 (`{ "heading": "…", "html": "<p>…</p>" }`). Page pictures are WebP at quality
 80, made from the originals in Google Drive, which aren't kept here.

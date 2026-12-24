@@ -1815,41 +1815,24 @@
   #bookshop-content .codex-section-title { margin-top: 3rem; }
   .book-shelf {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(165px, 42%), 1fr));
-    gap: 2.2rem 1.4rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(180px, 42%), 1fr));
+    gap: 2.2rem 1.8rem;
     margin-top: 1.8rem;
   }
   .book-cover {
-    position: relative;
-    display: flex; flex-direction: column; align-items: center;
-    aspect-ratio: 2 / 3;
-    padding: 1.6rem 1.1rem 1.1rem 1.5rem;
-    border: none; border-radius: 3px 6px 6px 3px;
-    color: var(--gold);
-    /* Leather: a darker spine, and light falling from the top left. */
-    background:
-      linear-gradient(to right, rgba(0,0,0,0.5) 0, rgba(0,0,0,0.12) 9px, rgba(255,255,255,0.08) 11px, rgba(0,0,0,0.25) 14px, transparent 20px),
-      radial-gradient(ellipse at 35% 15%, rgba(255,235,200,0.14), rgba(0,0,0,0.38)),
-      var(--cover);
-    box-shadow: 4px 5px 0 -1px #b89f73, 5px 6px 0 0 #2a1c10, 8px 14px 20px rgba(0,0,0,0.6);
-    cursor: pointer;
+    display: block; padding: 0;
+    background: none; border: none; cursor: pointer;
     transition: transform 0.25s ease;
   }
-  .book-cover::after {
-    content: ''; position: absolute; inset: 0.7rem 0.7rem 0.7rem 1.4rem;
-    border: 1px solid var(--gold-dim); outline: 1px solid var(--gold-dim); outline-offset: -4px;
-    opacity: 0.6; pointer-events: none;
+  /* The pages show at the right and below, over a dark back board. */
+  .book-cover img {
+    display: block; width: 100%; height: auto;
+    border-radius: 3px 6px 6px 3px;
+    box-shadow: 4px 5px 0 -1px #b89f73, 5px 6px 0 0 #2a1c10, 8px 14px 20px rgba(0,0,0,0.6);
   }
   .book-cover:hover, .book-cover:focus-visible { transform: translateY(-6px); }
-  .book-cover:focus-visible { outline: 1px dashed var(--gold); outline-offset: 6px; }
-  .book-cover-title {
-    margin: auto 0; padding: 0 0.2rem;
-    font-family: 'Cinzel', serif; font-size: 0.92rem; line-height: 1.4;
-    color: var(--cream); overflow-wrap: anywhere;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
-  }
-  .book-cover-author { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.88rem; line-height: 1.25; }
-  .book-cover-place { margin-top: 0.5rem; padding-bottom: 0.4rem; font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.06em; }
+  .book-cover:focus-visible { outline: 1px dashed var(--gold); outline-offset: 8px; }
+  .book-cover-place { display: block; margin-top: 1.1rem; font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.06em; color: var(--gold); }
 
   .book-bar {
     position: relative; flex-shrink: 0;
@@ -1925,19 +1908,21 @@
   .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .village-place { cursor: pointer; outline: none; }
   .village-place path {
-    fill: transparent; stroke: transparent; stroke-width: 4; stroke-linejoin: round;
+    fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-linejoin: round;
     transition: fill 0.2s, stroke 0.2s;
   }
+  /* Written in ink, like the map itself, on ground lightened just enough. */
   .village-place text {
-    font-family: 'Cinzel', serif; font-size: 23px; font-weight: 600; text-anchor: middle;
-    fill: #f3e6c8; stroke: #140d06; stroke-width: 6px; stroke-linejoin: round; paint-order: stroke;
+    font-family: 'IM Fell English', serif; font-style: italic; font-size: 27px; text-anchor: middle;
+    fill: #1c1006; stroke: #cdb988; stroke-opacity: 0.8; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke;
+    transition: fill 0.2s, stroke 0.2s;
   }
   @media (hover: hover) {
-    .village-place:hover path { fill: rgba(255,214,130,0.25); stroke: var(--gold); }
-    .village-place:hover text { fill: #ffd98a; }
+    .village-place:hover path { fill: rgba(255,206,110,0.3); stroke: #ffe2a0; }
+    .village-place:hover text { fill: #7a120c; stroke: #f0dca8; stroke-opacity: 1; }
   }
-  .village-place:focus-visible path, .village-place.current path { fill: rgba(255,214,130,0.3); stroke: #ffd98a; }
-  .village-place:focus-visible text, .village-place.current text { fill: #ffd98a; }
+  .village-place:focus-visible path, .village-place.current path { fill: rgba(255,206,110,0.35); stroke: #ffe2a0; }
+  .village-place:focus-visible text, .village-place.current text { fill: #7a120c; stroke: #f0dca8; stroke-opacity: 1; }
   #village-zoom {
     position: absolute; z-index: 1;
     top: calc(max(0px, env(safe-area-inset-top)) + 68px); right: max(1rem, env(safe-area-inset-right));

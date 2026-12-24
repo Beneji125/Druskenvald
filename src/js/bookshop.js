@@ -36,11 +36,12 @@ function closeBookshop() {
   if (wasOpen) syncUrl();
 }
 
+// The title and author are lettered on the cover itself, so they're only
+// spoken here.
 function bookCoverHtml(id) {
   const book = BOOKS[id];
-  return `<button class="book-cover" data-action="openBook" data-book="${escAttr(id)}" style="--cover:${escAttr(book.cover)}">
-    <span class="book-cover-title">${escHtml(book.title)}</span>
-    <span class="book-cover-author">${escHtml(book.author)}</span>
+  return `<button class="book-cover" data-action="openBook" data-book="${escAttr(id)}">
+    <img src="${escAttr(book.cover)}" width="480" height="720" alt="${escAttr(`${book.title}, by ${book.author}`)}">
     <span class="book-cover-place">${bookPlaceText(id)}</span>
   </button>`;
 }
