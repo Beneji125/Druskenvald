@@ -14,11 +14,10 @@ function villageButtonsHtml(id) {
 }
 
 // ── The map ───────────────────────────────────────────────────────
-// How wide the map can be drawn, in pixels. The first is the least that
-// keeps the names readable; it starts there, or as wide as the screen up
-// to the picture's own size.
+// It opens with the whole map in view; these are the widths, in pixels, it
+// can be enlarged to from there.
 const VILLAGE_WIDTHS = [900, 1200, 1500, 2100];
-let villageZoom = 0;
+let villageWidth = 0; // 0: the whole map, however large that is on this screen
 
 function openVillage() {
   const view = document.getElementById('village-view');
@@ -26,15 +25,15 @@ function openVillage() {
   if (!view.firstElementChild) view.innerHTML = villageMapHtml();
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
-  villageZoom = Math.max(0, VILLAGE_WIDTHS.findLastIndex(w => w <= Math.min(view.clientWidth, VILLAGE_MAP.width)));
+  villageWidth = 0;
   sizeVillage();
-  centreVillageOn(760, 1200);
   afterPanelOpened('village', view, wasOpen);
   syncUrl();
 }
 
 function closeVillage() {
   const wasOpen = isPanelOpen('village');
+  if (villageHasRoomBeside()) closeNpcPanel();
   document.getElementById('village').classList.remove('open');
   afterPanelClosed('village', wasOpen);
   if (wasOpen) syncUrl();
@@ -52,36 +51,88 @@ function villageMapHtml() {
   </div>`;
 }
 
-function sizeVillage() {
-  document.querySelector('.village-map').style.width = `${VILLAGE_WIDTHS[villageZoom]}px`;
-  document.getElementById('village-smaller').setAttribute('aria-disabled', villageZoom === 0);
-  document.getElementById('village-larger').setAttribute('aria-disabled', villageZoom === VILLAGE_WIDTHS.length - 1);
-}
-
-// Scrolls a point of the picture to the middle of the view, or of the part
-// `below` leaves uncovered (a card along the bottom of a phone).
-function centreVillageOn(x, y, below = 0) {
+// The width at which the whole map just fits.
+function villageFit() {
   const view = document.getElementById('village-view');
-  const scale = VILLAGE_WIDTHS[villageZoom] / VILLAGE_MAP.width;
-  view.scrollLeft = x * scale - view.clientWidth / 2;
-  view.scrollTop = y * scale - (view.clientHeight - below) / 2;
+  return Math.floor(Math.min(view.offsetWidth, view.offsetHeight * VILLAGE_MAP.width / VILLAGE_MAP.height));
 }
 
+function villageScale() {
+  return (villageWidth || villageFit()) / VILLAGE_MAP.width;
+}
+
+function sizeVillage() {
+  document.querySelector('.village-map').style.width = `${villageWidth || villageFit()}px`;
+  document.getElementById('village-smaller').setAttribute('aria-disabled', !villageWidth);
+  document.getElementById('village-larger').setAttribute('aria-disabled', villageWidth === VILLAGE_WIDTHS[VILLAGE_WIDTHS.length - 1]);
+  fitVillageNames();
+}
+
+// Keeps the names readable on a small map: they're never drawn smaller than
+// this many pixels, and one that would then run into another is left out
+// until the map is enlarged (the place itself can still be picked).
+const VILLAGE_NAME_SIZE = 27; // in the picture's own pixels
+const VILLAGE_NAME_LEAST = 11;
+function fitVillageNames() {
+  const size = Math.max(VILLAGE_NAME_SIZE, VILLAGE_NAME_LEAST / villageScale());
+  const shown = [];
+  // The bookstore, where there's something to do, goes before the rest.
+  const doors = new Set(VILLAGE_PLACES.filter(p => p.action).map(p => p.id));
+  const names = [...document.querySelectorAll('.village-place text')];
+  const isDoor = name => doors.has(name.parentElement.dataset.place);
+  [...names.filter(isDoor), ...names.filter(n => !isDoor(n))].forEach(name => {
+    name.style.fontSize = `${size}px`;
+    name.style.display = '';
+    const { x, y, width, height } = name.getBBox();
+    const clashes = shown.some(o => x < o.x + o.width && o.x < x + width && y < o.y + o.height && o.y < y + height);
+    if (size > VILLAGE_NAME_SIZE && (clashes || x < 0 || x + width > VILLAGE_MAP.width)) name.style.display = 'none';
+    else shown.push({ x, y, width, height });
+  });
+}
+
+// Scrolls a point of the picture to the middle of the view.
+function centreVillageOn(x, y) {
+  const view = document.getElementById('village-view');
+  const scale = villageScale();
+  view.scrollLeft = x * scale - view.clientWidth / 2;
+  view.scrollTop = y * scale - view.clientHeight / 2;
+}
+
+// Enlarges or shrinks the map by a step, around the picked place or else
+// the middle of the view.
 function zoomVillage(by) {
   const view = document.getElementById('village-view');
-  const scale = VILLAGE_WIDTHS[villageZoom] / VILLAGE_MAP.width;
-  const x = (view.scrollLeft + view.clientWidth / 2) / scale;
-  const y = (view.scrollTop + view.clientHeight / 2) / scale;
-  villageZoom = clampNum(villageZoom + by, 0, VILLAGE_WIDTHS.length - 1);
+  const map = document.querySelector('.village-map').getBoundingClientRect();
+  const { left, top } = view.getBoundingClientRect();
+  const old = villageScale();
+  let x = (left + view.clientWidth / 2 - map.left) / old;
+  let y = (top + view.clientHeight / 2 - map.top) / old;
+  const picked = document.querySelector('.village-place.current path')?.getBBox();
+  if (picked && picked.width < VILLAGE_MAP.width / 2) { // not the homes, all over the village
+    x = picked.x + picked.width / 2;
+    y = picked.y + picked.height / 2;
+  }
+  const widths = [0, ...VILLAGE_WIDTHS.filter(w => w > villageFit() * 1.1)];
+  villageWidth = widths[clampNum(widths.indexOf(villageWidth) + by, 0, widths.length - 1)];
   sizeVillage();
   centreVillageOn(x, y);
+  clearOfVillageCard();
 }
+
+window.addEventListener('resize', () => {
+  if (!isPanelOpen('village')) return;
+  if (villageWidth && villageWidth <= villageFit() * 1.1) villageWidth = 0;
+  sizeVillage();
+  clearOfVillageCard();
+  updatePanelInertness();
+});
 
 // ── A place's card ────────────────────────────────────────────────
 function openVillagePlace(id) {
   const place = VILLAGE_PLACES.find(p => p.id === id);
   if (!place) return;
   const card = document.getElementById('village-card');
+  if (villageHasRoomBeside()) closeNpcPanel(); // someone from the last place
   // Only the people this visitor's party has met.
   const met = metCodexIds('npc');
   const people = (place.people || []).filter(p => met.includes(p));
@@ -96,12 +147,37 @@ function openVillagePlace(id) {
   card.setAttribute('aria-label', place.name);
   markVillagePlace(id);
   card.focus({ preventScroll: true });
-  // On a phone the card covers the bottom of the map: keep the place above it.
-  const spot = document.querySelector('.village-place.current path').getBoundingClientRect();
-  if (card.getBoundingClientRect().left === 0 && spot.bottom > card.getBoundingClientRect().top) {
-    const view = document.getElementById('village-view').getBoundingClientRect();
-    document.getElementById('village-view').scrollTop += spot.top + spot.height / 2 - (view.top + card.getBoundingClientRect().top) / 2;
+  clearOfVillageCard();
+}
+
+// Moves the map if the card (on the right, or on a phone along the bottom)
+// covers the place it's about.
+function clearOfVillageCard() {
+  const view = document.getElementById('village-view');
+  const place = document.querySelector('.village-place.current path');
+  view.style.padding = '';
+  if (!place || place.getBBox().width > VILLAGE_MAP.width / 2) return;
+  const card = document.getElementById('village-card').getBoundingClientRect();
+  const along = card.left === 0;
+  if (along) view.style.paddingBottom = `${card.height}px`; // so the map's end can be scrolled clear too
+  const spot = place.getBoundingClientRect();
+  if (spot.bottom < card.top || spot.top > card.bottom || spot.right < card.left) return;
+  if (along) view.scrollTop += spot.top + spot.height / 2 - (view.getBoundingClientRect().top + card.top) / 2;
+  else {
+    view.style.paddingRight = `${view.clientWidth - card.left}px`;
+    view.scrollLeft += place.getBoundingClientRect().right - card.left + 20;
   }
+}
+
+// On a wide enough screen a person's panel, on the left, leaves the card and
+// the map in use, to go from one person to the next. The width is also in
+// styles.css (#village.open ~ #npc-overlay).
+function villageHasRoomBeside() {
+  return isPanelOpen('village') && matchMedia('(min-width: 900px)').matches;
+}
+
+function markVillagePerson(id) {
+  document.querySelectorAll('.village-person').forEach(b => b.classList.toggle('current', b.dataset.npc === id));
 }
 
 function villagePersonHtml(id) {
@@ -115,6 +191,7 @@ function closeVillagePlace() {
   if (card.hidden) return false;
   const place = document.querySelector('.village-place.current');
   card.hidden = true;
+  document.getElementById('village-view').style.padding = '';
   markVillagePlace(null);
   place?.focus({ preventScroll: true });
   return true;
@@ -151,7 +228,7 @@ function markVillagePlace(id) {
   window.addEventListener('pointercancel', drop);
   view.addEventListener('click', e => {
     if (dragged) { dragged = false; e.stopPropagation(); }
-    else if (!e.target.closest('.village-place')) closeVillagePlace();
+    else if (!e.target.closest('.village-place')) { closeNpcPanel(); closeVillagePlace(); }
   });
   // The places aren't real buttons, so Enter and Space need a hand.
   view.addEventListener('keydown', e => {

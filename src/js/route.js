@@ -49,13 +49,15 @@ function routeStops(group) {
 
 // Where on the map a place's marker sits: the middle of its outline, or
 // for one that bends around its own middle (the Silverbell River), the
-// nearest spot that's properly inside it.
+// nearest spot that's properly inside it. A place whose outline was redrawn
+// keeps the spot its roads (WM_ROADS) lead to: its `mark` in hotspots.json.
 const routePointCache = {};
 function routePoint(place) {
   if (WM_SPOTS[place]) return WM_SPOTS[place];
   if (!routePointCache[place]) {
     const hs = WICKERMOOR_HOTSPOTS.find(h => h.id === place);
     if (!hs) return null;
+    if (hs.mark) return hs.mark;
     const b = shapeBoundsFromD(hs.d);
     const middle = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
     routePointCache[place] = nearestInside(new Path2D(hs.d), b, middle);
