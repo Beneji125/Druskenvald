@@ -30,10 +30,11 @@ function secondsInto(event, t) {
 const GUST_SPEED = 900;     // map pixels a second
 const GUST_RECOVERY = 1.6;  // seconds for a flame to burn up again
 const gust = occasional([10, 18], [35, 75], 5.6); // long enough to cross either map
+let windMap = MAP_LAYERS.main; // the map it blows over
 let gustFront = null;       // while one blows: { x, y } its direction, `reached` how far it has come
 
 // Lights the wind can't touch: eyes, moonlight, magic and lamps.
-const NOT_A_FLAME_RE = /_Eye|^(?:Wolf|Owl_|Horned_King|Crooked_Queen|Druskenvald|Beast_Of_Blight|Weeping_Widow|Ghostlight_Express|Monastery_|Harvest_Terror|Grinning_Sinner_Light_Bottle)/;
+const NOT_A_FLAME_RE = /_Eye|^Window|^(?:Wolf|Owl_|Horned_King|Crooked_Queen|Druskenvald|Beast_Of_Blight|Weeping_Widow|Ghostlight_Express|Monastery_|Harvest_Terror|Grinning_Sinner_Light_Bottle)/;
 
 function updateGust(t) {
   const into = secondsInto(gust, t);
@@ -49,9 +50,9 @@ function updateGust(t) {
 // How hard the gust is hitting something at x, y: 0 to 1, fading after it passes.
 function windStrike(light) {
   if (!gustFront) return 0;
-  // Measured from the corner the gust comes in at (about 3000 × 1950 maps).
+  // Measured from the corner the gust comes in at.
   const { x, y, reached } = gustFront;
-  const distance = (x > 0 ? light.x : light.x - 3000) * x + (y > 0 ? light.y : light.y - 1950) * y;
+  const distance = (x > 0 ? light.x : light.x - windMap.CW) * x + (y > 0 ? light.y : light.y - windMap.CH) * y;
   const since = (reached - distance) / GUST_SPEED; // seconds since it passed
   if (since <= 0 || since >= GUST_RECOVERY) return 0;
   return since < 0.18 ? smoothStep(since / 0.18) : 1 - smoothStep((since - 0.18) / (GUST_RECOVERY - 0.18));
@@ -158,7 +159,10 @@ const mouse = { over: false, x: 0, y: 0 };
 const mouseLight = { x: 0, y: 0, strength: 0, t: 0 };
 
 function setupMouseLight() {
-  const wrapper = document.getElementById('map-wrapper');
+  watchMouseLight(document.getElementById('map-wrapper'));
+}
+
+function watchMouseLight(wrapper) {
   wrapper.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     const rect = wrapper.getBoundingClientRect();
@@ -182,18 +186,31 @@ function drawMouseLight(ctx, layerKey, t) {
   m.strength += ((mouse.over ? 1 : 0) - m.strength) * (1 - Math.exp(-seconds * 4));
   if (m.strength < 0.01) return;
 
+  if (layerKey === 'village') {
+    // This map scrolls, so ask the page where it is.
+    const box = document.getElementById(MAP_LAYERS.village.lightingCanvasId).getBoundingClientRect();
+    const view = document.getElementById('village-view').getBoundingClientRect();
+    const perPixel = MAP_LAYERS.village.CW / box.width;
+    drawMouseGlow(ctx, (view.left + m.x - box.left) * perPixel, (view.top + m.y - box.top) * perPixel, MOUSE_LIGHT_RADIUS * perPixel);
+    return;
+  }
   const { scale, tx, ty } = zoomState[layerKey];
   const { mw, offX, offY } = mapFitBox(layerKey);
   const fit = mw / MAP_LAYERS[layerKey].CW; // screen pixels per map pixel at zoom 1
   const x = ((m.x - tx) / scale - offX) / fit;
   const y = ((m.y - ty) / scale - offY) / fit;
-  const r = MOUSE_LIGHT_RADIUS / (scale * fit);
-  ctx.globalAlpha = MOUSE_LIGHT_STRENGTH * m.strength;
+  drawMouseGlow(ctx, x, y, MOUSE_LIGHT_RADIUS / (scale * fit));
+}
+
+function drawMouseGlow(ctx, x, y, r) {
+  ctx.globalAlpha = MOUSE_LIGHT_STRENGTH * mouseLight.strength;
   ctx.drawImage(glowSprite(400, '0,0,0', DARK_GLOW_STOPS), x - r, y - r, r * 2, r * 2);
 }
 
 // ── Used by the lighting loop ──────────────────────────────────
-function updateNight(t) {
+function updateNight(t, map) {
+  windMap = map;
+  if (map === MAP_LAYERS.village) updateVillageLights(t);
   if (prefersReducedMotion()) {
     gustFront = null;
     headlight = STEADY_FLAME;
@@ -211,12 +228,14 @@ function updateNight(t) {
 // How brightly a light burns this frame: its flame and the wind, or the
 // life of its own it has, and whether one of the Fallen is stirring nearby.
 function lightLevel(light, t) {
+  if (light.group) return villageLightLevel(light, t); // js/villagenight.js
   if (isHeadlight(light)) return headlight;
   if (prefersReducedMotion()) return STEADY_FLAME;
   return (fallenLevel(light, t) ?? flameLevel(light._flicker, t) * windOn(light)) * noticeEffect(light);
 }
 
 function drawNightSpecks(ctx, layerKey, t) {
+  if (layerKey === 'village') { drawVillageSpecks(ctx, t); ctx.globalAlpha = 1; return; }
   if (prefersReducedMotion()) return;
   if (layerKey === 'main') drawBeamDust(ctx, t);
   else { drawSparks(ctx, t); drawFallenSpecks(ctx, t); }
@@ -230,6 +249,7 @@ function drawNightSpecks(ctx, layerKey, t) {
 const EYE_PLACES = {
   main: [[90, 560], [170, 1200], [1270, 1830], [1960, 1150], [2880, 780], [2230, 170], [560, 1010], [2700, 760]],
   wickermoor: [[1130, 590], [690, 720], [1300, 480], [1560, 690], [1180, 1720], [1700, 1690], [430, 830], [1420, 830], [2600, 1330]],
+  village: [[110, 830], [120, 1720], [1420, 700], [1440, 1080], [420, 700], [90, 1950], [1400, 1830], [820, 1890], [160, 640]],
 };
 const EYE_COLORS = ['#ffb23e', '#ff5a3c', '#c9e86a', '#9fe3ff'];
 const EYES_FIRST_MS = 9000;
@@ -247,17 +267,17 @@ function startEyesInTheDark() {
 
 function eyesTick() {
   setTimeout(eyesTick, randomBetween(...EYES_GAP_MS));
-  if (document.hidden || lightModeOn || prefersReducedMotion() || isCodexOpen()) return;
+  if (document.hidden || lightModeOn || !HOURS[lightingMode].dark || prefersReducedMotion() || isMapCovered()) return;
   openDarkEyes();
 }
 
 // Opens a pair in a place that's on screen and not by the mouse, if any.
 function openDarkEyes() {
   if (darkEyes) return;
-  const key = getActiveMapKey();
+  const key = getLitMapKey();
   const sky = document.getElementById(`${key}-sky`);
   const box = sky.getBoundingClientRect();
-  const view = document.getElementById('map-wrapper').getBoundingClientRect();
+  const view = document.getElementById(key === 'village' ? 'village-view' : 'map-wrapper').getBoundingClientRect();
   const { CW, CH } = MAP_LAYERS[key];
   const places = EYE_PLACES[key].filter(([x, y]) => {
     const sx = box.left + x / CW * box.width, sy = box.top + y / CH * box.height;

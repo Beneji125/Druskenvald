@@ -501,6 +501,55 @@
     border-color: var(--gold);
     color: var(--cream);
   }
+  /* The clock's button: its six hours round the crooked moon, all but the
+     current one in shadow. */
+  .clock-btn { padding: 0; }
+  .clock-dial {
+    position: relative; display: block;
+    width: 82%; aspect-ratio: 1; border-radius: 50%;
+    background:
+      conic-gradient(from calc(-30deg + var(--slice, 0) * 60deg), transparent 0 60deg, rgba(8,6,4,0.62) 0),
+      conic-gradient(from -30deg, #b8934a 0 60deg, #c26a50 0 120deg, #3f7c66 0 180deg, #27405c 0 240deg, #7d4684 0 300deg, #6e6cc4 0);
+    box-shadow: 0 0 0 1px #6b4c2c;
+  }
+  .clock-btn.drawn .clock-dial { background: #d9c48f; }
+  .clock-dial::after {
+    content: ''; position: absolute; inset: 17%;
+    background: url(clock-moon.webp) center / contain no-repeat;
+  }
+
+  /* The clock itself (js/hours.js), over whichever map is open. */
+  #clock {
+    position: fixed; inset: 0; z-index: 62;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
+    padding: 1rem;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  #clock.open { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
+  .clock-back { position: absolute; inset: 0; background: rgba(5,4,3,0.55); }
+  #clock-face {
+    position: relative; aspect-ratio: 1130 / 1531;
+    height: min(calc(100dvh - 7.5rem), calc((100vw - 2rem) * 1.355), 720px);
+    filter: drop-shadow(0 10px 34px rgba(0,0,0,0.8));
+  }
+  #clock-face:focus { outline: none; }
+  #clock-face img { display: block; width: 100%; height: 100%; }
+  .clock-hour {
+    position: absolute; inset: 0;
+    border: none; padding: 0; cursor: pointer;
+    /* Light that fades before it reaches the timbers. */
+    background: radial-gradient(ellipse 23% 25% at var(--at), rgba(255,196,96,0.42), rgba(255,170,70,0.2) 55%, transparent);
+    mix-blend-mode: screen;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .clock-hour:is([data-hour="twilight"], [data-hour="nightfall"]) { mix-blend-mode: overlay; } /* keeps their dark letters dark */
+  .clock-hour.current { opacity: 1; }
+  .clock-hour:hover { opacity: 0.6; }
+  .clock-hour:focus-visible, .clock-hour.current:hover { opacity: 1; outline: none; }
+  .clock-choices { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+  .clock-choices .wm-track-btn { min-height: 44px; font-size: 0.7rem; background: rgba(13,10,7,0.92); }
+  .clock-choices .wm-track-btn[aria-pressed="true"] { background: var(--gold-dim); color: var(--cream); border-color: var(--gold); }
   .zoom-btn.active {
     background: rgba(201,169,110,0.28);
     border-color: var(--cream);
@@ -1934,9 +1983,10 @@
   }
   #village-view:focus { outline: none; }
   #village-view.dragging { cursor: grabbing; user-select: none; }
-  .village-map { position: relative; margin: auto; }
+  .village-map { position: relative; margin: auto; isolation: isolate; }
   .village-map img { display: block; width: 100%; height: auto; }
-  .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .village-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .village-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .village-place { cursor: pointer; outline: none; }
   .village-place path {
     fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-linejoin: round;
@@ -1954,6 +2004,20 @@
   }
   .village-place:focus-visible path, .village-place.current path { fill: rgba(255,206,110,0.35); stroke: #ffe2a0; }
   .village-place:focus-visible text, .village-place.current text { fill: #7a120c; stroke: #f0dca8; stroke-opacity: 1; }
+  /* The village at night (js/villagenight.js): panes, lanterns, and names
+     written in light instead of ink. */
+  .village-night { pointer-events: none; }
+  [data-lighting="day"] .village-night { display: none; }
+  .village-windows { opacity: 0; fill: #ffd27a; }
+  .village-bars { fill: none; stroke: #5a3208; stroke-width: 1; }
+  .village-post { fill: #0c0906; stroke: #0c0906; stroke-width: 2.2; stroke-linecap: round; }
+  .village-flame { opacity: 0; fill: #ffe6a6; }
+  .village-places { z-index: 4; }
+  body:not([data-lighting="day"]) .village-place text { fill: #ecdcb0; stroke: #120d08; stroke-opacity: 0.72; stroke-width: 6px; }
+  @media (hover: hover) { body:not([data-lighting="day"]) .village-place:hover text { fill: #ffe9a8; stroke-opacity: 0.95; } }
+  body:not([data-lighting="day"]) .village-place:is(:focus-visible, .current) text { fill: #ffe9a8; stroke-opacity: 0.95; }
+  .map-sky > #village-sky { --h: 2000; --u: calc(100cqw / 1500); width: 100%; height: 100%; left: 0; top: 0; }
+  #village-sky .dark-eyes { zoom: 0.6; }
   #village-zoom {
     position: absolute; z-index: 1;
     top: calc(max(0px, env(safe-area-inset-top)) + 68px); right: max(1rem, env(safe-area-inset-right));
@@ -1964,7 +2028,7 @@
   #village-card {
     position: absolute; z-index: 2;
     right: max(1.5rem, env(safe-area-inset-right)); bottom: 1.5rem; /* a person's panel opens on the left */
-    width: 370px; max-height: calc(100% - 200px); /* clear of the zoom buttons */ overflow-y: auto;
+    width: 370px; max-height: calc(100% - 250px); /* clear of the zoom buttons */ overflow-y: auto;
     padding: 1.2rem 1.4rem 1.4rem;
     background: linear-gradient(160deg, #1f160b, #100c07);
     border: 1px solid var(--gold-dim);
@@ -2458,7 +2522,7 @@
       <button class="zoom-btn" id="route-btn" data-action="toggleRoute" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
       <button class="zoom-btn" id="walk-btn" data-action="startWalk" title="Walk your party's journey" aria-label="Walk your party's journey" hidden>▶</button>
       <div class="zoom-controls-divider" id="route-divider" hidden></div>
-      <button class="zoom-btn" id="light-mode-btn" data-action="cycleLightingMode" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
+      <button class="zoom-btn clock-btn" id="light-mode-btn" data-action="openClock" title="Open the clock" aria-label="Open the clock" aria-haspopup="dialog"><span class="clock-dial"></span></button>
       <div class="zoom-controls-divider"></div>
       <button class="zoom-btn" id="zoom-in-btn" data-action="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
       <button class="zoom-btn" id="zoom-out-btn" data-action="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
@@ -2541,10 +2605,29 @@
     </div>
     <div id="village-view" tabindex="-1"></div>
     <div id="village-zoom">
+      <button class="zoom-btn clock-btn" data-action="openClock" title="Open the clock" aria-label="Open the clock" aria-haspopup="dialog"><span class="clock-dial"></span></button>
       <button class="zoom-btn" id="village-larger" data-action="villageLarger" title="Larger" aria-label="Larger">+</button>
       <button class="zoom-btn" id="village-smaller" data-action="villageSmaller" title="Smaller" aria-label="Smaller">−</button>
     </div>
     <div id="village-card" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </div>
+
+  <!-- The realm's own clock: the time of day on the maps. See js/hours.js. -->
+  <div id="clock" role="dialog" aria-modal="true" aria-label="The hours of Druskenvald" inert>
+    <div class="clock-back" data-action="closeClock"></div>
+    <div id="clock-face" tabindex="-1">
+      <img data-src="CM_Time_in_Druskenvald.webp" alt="" width="848" height="1149">
+      <button class="clock-hour" data-action="setHour" data-hour="twilight" aria-pressed="false" aria-label="Twilight Hour, morning, 7am to 11am" title="Twilight Hour" style="--at: 18% 29%; clip-path: polygon(4% 3%, 23.5% 3%, 37% 33%, 26% 49%, 4% 49%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="dusk" aria-pressed="false" aria-label="Dusk Hour, midday, 11am to 3pm" title="Dusk Hour" style="--at: 50% 15%; clip-path: polygon(27% 3%, 73% 3%, 61% 33%, 39% 33%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="nightfall" aria-pressed="false" aria-label="Nightfall Hour, afternoon, 3pm to 7pm" title="Nightfall Hour" style="--at: 83% 29%; clip-path: polygon(77% 3%, 97% 3%, 97% 48%, 72% 48%, 64% 33%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="witching" aria-pressed="false" aria-label="Witching Hour, early morning, 3am to 7am" title="Witching Hour" style="--at: 18% 73%; clip-path: polygon(4% 51%, 26% 51%, 38% 66%, 22% 96%, 4% 96%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="midnight" aria-pressed="false" aria-label="Midnight Hour, late night, 11pm to 3am" title="Midnight Hour" style="--at: 50% 87%; clip-path: polygon(40% 67%, 61% 67%, 75% 97%, 26% 97%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="evening" aria-pressed="false" aria-label="Evening Hour, evening, 7pm to 11pm" title="Evening Hour" style="--at: 82% 73%; clip-path: polygon(71% 51%, 97% 51%, 97% 97%, 79% 97%, 62% 65%)"></button>
+    </div>
+    <div class="clock-choices">
+      <button class="wm-track-btn" data-action="setHour" data-hour="now" aria-pressed="false">Follow my time of day</button>
+      <button class="wm-track-btn" data-action="setHour" data-hour="day" aria-pressed="false">Map as drawn</button>
+    </div>
   </div>
 
   <!-- The antique bookstore, opened from the village's panel or map, and the
@@ -6499,6 +6582,1918 @@ const VILLAGE_PLACES = [
   }
 ];
 
+const VILLAGE_LIGHTS = [
+  {
+    "of": "The Druskenvald Estate",
+    "lit": "estate",
+    "windows": [
+      [
+        205,
+        322,
+        5,
+        10,
+        2
+      ],
+      [
+        222,
+        330,
+        5,
+        8,
+        2
+      ],
+      [
+        238,
+        339,
+        5,
+        8,
+        2
+      ],
+      [
+        249,
+        346,
+        8,
+        11,
+        3
+      ],
+      [
+        225,
+        358,
+        6,
+        6,
+        2
+      ],
+      [
+        240,
+        367,
+        6,
+        6,
+        2
+      ],
+      [
+        184,
+        315,
+        5,
+        15,
+        1
+      ],
+      [
+        263,
+        350,
+        5,
+        19,
+        0
+      ],
+      [
+        280,
+        352,
+        5,
+        19,
+        0
+      ],
+      [
+        267,
+        393,
+        5,
+        14,
+        0
+      ],
+      [
+        283,
+        385,
+        5,
+        11,
+        0
+      ],
+      [
+        305,
+        355,
+        6,
+        9,
+        -2
+      ],
+      [
+        316,
+        343,
+        7,
+        13,
+        -3
+      ],
+      [
+        337,
+        293,
+        6,
+        12,
+        -2
+      ],
+      [
+        356,
+        283,
+        6,
+        12,
+        -2
+      ],
+      [
+        380,
+        299,
+        6,
+        9,
+        -2
+      ],
+      [
+        392,
+        291,
+        6,
+        9,
+        -2
+      ],
+      [
+        357,
+        320,
+        8,
+        14,
+        0
+      ],
+      [
+        361,
+        344,
+        8,
+        20,
+        0
+      ],
+      [
+        396,
+        320,
+        5,
+        12,
+        -2
+      ],
+      [
+        311,
+        383,
+        5,
+        8,
+        -2
+      ],
+      [
+        328,
+        395,
+        6,
+        10,
+        -2
+      ],
+      [
+        414,
+        262,
+        6,
+        18,
+        0
+      ],
+      [
+        429,
+        262,
+        6,
+        18,
+        0
+      ],
+      [
+        413,
+        311,
+        7,
+        18,
+        0
+      ],
+      [
+        426,
+        306,
+        5,
+        20,
+        0
+      ],
+      [
+        415,
+        345,
+        5,
+        10,
+        0
+      ]
+    ],
+    "lamps": [
+      [
+        377,
+        612
+      ],
+      [
+        427,
+        588
+      ],
+      [
+        368,
+        418
+      ],
+      [
+        410,
+        408
+      ]
+    ]
+  },
+  {
+    "of": "The Crooked House's attic",
+    "lit": "attic",
+    "windows": [
+      [
+        339,
+        256,
+        9,
+        9,
+        0
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "The Abandoned Church",
+    "lit": "church",
+    "windows": [],
+    "lamps": [
+      [
+        196,
+        1018
+      ]
+    ],
+    "candles": [
+      [
+        213,
+        958
+      ],
+      [
+        240,
+        944
+      ],
+      [
+        248,
+        942
+      ],
+      [
+        258,
+        935
+      ],
+      [
+        275,
+        927
+      ],
+      [
+        281,
+        929
+      ],
+      [
+        293,
+        935
+      ],
+      [
+        277,
+        951
+      ],
+      [
+        222,
+        972
+      ]
+    ]
+  },
+  {
+    "of": "The Green Queen Inn",
+    "lit": "inn",
+    "windows": [
+      [
+        606,
+        1411,
+        5,
+        7,
+        1
+      ],
+      [
+        586,
+        1428,
+        6,
+        7,
+        2
+      ],
+      [
+        623,
+        1437,
+        5,
+        8,
+        1
+      ],
+      [
+        636,
+        1438,
+        5,
+        9,
+        1
+      ],
+      [
+        656,
+        1425,
+        5,
+        8,
+        1
+      ],
+      [
+        667,
+        1428,
+        5,
+        9,
+        1
+      ],
+      [
+        655,
+        1437,
+        5,
+        9,
+        1
+      ],
+      [
+        614,
+        1356,
+        6,
+        8,
+        0
+      ],
+      [
+        693,
+        1443,
+        6,
+        7,
+        1
+      ],
+      [
+        697,
+        1395,
+        7,
+        12,
+        -3
+      ],
+      [
+        724,
+        1455,
+        7,
+        8,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        745,
+        1378
+      ],
+      [
+        596,
+        1462
+      ],
+      [
+        742,
+        1470
+      ]
+    ]
+  },
+  {
+    "of": "Tolliver's Trading Post",
+    "lit": "shop",
+    "windows": [
+      [
+        547,
+        1352,
+        8,
+        8,
+        -1
+      ],
+      [
+        556,
+        1327,
+        6,
+        6,
+        0
+      ],
+      [
+        577,
+        1349,
+        8,
+        5,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        556,
+        1398
+      ]
+    ]
+  },
+  {
+    "of": "The Stables",
+    "lit": "shop",
+    "windows": [
+      [
+        628,
+        1560,
+        8,
+        7,
+        3
+      ],
+      [
+        607,
+        1549,
+        7,
+        8,
+        3
+      ],
+      [
+        573,
+        1516,
+        6,
+        6,
+        2
+      ]
+    ],
+    "lamps": [
+      [
+        706,
+        1570
+      ]
+    ]
+  },
+  {
+    "of": "Constable's Station and Jail",
+    "lit": "late",
+    "windows": [
+      [
+        908,
+        1142,
+        12,
+        8,
+        6
+      ],
+      [
+        935,
+        1152,
+        9,
+        5,
+        -2
+      ],
+      [
+        978,
+        1157,
+        12,
+        7,
+        -5
+      ],
+      [
+        990,
+        1115,
+        7,
+        7,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        884,
+        1176
+      ]
+    ]
+  },
+  {
+    "of": "Mayor's Home and Office",
+    "lit": "shop",
+    "windows": [
+      [
+        864,
+        1340,
+        6,
+        12,
+        2
+      ],
+      [
+        898,
+        1346,
+        6,
+        11,
+        2
+      ],
+      [
+        953,
+        1355,
+        7,
+        5,
+        -2
+      ],
+      [
+        960,
+        1390,
+        6,
+        7,
+        -3
+      ],
+      [
+        979,
+        1378,
+        5,
+        7,
+        -3
+      ],
+      [
+        972,
+        1412,
+        16,
+        8,
+        -7
+      ],
+      [
+        930,
+        1420,
+        5,
+        10,
+        2
+      ],
+      [
+        1020,
+        1372,
+        5,
+        11,
+        -2
+      ],
+      [
+        1027,
+        1369,
+        5,
+        9,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        905,
+        1432
+      ],
+      [
+        1000,
+        1430
+      ]
+    ]
+  },
+  {
+    "of": "The Haunted Clocktower",
+    "lit": "always",
+    "windows": [
+      [
+        975,
+        1267,
+        10,
+        13,
+        2
+      ],
+      [
+        994,
+        1266,
+        10,
+        13,
+        -2
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "Morgan's Apothecary Shop",
+    "lit": "late",
+    "windows": [
+      [
+        355,
+        1417,
+        6,
+        8,
+        3
+      ],
+      [
+        393,
+        1436,
+        8,
+        8,
+        1
+      ],
+      [
+        415,
+        1430,
+        5,
+        10,
+        -1
+      ],
+      [
+        412,
+        1378,
+        5,
+        5,
+        -1
+      ]
+    ],
+    "lamps": [
+      [
+        338,
+        1454
+      ]
+    ]
+  },
+  {
+    "of": "Randall's Barber Shop",
+    "lit": "shop",
+    "windows": [
+      [
+        626,
+        1107,
+        10,
+        6,
+        4
+      ],
+      [
+        646,
+        1104,
+        8,
+        7,
+        -4
+      ],
+      [
+        668,
+        1103,
+        7,
+        8,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        690,
+        1122
+      ]
+    ]
+  },
+  {
+    "of": "Wickermoor Schoolhouse",
+    "lit": "school",
+    "windows": [
+      [
+        585,
+        1210,
+        7,
+        11,
+        0
+      ],
+      [
+        559,
+        1193,
+        8,
+        9,
+        0
+      ],
+      [
+        532,
+        1192,
+        6,
+        7,
+        2
+      ],
+      [
+        590,
+        1187,
+        8,
+        5,
+        0
+      ]
+    ],
+    "lamps": [
+      [
+        612,
+        1236
+      ]
+    ]
+  },
+  {
+    "of": "Roderick Masonry",
+    "lit": "shop",
+    "windows": [
+      [
+        1214,
+        989,
+        8,
+        8,
+        3
+      ],
+      [
+        1196,
+        965,
+        6,
+        7,
+        3
+      ],
+      [
+        1252,
+        960,
+        9,
+        16,
+        -1
+      ]
+    ],
+    "lamps": [
+      [
+        1170,
+        1010
+      ]
+    ]
+  },
+  {
+    "of": "Carpentry Workshop",
+    "lit": "shop",
+    "windows": [
+      [
+        1208,
+        1198,
+        9,
+        8,
+        3
+      ],
+      [
+        1229,
+        1218,
+        5,
+        8,
+        1
+      ],
+      [
+        1291,
+        1215,
+        6,
+        7,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        1186,
+        1228
+      ]
+    ]
+  },
+  {
+    "of": "Bread by Holly",
+    "lit": "bakery",
+    "windows": [
+      [
+        820,
+        1052,
+        5,
+        8,
+        2
+      ],
+      [
+        828,
+        1095,
+        6,
+        8,
+        2
+      ],
+      [
+        845,
+        1096,
+        5,
+        7,
+        -2
+      ],
+      [
+        870,
+        1093,
+        8,
+        6,
+        -4
+      ]
+    ],
+    "lamps": [
+      [
+        800,
+        1118
+      ]
+    ]
+  },
+  {
+    "of": "Harga's Meats",
+    "lit": "shop",
+    "windows": [
+      [
+        389,
+        1550,
+        6,
+        9,
+        -2
+      ],
+      [
+        351,
+        1565,
+        7,
+        7,
+        3
+      ],
+      [
+        331,
+        1546,
+        8,
+        5,
+        3
+      ]
+    ],
+    "lamps": [
+      [
+        442,
+        1562
+      ]
+    ]
+  },
+  {
+    "of": "The Smithy",
+    "lit": "forge",
+    "windows": [
+      [
+        172,
+        1355,
+        10,
+        6,
+        -4
+      ],
+      [
+        152,
+        1377,
+        7,
+        8,
+        3
+      ]
+    ],
+    "lamps": [
+      [
+        252,
+        1416
+      ]
+    ]
+  },
+  {
+    "of": "The Wickery",
+    "lit": "late",
+    "windows": [
+      [
+        314,
+        1190,
+        9,
+        6,
+        1
+      ],
+      [
+        319,
+        1166,
+        5,
+        8,
+        0
+      ],
+      [
+        267,
+        1207,
+        6,
+        6,
+        0
+      ],
+      [
+        276,
+        1207,
+        6,
+        6,
+        0
+      ],
+      [
+        289,
+        1233,
+        6,
+        10,
+        0
+      ]
+    ],
+    "lamps": [
+      [
+        255,
+        1242
+      ]
+    ]
+  },
+  {
+    "of": "A Stitch in Time",
+    "lit": "home",
+    "windows": [
+      [
+        688,
+        1031,
+        7,
+        9,
+        0
+      ],
+      [
+        707,
+        1031,
+        5,
+        10,
+        1
+      ],
+      [
+        719,
+        1030,
+        3,
+        8,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        740,
+        1068
+      ]
+    ]
+  },
+  {
+    "of": "Post Office",
+    "lit": "shop",
+    "windows": [
+      [
+        886,
+        967,
+        8,
+        6,
+        3
+      ],
+      [
+        948,
+        954,
+        7,
+        7,
+        -4
+      ],
+      [
+        961,
+        946,
+        4,
+        9,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        990,
+        978
+      ]
+    ]
+  },
+  {
+    "of": "Shade Funeral Home",
+    "lit": "late",
+    "windows": [
+      [
+        1186,
+        1692,
+        8,
+        8,
+        4
+      ],
+      [
+        1178,
+        1716,
+        5,
+        10,
+        2
+      ],
+      [
+        1183,
+        1735,
+        8,
+        5,
+        4
+      ],
+      [
+        1235,
+        1720,
+        10,
+        6,
+        -5
+      ]
+    ],
+    "lamps": [
+      [
+        1134,
+        1762
+      ]
+    ]
+  },
+  {
+    "of": "Antique Bookstore",
+    "lit": "late",
+    "windows": [
+      [
+        411,
+        1212,
+        7,
+        13,
+        0
+      ],
+      [
+        431,
+        1206,
+        11,
+        12,
+        -1
+      ],
+      [
+        393,
+        1205,
+        5,
+        8,
+        2
+      ],
+      [
+        430,
+        1188,
+        7,
+        6,
+        0
+      ]
+    ],
+    "lamps": [
+      [
+        376,
+        1228
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        709,
+        951,
+        8,
+        5,
+        3
+      ],
+      [
+        732,
+        945,
+        5,
+        6,
+        -2
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        1010,
+        1000,
+        10,
+        5,
+        4
+      ],
+      [
+        1046,
+        1008,
+        6,
+        8,
+        -3
+      ],
+      [
+        1067,
+        985,
+        5,
+        7,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        1092,
+        1012
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1049,
+        1105,
+        6,
+        6,
+        3
+      ],
+      [
+        1034,
+        1071,
+        6,
+        6,
+        3
+      ],
+      [
+        1100,
+        1125,
+        5,
+        8,
+        2
+      ],
+      [
+        1124,
+        1126,
+        10,
+        8,
+        3
+      ],
+      [
+        1142,
+        1126,
+        8,
+        7,
+        -4
+      ]
+    ],
+    "lamps": [
+      [
+        1166,
+        1148
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1021,
+        1190,
+        8,
+        6,
+        3
+      ],
+      [
+        1050,
+        1200,
+        8,
+        7,
+        -4
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        1129,
+        774,
+        8,
+        8,
+        3
+      ],
+      [
+        1168,
+        768,
+        4,
+        7,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        1108,
+        812
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1089,
+        1343,
+        7,
+        6,
+        3
+      ],
+      [
+        1106,
+        1352,
+        8,
+        7,
+        3
+      ],
+      [
+        1149,
+        1348,
+        12,
+        7,
+        -5
+      ],
+      [
+        1096,
+        1312,
+        4,
+        7,
+        0
+      ],
+      [
+        1168,
+        1335,
+        7,
+        6,
+        -4
+      ]
+    ],
+    "lamps": [
+      [
+        1066,
+        1378
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        1223,
+        1326,
+        8,
+        7,
+        0
+      ],
+      [
+        1223,
+        1345,
+        8,
+        6,
+        0
+      ],
+      [
+        1216,
+        1307,
+        4,
+        7,
+        0
+      ]
+    ],
+    "lamps": [
+      [
+        1194,
+        1370
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1286,
+        1350,
+        6,
+        5,
+        0
+      ],
+      [
+        1303,
+        1347,
+        6,
+        5,
+        0
+      ],
+      [
+        1295,
+        1326,
+        6,
+        8,
+        0
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1160,
+        1416,
+        8,
+        6,
+        0
+      ],
+      [
+        1188,
+        1447,
+        7,
+        8,
+        2
+      ],
+      [
+        1208,
+        1447,
+        7,
+        8,
+        -1
+      ]
+    ],
+    "lamps": [
+      [
+        1172,
+        1474
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1293,
+        1478,
+        6,
+        9,
+        3
+      ],
+      [
+        1345,
+        1475,
+        7,
+        8,
+        -4
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        1293,
+        1533,
+        8,
+        6,
+        3
+      ],
+      [
+        1325,
+        1529,
+        6,
+        7,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        1284,
+        1552
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1195,
+        1525,
+        6,
+        7,
+        2
+      ],
+      [
+        1232,
+        1524,
+        7,
+        7,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        1178,
+        1532
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1135,
+        1585,
+        8,
+        7,
+        3
+      ],
+      [
+        1165,
+        1598,
+        8,
+        6,
+        3
+      ],
+      [
+        1188,
+        1600,
+        7,
+        8,
+        -4
+      ],
+      [
+        1200,
+        1585,
+        5,
+        7,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        1222,
+        1606
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1332,
+        1587,
+        8,
+        6,
+        3
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        1075,
+        1483,
+        8,
+        6,
+        3
+      ],
+      [
+        1098,
+        1489,
+        8,
+        7,
+        -4
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        1015,
+        1502,
+        6,
+        5,
+        2
+      ],
+      [
+        1045,
+        1508,
+        8,
+        6,
+        -4
+      ]
+    ],
+    "lamps": [
+      [
+        990,
+        1552
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        776,
+        1617,
+        8,
+        6,
+        -4
+      ],
+      [
+        790,
+        1612,
+        5,
+        7,
+        -2
+      ],
+      [
+        755,
+        1622,
+        5,
+        6,
+        2
+      ]
+    ],
+    "lamps": [
+      [
+        738,
+        1652
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        845,
+        1622,
+        6,
+        6,
+        3
+      ],
+      [
+        873,
+        1643,
+        8,
+        6,
+        -2
+      ],
+      [
+        905,
+        1632,
+        5,
+        7,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        836,
+        1662
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        1017,
+        1645,
+        8,
+        6,
+        -1
+      ],
+      [
+        1030,
+        1640,
+        5,
+        7,
+        -2
+      ],
+      [
+        993,
+        1663,
+        8,
+        4,
+        -3
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        310,
+        1780,
+        7,
+        7,
+        -3
+      ],
+      [
+        270,
+        1783,
+        6,
+        6,
+        2
+      ]
+    ],
+    "lamps": [
+      [
+        338,
+        1802
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        347,
+        1730,
+        10,
+        7,
+        4
+      ],
+      [
+        385,
+        1716,
+        6,
+        8,
+        -3
+      ],
+      [
+        372,
+        1735,
+        5,
+        8,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        424,
+        1752
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        515,
+        1745,
+        6,
+        7,
+        0
+      ],
+      [
+        543,
+        1768,
+        8,
+        6,
+        -3
+      ],
+      [
+        520,
+        1768,
+        6,
+        6,
+        2
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        628,
+        1697,
+        5,
+        7,
+        2
+      ],
+      [
+        650,
+        1702,
+        5,
+        6,
+        0
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        674,
+        1727,
+        6,
+        9,
+        3
+      ],
+      [
+        700,
+        1726,
+        8,
+        7,
+        -4
+      ],
+      [
+        718,
+        1715,
+        4,
+        7,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        740,
+        1746
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        846,
+        1757,
+        8,
+        6,
+        3
+      ],
+      [
+        872,
+        1763,
+        7,
+        5,
+        -2
+      ],
+      [
+        895,
+        1751,
+        6,
+        7,
+        3
+      ],
+      [
+        933,
+        1757,
+        8,
+        7,
+        -3
+      ],
+      [
+        947,
+        1750,
+        5,
+        7,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        880,
+        1790
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        915,
+        1915,
+        6,
+        7,
+        2
+      ],
+      [
+        942,
+        1915,
+        7,
+        7,
+        -3
+      ]
+    ],
+    "lamps": [
+      [
+        896,
+        1938
+      ]
+    ]
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        483,
+        1365,
+        6,
+        6,
+        3
+      ],
+      [
+        506,
+        1385,
+        6,
+        7,
+        -3
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "home",
+    "windows": [
+      [
+        487,
+        1437,
+        8,
+        5,
+        3
+      ]
+    ],
+    "lamps": []
+  },
+  {
+    "of": "A home",
+    "lit": "owl",
+    "windows": [
+      [
+        533,
+        1486,
+        8,
+        7,
+        -4
+      ],
+      [
+        500,
+        1508,
+        6,
+        6,
+        -2
+      ]
+    ],
+    "lamps": [
+      [
+        478,
+        1524
+      ]
+    ]
+  },
+  {
+    "of": "The square",
+    "lit": "street",
+    "windows": [],
+    "lamps": [
+      [
+        668,
+        1212
+      ],
+      [
+        795,
+        1185
+      ],
+      [
+        604,
+        914
+      ],
+      [
+        612,
+        560
+      ],
+      [
+        868,
+        690
+      ]
+    ]
+  }
+];
+
 const SETTLEMENT_LIGHTS = [
   {
     "name": "House_Light",
@@ -8615,19 +10610,10 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
   ctx.setTransform(LIGHTING_RESOLUTION, 0, 0, LIGHTING_RESOLUTION, 0, 0);
 
   ctx.clearRect(0, 0, CW, CH);
-  updateNight(t); // wind, headlight, lightning: js/nightfall.js
+  updateNight(t, layer); // wind, headlight, lightning: js/nightfall.js
 
-  // Step 1 — darkness base: near-black at night; at dusk a thinner veil
-  // shading from violet sky (top) to a last amber glow (bottom).
-  if (lightingMode === 'dusk') {
-    const sky = ctx.createLinearGradient(0, 0, 0, CH);
-    sky.addColorStop(0, 'rgba(18, 8, 30, 0.84)');
-    sky.addColorStop(0.55, 'rgba(26, 10, 22, 0.78)');
-    sky.addColorStop(1, 'rgba(52, 22, 8, 0.70)');
-    ctx.fillStyle = sky;
-  } else {
-    ctx.fillStyle = 'rgba(4, 4, 7, 0.92)';
-  }
+  // Step 1 — darkness base, in the colours of the hour (js/hours.js).
+  ctx.fillStyle = hourVeil(ctx, CH, t);
   ctx.globalAlpha = 1 - 0.3 * lightningGlow;
   ctx.fillRect(0, 0, CW, CH);
   ctx.globalAlpha = 1;
@@ -8743,7 +10729,7 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
 // Throttled requestAnimationFrame loop driving renderLightingForLayer() for
 // whichever map layer is currently active. Pauses (skips redraws, but keeps
 // ticking so it resumes smoothly) whenever the tab isn't in the foreground,
-// "light mode" is on, or the Codex covers the map, since the
+// the map is shown as drawn, or something covers it, since the
 // darkness/moon/light animation is invisible in all three cases.
 // Each redraw waits for a whole number of screen refreshes, always the same
 // number: when some last three and others four, the flicker looks as if it
@@ -8764,64 +10750,14 @@ let lightingAnimationRunning = false;
 let lightingAnimationStart = null;
 let lastLightingRenderTime = 0;
 
-// Lighting mode, cycled by the 🌙 button: "night" (full darkness), "dusk"
-// (a softer twilight veil, lights still flickering) and "day" — light
-// mode, which removes the overlay entirely so the map shows exactly as
-// drawn. A display preference: kept across switching maps and remembered
-// between visits (see restoreLightMode, called on entering).
-const LIGHTING_MODES = ['night', 'dusk', 'day'];
-const LIGHTING_MODE_INFO = {
-  night: { icon: '🌙', label: 'Night' },
-  dusk:  { icon: '🌆', label: 'Dusk' },
-  day:   { icon: '☀️', label: 'Day (no darkness)' },
-};
-const LIGHTING_MODE_STORAGE_KEY = 'druskenvald_lighting_mode';
-const LEGACY_LIGHT_MODE_STORAGE_KEY = 'druskenvald_light_mode';
-let lightingMode = 'night';
-let lightModeOn = false; // true in "day" mode, when the render loop pauses
-
-function restoreLightMode() {
-  let saved = store.get(LIGHTING_MODE_STORAGE_KEY);
-  // Earlier versions only had an on/off light mode.
-  if (!saved && store.get(LEGACY_LIGHT_MODE_STORAGE_KEY) === 'true') saved = 'day';
-  setLightingMode(LIGHTING_MODES.includes(saved) ? saved : 'night');
+// The map being lit: the village's own while it lies over the others.
+function getLitMapKey() {
+  return isPanelOpen('village') ? 'village' : getActiveMapKey();
 }
 
-function cycleLightingMode() {
-  const next = LIGHTING_MODES[(LIGHTING_MODES.indexOf(lightingMode) + 1) % LIGHTING_MODES.length];
-  setLightingMode(next);
-  store.set(LIGHTING_MODE_STORAGE_KEY, next);
-}
-
-function setLightingMode(mode) {
-  lightingMode = mode;
-  lightModeOn = mode === 'day';
-  document.body.dataset.lighting = mode; // for styles that depend on it
-  const btn = document.getElementById('light-mode-btn');
-  if (btn) {
-    const info = LIGHTING_MODE_INFO[mode];
-    const nextInfo = LIGHTING_MODE_INFO[LIGHTING_MODES[(LIGHTING_MODES.indexOf(mode) + 1) % LIGHTING_MODES.length]];
-    btn.textContent = info.icon;
-    btn.classList.toggle('active', mode !== 'night');
-    const title = `Lighting: ${info.label}. Click for ${nextInfo.label.toLowerCase()}.`;
-    btn.title = title;
-    btn.setAttribute('aria-label', title);
-  }
-  if (lightModeOn) {
-    closeDarkEyes();
-    Object.values(MAP_LAYERS).forEach(layer => {
-      const canvas = document.getElementById(layer.lightingCanvasId);
-      // (Reset the frame's scale transform first, or only part would clear.)
-      if (canvas) { const c = canvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); }
-      // Otherwise this stays frozen with whatever colour patches it last
-      // had — the render loop (which normally repaints it every frame)
-      // returns early while light mode is on.
-      const tintCanvas = document.getElementById(layer.tintCanvasId);
-      if (tintCanvas) { const c = tintCanvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tintCanvas.width, tintCanvas.height); }
-    });
-  }
-  // Night/dusk need no explicit redraw here — the animation loop picks up
-  // the new mode (and resumes, if it was paused for day) on its next tick.
+// Whether something hides that map completely, so there's nothing to animate.
+function isMapCovered() {
+  return isPanelOpen('bookshop') || isPanelOpen('book-reader') || (isCodexOpen() && !isPanelOpen('village'));
 }
 
 function watchRefreshRate(timestamp) {
@@ -8838,18 +10774,18 @@ function lightingAnimationTick(timestamp) {
 
   if (document.hidden) return;
   if (lightModeOn) return;
-  // The Codex covers the whole map — nothing to animate behind it.
-  if (typeof isCodexOpen === 'function' && isCodexOpen()) return;
+  if (isMapCovered()) return;
   if (timestamp - lastLightingRenderTime < lightingFrameInterval - FRAME_SLACK) return;
 
   lastLightingRenderTime = timestamp;
   if (lightingAnimationStart === null) lightingAnimationStart = timestamp;
   // The tint's changes are too faint to need every frame, except the first
   // after changing maps or lighting modes, when its canvas may be empty.
-  const view = `${getActiveMapKey()} ${lightingMode}`;
+  const mapKey = getLitMapKey();
+  const view = `${mapKey} ${lightingMode}`;
   const withTint = lightingFrameCount++ % 2 === 0 || view !== lastLightingView;
   lastLightingView = view;
-  renderLightingForLayer(getActiveMapKey(), (timestamp - lightingAnimationStart) / 1000, withTint);
+  renderLightingForLayer(mapKey, (timestamp - lightingAnimationStart) / 1000, withTint);
 }
 
 function startLightingAnimation() {
@@ -8916,6 +10852,144 @@ function hideProvinceReveal(layerKey) {
     ctx.clearRect(0, 0, hc.width, hc.height);
     hoverRevealHideTimeouts[layerKey] = null;
   }, 280);
+}
+
+// ─── src/js/hours.js ────────────────────────────────────────────────
+// The six hours of Druskenvald: how each lights the maps, which one it is
+// now, and the clock that chooses between them.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// In the clock's order, starting at 7 in the morning; four hours each.
+// `veil` is the colour laid over the map: at its top, just below the middle
+// and at the bottom, each as red, green, blue and strength. `dark` hours are
+// those when eyes open in the dark.
+const HOURS = {
+  twilight:  { name: 'Twilight Hour',  when: 'Morning, 7am–11am',      veil: [[30, 36, 92, 0.70], [54, 44, 116, 0.62], [98, 58, 122, 0.54]] },
+  dusk:      { name: 'Dusk Hour',      when: 'Midday, 11am–3pm',       veil: [[24, 20, 28, 0.62], [44, 36, 34, 0.55], [92, 68, 28, 0.44]] },
+  nightfall: { name: 'Nightfall Hour', when: 'Afternoon, 3pm–7pm',     veil: [[26, 14, 26, 0.80], [56, 24, 30, 0.72], [116, 48, 34, 0.60]], dark: true },
+  evening:   { name: 'Evening Hour',   when: 'Evening, 7pm–11pm',      veil: [[6, 12, 24, 0.89], [8, 22, 32, 0.86], [18, 52, 46, 0.79]], dark: true },
+  midnight:  { name: 'Midnight Hour',  when: 'Late night, 11pm–3am',   veil: [[4, 4, 7, 0.92], [4, 4, 7, 0.92], [4, 5, 10, 0.92]], dark: true },
+  witching:  { name: 'Witching Hour',  when: 'Early morning, 3am–7am', veil: [[6, 8, 20, 0.92], [20, 10, 30, 0.89], [50, 22, 54, 0.80]], dark: true },
+};
+const HOUR_KEYS = Object.keys(HOURS);
+
+// The hour it is where the visitor is.
+function hourNow(date = new Date()) {
+  return HOUR_KEYS[Math.floor(((date.getHours() + 24 - 7) % 24) / 4)];
+}
+
+// ── Choosing ───────────────────────────────────────────────────
+// `chosenHour` is what the visitor picked: 'now' (follow their own time of
+// day), one of the hours, or 'day' — the maps exactly as drawn, with no
+// lighting at all. It's remembered between visits. `lightingMode` is what
+// that comes to at the moment: an hour, or 'day'.
+const HOUR_STORAGE_KEY = 'druskenvald_hour';
+const LEGACY_LIGHTING_STORAGE_KEYS = ['druskenvald_lighting_mode', 'druskenvald_light_mode'];
+let chosenHour = 'now';
+let lightingMode = 'midnight';
+let lightModeOn = false; // true in 'day', when the render loop pauses
+
+// Called on entering.
+function restoreLightMode() {
+  let saved = store.get(HOUR_STORAGE_KEY);
+  // Earlier versions had night, dusk and day, or an on/off light mode. Only
+  // a choice of day carries over.
+  if (!saved && LEGACY_LIGHTING_STORAGE_KEYS.some(k => ['day', 'true'].includes(store.get(k)))) saved = 'day';
+  chooseHour(saved);
+  setInterval(applyHour, 20000); // the hour may change while the page is open
+}
+
+function chooseHour(hour) {
+  chosenHour = hour === 'day' || HOURS[hour] ? hour : 'now';
+  applyHour();
+  updateClock();
+}
+
+// The clock's buttons.
+function setHour(hour) {
+  chooseHour(hour);
+  store.set(HOUR_STORAGE_KEY, chosenHour);
+  closeClock();
+}
+
+function applyHour() {
+  const mode = chosenHour === 'now' ? hourNow() : chosenHour;
+  if (mode === lightingMode && document.body.dataset.lighting) return;
+  lightingMode = mode;
+  lightModeOn = mode === 'day';
+  document.body.dataset.lighting = mode; // for styles that depend on it
+  updateClock();
+  if (!HOURS[mode]?.dark) closeDarkEyes();
+  if (!lightModeOn) return; // the animation loop picks up the new hour
+  veilNow = null;
+  Object.values(MAP_LAYERS).forEach(layer => {
+    [layer.lightingCanvasId, layer.tintCanvasId].forEach(id => {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      // (Reset the frame's scale transform first, or only part would clear.)
+      const c = canvas.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, canvas.width, canvas.height);
+    });
+  });
+}
+
+// ── The veil ───────────────────────────────────────────────────
+// Eases from one hour's colours to the next's.
+let veilNow = null; // like an hour's `veil`
+let veilTime = 0;
+
+function hourVeil(ctx, height, t) {
+  const target = HOURS[lightingMode].veil;
+  const seconds = clampNum(t - veilTime, 0, 0.2);
+  veilTime = t;
+  const step = veilNow && !prefersReducedMotion() ? 1 - Math.exp(-seconds * 1.8) : 1;
+  veilNow = target.map((stop, i) => stop.map((v, j) => {
+    const from = veilNow ? veilNow[i][j] : v;
+    return from + (v - from) * step;
+  }));
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  [0, 0.55, 1].forEach((at, i) => sky.addColorStop(at, `rgba(${veilNow[i].map(v => +v.toFixed(3)).join(',')})`));
+  return sky;
+}
+
+// ── The clock ──────────────────────────────────────────────────
+// The button on each map shows the hour on a small face; it opens the
+// realm's own clock, where each hour can be picked.
+function updateClock() {
+  const drawn = lightingMode === 'day';
+  const label = drawn ? 'The map as drawn' : `${HOURS[lightingMode].name}${chosenHour === 'now' ? ', by your own time of day' : ''}`;
+  document.querySelectorAll('.clock-btn').forEach(btn => {
+    btn.title = `${label}. Open the clock.`;
+    btn.setAttribute('aria-label', btn.title);
+    btn.classList.toggle('drawn', drawn);
+    // Turned so that the hour's own slice of the face is the bright one.
+    if (!drawn) btn.style.setProperty('--slice', HOUR_KEYS.indexOf(lightingMode) - 1);
+  });
+  document.querySelectorAll('#clock [data-hour]').forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.hour === chosenHour);
+    btn.classList.toggle('current', btn.dataset.hour === lightingMode);
+  });
+  document.getElementById('clock').classList.toggle('drawn', drawn);
+}
+
+function openClock() {
+  const clock = document.getElementById('clock');
+  const wasOpen = isPanelOpen('clock');
+  const picture = clock.querySelector('img');
+  if (!picture.getAttribute('src')) picture.src = picture.dataset.src;
+  clock.classList.add('open');
+  afterPanelOpened('clock', document.getElementById('clock-face'), wasOpen);
+  syncUrl();
+}
+
+function closeClock() {
+  const wasOpen = isPanelOpen('clock');
+  document.getElementById('clock').classList.remove('open');
+  afterPanelClosed('clock', wasOpen);
+  if (wasOpen) syncUrl();
 }
 
 // ─── src/js/map.js ──────────────────────────────────────────────────
@@ -9480,17 +11554,19 @@ function updatePanelInertness() {
   const shop = isPanelOpen('bookshop');
   const book = isPanelOpen('book-reader');
   const village = isPanelOpen('village');
+  const clock = isPanelOpen('clock');
+  set('clock', !clock);
   set('book-reader', !book);
   set('bookshop', !shop || book);
   // (Someone met in the village is shown beside it, where there's room.)
   const beside = villageHasRoomBeside() && !['species', 'creature'].some(kind => isPanelOpen(`${kind}-panel`));
-  set('village', !village || (secondary && !beside) || shop);
+  set('village', !village || (secondary && !beside) || shop || clock);
   document.getElementById('npc-panel')?.setAttribute('aria-modal', !beside);
   set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
-  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
-  set('map-wrapper', lore || codex || secondary);
-  set('topbar', lore || codex || secondary);
+  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`) || clock));
+  set('map-wrapper', lore || codex || secondary || clock);
+  set('topbar', lore || codex || secondary || clock);
 }
 
 // Shared open/close bookkeeping: accessible name from the rendered title,
@@ -10351,8 +12427,8 @@ function submitReenterName() {
 // js/codex.js. They're for arriving by (🔗 copies them); once followed, the
 // address goes back to the Codex tab's own.
 //
-// A person, species or creature panel, the bookstore, a book in it and an
-// enlarged picture have no
+// A person, species or creature panel, the bookstore, a book in it, the
+// clock and an enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
 // with `depth` in its state saying how many of them are open), so Back
 // closes whatever is on top before it closes the page underneath.
@@ -10375,6 +12451,7 @@ let steppingBack = false;
 // order Escape closes them in too).
 const OVERLAYS = [
   { id: 'lightbox', close: () => closeLightbox() },
+  { id: 'clock', close: () => closeClock() },
   { id: 'book-reader', close: () => closeBook() },
   { id: 'bookshop', close: () => closeBookshop() },
   ...['creature', 'npc', 'species'].map(kind => ({ id: `${kind}-panel`, close: () => closeSecondaryPanel(kind) })),
@@ -12223,7 +14300,11 @@ let villageWidth = 0; // 0: the whole map, however large that is on this screen
 function openVillage() {
   const view = document.getElementById('village-view');
   const wasOpen = isPanelOpen('village');
-  if (!view.firstElementChild) view.innerHTML = villageMapHtml();
+  if (!view.firstElementChild) {
+    view.innerHTML = villageMapHtml();
+    setupVillageNight();
+  }
+  villageHour = null; // no lighting up one by one on the way in
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
   villageWidth = 0;
@@ -12248,7 +14329,8 @@ function villageMapHtml() {
   </g>`;
   return `<div class="village-map">
     <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
-    <svg viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
+    ${villageNightHtml()}
+    <svg class="village-places" viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
   </div>`;
 }
 
@@ -13460,10 +15542,11 @@ function secondsInto(event, t) {
 const GUST_SPEED = 900;     // map pixels a second
 const GUST_RECOVERY = 1.6;  // seconds for a flame to burn up again
 const gust = occasional([10, 18], [35, 75], 5.6); // long enough to cross either map
+let windMap = MAP_LAYERS.main; // the map it blows over
 let gustFront = null;       // while one blows: { x, y } its direction, `reached` how far it has come
 
 // Lights the wind can't touch: eyes, moonlight, magic and lamps.
-const NOT_A_FLAME_RE = /_Eye|^(?:Wolf|Owl_|Horned_King|Crooked_Queen|Druskenvald|Beast_Of_Blight|Weeping_Widow|Ghostlight_Express|Monastery_|Harvest_Terror|Grinning_Sinner_Light_Bottle)/;
+const NOT_A_FLAME_RE = /_Eye|^Window|^(?:Wolf|Owl_|Horned_King|Crooked_Queen|Druskenvald|Beast_Of_Blight|Weeping_Widow|Ghostlight_Express|Monastery_|Harvest_Terror|Grinning_Sinner_Light_Bottle)/;
 
 function updateGust(t) {
   const into = secondsInto(gust, t);
@@ -13479,9 +15562,9 @@ function updateGust(t) {
 // How hard the gust is hitting something at x, y: 0 to 1, fading after it passes.
 function windStrike(light) {
   if (!gustFront) return 0;
-  // Measured from the corner the gust comes in at (about 3000 × 1950 maps).
+  // Measured from the corner the gust comes in at.
   const { x, y, reached } = gustFront;
-  const distance = (x > 0 ? light.x : light.x - 3000) * x + (y > 0 ? light.y : light.y - 1950) * y;
+  const distance = (x > 0 ? light.x : light.x - windMap.CW) * x + (y > 0 ? light.y : light.y - windMap.CH) * y;
   const since = (reached - distance) / GUST_SPEED; // seconds since it passed
   if (since <= 0 || since >= GUST_RECOVERY) return 0;
   return since < 0.18 ? smoothStep(since / 0.18) : 1 - smoothStep((since - 0.18) / (GUST_RECOVERY - 0.18));
@@ -13588,7 +15671,10 @@ const mouse = { over: false, x: 0, y: 0 };
 const mouseLight = { x: 0, y: 0, strength: 0, t: 0 };
 
 function setupMouseLight() {
-  const wrapper = document.getElementById('map-wrapper');
+  watchMouseLight(document.getElementById('map-wrapper'));
+}
+
+function watchMouseLight(wrapper) {
   wrapper.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     const rect = wrapper.getBoundingClientRect();
@@ -13612,18 +15698,31 @@ function drawMouseLight(ctx, layerKey, t) {
   m.strength += ((mouse.over ? 1 : 0) - m.strength) * (1 - Math.exp(-seconds * 4));
   if (m.strength < 0.01) return;
 
+  if (layerKey === 'village') {
+    // This map scrolls, so ask the page where it is.
+    const box = document.getElementById(MAP_LAYERS.village.lightingCanvasId).getBoundingClientRect();
+    const view = document.getElementById('village-view').getBoundingClientRect();
+    const perPixel = MAP_LAYERS.village.CW / box.width;
+    drawMouseGlow(ctx, (view.left + m.x - box.left) * perPixel, (view.top + m.y - box.top) * perPixel, MOUSE_LIGHT_RADIUS * perPixel);
+    return;
+  }
   const { scale, tx, ty } = zoomState[layerKey];
   const { mw, offX, offY } = mapFitBox(layerKey);
   const fit = mw / MAP_LAYERS[layerKey].CW; // screen pixels per map pixel at zoom 1
   const x = ((m.x - tx) / scale - offX) / fit;
   const y = ((m.y - ty) / scale - offY) / fit;
-  const r = MOUSE_LIGHT_RADIUS / (scale * fit);
-  ctx.globalAlpha = MOUSE_LIGHT_STRENGTH * m.strength;
+  drawMouseGlow(ctx, x, y, MOUSE_LIGHT_RADIUS / (scale * fit));
+}
+
+function drawMouseGlow(ctx, x, y, r) {
+  ctx.globalAlpha = MOUSE_LIGHT_STRENGTH * mouseLight.strength;
   ctx.drawImage(glowSprite(400, '0,0,0', DARK_GLOW_STOPS), x - r, y - r, r * 2, r * 2);
 }
 
 // ── Used by the lighting loop ──────────────────────────────────
-function updateNight(t) {
+function updateNight(t, map) {
+  windMap = map;
+  if (map === MAP_LAYERS.village) updateVillageLights(t);
   if (prefersReducedMotion()) {
     gustFront = null;
     headlight = STEADY_FLAME;
@@ -13641,12 +15740,14 @@ function updateNight(t) {
 // How brightly a light burns this frame: its flame and the wind, or the
 // life of its own it has, and whether one of the Fallen is stirring nearby.
 function lightLevel(light, t) {
+  if (light.group) return villageLightLevel(light, t); // js/villagenight.js
   if (isHeadlight(light)) return headlight;
   if (prefersReducedMotion()) return STEADY_FLAME;
   return (fallenLevel(light, t) ?? flameLevel(light._flicker, t) * windOn(light)) * noticeEffect(light);
 }
 
 function drawNightSpecks(ctx, layerKey, t) {
+  if (layerKey === 'village') { drawVillageSpecks(ctx, t); ctx.globalAlpha = 1; return; }
   if (prefersReducedMotion()) return;
   if (layerKey === 'main') drawBeamDust(ctx, t);
   else { drawSparks(ctx, t); drawFallenSpecks(ctx, t); }
@@ -13660,6 +15761,7 @@ function drawNightSpecks(ctx, layerKey, t) {
 const EYE_PLACES = {
   main: [[90, 560], [170, 1200], [1270, 1830], [1960, 1150], [2880, 780], [2230, 170], [560, 1010], [2700, 760]],
   wickermoor: [[1130, 590], [690, 720], [1300, 480], [1560, 690], [1180, 1720], [1700, 1690], [430, 830], [1420, 830], [2600, 1330]],
+  village: [[110, 830], [120, 1720], [1420, 700], [1440, 1080], [420, 700], [90, 1950], [1400, 1830], [820, 1890], [160, 640]],
 };
 const EYE_COLORS = ['#ffb23e', '#ff5a3c', '#c9e86a', '#9fe3ff'];
 const EYES_FIRST_MS = 9000;
@@ -13677,17 +15779,17 @@ function startEyesInTheDark() {
 
 function eyesTick() {
   setTimeout(eyesTick, randomBetween(...EYES_GAP_MS));
-  if (document.hidden || lightModeOn || prefersReducedMotion() || isCodexOpen()) return;
+  if (document.hidden || lightModeOn || !HOURS[lightingMode].dark || prefersReducedMotion() || isMapCovered()) return;
   openDarkEyes();
 }
 
 // Opens a pair in a place that's on screen and not by the mouse, if any.
 function openDarkEyes() {
   if (darkEyes) return;
-  const key = getActiveMapKey();
+  const key = getLitMapKey();
   const sky = document.getElementById(`${key}-sky`);
   const box = sky.getBoundingClientRect();
-  const view = document.getElementById('map-wrapper').getBoundingClientRect();
+  const view = document.getElementById(key === 'village' ? 'village-view' : 'map-wrapper').getBoundingClientRect();
   const { CW, CH } = MAP_LAYERS[key];
   const places = EYE_PLACES[key].filter(([x, y]) => {
     const sx = box.left + x / CW * box.width, sy = box.top + y / CH * box.height;
@@ -13956,6 +16058,183 @@ function shedFeathers() {
   }
 }
 
+// ─── src/js/villagenight.js ─────────────────────────────────────────
+// The village map in the dark: windows that light up and go out with the
+// hours, lanterns in front of the houses, smoke from the chimneys and sparks
+// at the smithy. The houses are VILLAGE_LIGHTS in data/village-lights.json.
+//
+// The darkness and the glows are drawn by the night lighting
+// (js/lighting.js), as on the other maps; the panes and the lantern posts
+// are a drawing laid over it, so that they stay sharp.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// When a house's windows are lit, by its `lit` in the data. The village
+// sleeps and works by its own clock: midday is only dusk. In the witching
+// hour nothing burns but the baker's ovens and one light, in the attic of the
+// Crooked House.
+const VILLAGE_LIT = {
+  always: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
+  home: ['twilight', 'nightfall', 'evening'],
+  owl: ['nightfall', 'evening', 'midnight'],
+  shop: ['twilight', 'dusk', 'nightfall'],
+  late: ['dusk', 'nightfall', 'evening', 'midnight'],
+  school: ['twilight', 'dusk'],
+  bakery: ['witching', 'twilight', 'dusk', 'nightfall'],
+  forge: ['twilight', 'dusk', 'nightfall', 'evening'],
+  inn: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
+  estate: ['nightfall', 'evening', 'midnight'],
+  attic: ['nightfall', 'evening', 'midnight', 'witching'],
+  church: ['nightfall', 'evening', 'midnight'],
+};
+// The lamplighter puts out every other lantern at midnight, and the rest
+// before the witching hour.
+const VILLAGE_LAMPS_LIT = [['nightfall', 'evening', 'midnight'], ['nightfall', 'evening']];
+
+// Every light on the village map: a house's windows share a `group`, which
+// comes on and goes out as one, a little before or after its neighbours.
+const villageGroups = [];
+
+function buildVillageLights() {
+  const lights = [];
+  let lamps = 0;
+  const group = lit => {
+    const g = { lit, on: 0, wait: Math.random() * 3.5, el: null };
+    villageGroups.push(g);
+    return g;
+  };
+  VILLAGE_LIGHTS.forEach(house => {
+    const candles = house.candles || [];
+    if (house.windows.length || candles.length) {
+      house.group = group(VILLAGE_LIT[house.lit]);
+      house.windows.forEach(([x, y, w, h]) => lights.push({
+        name: 'Window', x, y, r: 13 + (w + h) / 3, tier: 'flavor', color: '#ffbe5a', group: house.group, tintExempt: true,
+      }));
+      candles.forEach(([x, y]) => lights.push({ name: 'Candle', x, y: y - 5, r: 25, tier: 'flavor', color: '#ffb347', group: house.group, tintExempt: true }));
+    }
+    house.lampGroups = house.lamps.map(([x, y]) => {
+      const g = group(VILLAGE_LAMPS_LIT[lamps++ % 2]);
+      lights.push({ name: 'Lamp', x, y: y - 20, r: 46, tier: 'minor', color: '#ffb347', group: g, tintExempt: true });
+      return g;
+    });
+  });
+  return lights;
+}
+
+MAP_LAYERS.village = {
+  CW: VILLAGE_MAP.width, CH: VILLAGE_MAP.height,
+  lightingCanvasId: 'village-lighting-canvas',
+  lights: buildVillageLights(),
+  hasMoon: false,
+};
+
+// ── The drawing over the darkness ──────────────────────────────
+// A window is its middle, width, height, and how far its right side sits
+// below its left.
+function windowPath([x, y, w, h, slope]) {
+  const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2, s = slope / 2;
+  return `M${l},${t - s} ${r},${t + s} ${r},${b + s} ${l},${b - s}Z`;
+}
+
+// The bars across the bigger ones.
+function windowBars([x, y, w, h, slope]) {
+  const bars = [];
+  if (w >= 7) bars.push(`M${x},${y - h / 2}V${y + h / 2}`);
+  if (h >= 7) bars.push(`M${x - w / 2},${y - slope / 2}L${x + w / 2},${y + slope / 2}`);
+  return bars.join('');
+}
+
+function villageNightHtml() {
+  const { width, height } = VILLAGE_MAP;
+  const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows" data-group="${villageGroups.indexOf(house.group)}">
+    <path d="${house.windows.map(windowPath).join('')}"/><path class="village-bars" d="${house.windows.map(windowBars).join('')}"/>
+    ${(house.candles || []).map(([x, y]) => `<path d="M${x - 1.5},${y}V${y - 5}H${x + 1.5}V${y}Z M${x},${y - 11}Q${x + 3.5},${y - 6} ${x},${y - 5.5}Q${x - 3.5},${y - 6} ${x},${y - 11}Z"/>`).join('')}
+  </g>`);
+  const lamps = VILLAGE_LIGHTS.flatMap(house => house.lamps.map(([x, y], i) => `<g class="village-lamp" transform="translate(${x} ${y})">
+    <path class="village-post" d="M0,0V-15M-4,0H4M-3.5,-15H3.5M-3,-25L0,-29L3,-25Z"/>
+    <path class="village-flame" data-group="${villageGroups.indexOf(house.lampGroups[i])}" d="M-3,-25H3L2.4,-15.5H-2.4Z"/>
+  </g>`));
+  return `<canvas id="village-lighting-canvas" width="${Math.round(width * LIGHTING_RESOLUTION)}" height="${Math.round(height * LIGHTING_RESOLUTION)}"></canvas>
+    <svg class="village-night" viewBox="0 0 ${width} ${height}" aria-hidden="true">${houses.join('')}${lamps.join('')}</svg>
+    <div class="map-sky" aria-hidden="true"><div id="village-sky"></div></div>`;
+}
+
+// Once the map is on the page.
+function setupVillageNight() {
+  document.querySelectorAll('.village-night [data-group]').forEach(el => { villageGroups[el.dataset.group].el = el; });
+  watchMouseLight(document.getElementById('village-view'));
+}
+
+// ── Each frame ─────────────────────────────────────────────────
+let villageHour = null; // the hour the lights were last told about
+let villageHourAt = 0;
+let villageTime = 0;
+
+function updateVillageLights(t) {
+  const seconds = clampNum(t - villageTime, 0, 0.2);
+  villageTime = t;
+  // On opening the map, or without motion, the lights are simply on or off.
+  const atOnce = villageHour === null || prefersReducedMotion();
+  if (villageHour !== lightingMode) { villageHour = lightingMode; villageHourAt = t; }
+  villageGroups.forEach(g => {
+    const target = g.lit.includes(lightingMode) ? 1 : 0;
+    if (!atOnce && t - villageHourAt < g.wait) return;
+    const on = atOnce ? target : clampNum(g.on + (target ? 1 : -1) * seconds * 2.5, 0, 1);
+    if (on === g.on && g.shown) return;
+    g.on = on;
+    g.shown = true;
+    if (g.el) g.el.style.opacity = on;
+  });
+}
+
+// Windows burn steadily, lanterns and candles like any other flame.
+function villageLightLevel(light, t) {
+  if (light.name === 'Window' && prefersReducedMotion()) return light.group.on * 0.93;
+  if (light.name === 'Window') return light.group.on * (0.93 + 0.05 * Math.sin(t * 1.1 + light.x));
+  return light.group.on * flameLevel(light._flicker, t) * windOn(light);
+}
+
+const CHIMNEYS = [
+  { x: 145, y: 1264, lit: 'forge', size: 1.5 }, { x: 395, y: 1330, lit: 'late', size: 1 }, { x: 612, y: 1304, lit: 'inn', size: 1.3 },
+  { x: 866, y: 1030, lit: 'bakery', size: 1.4 }, { x: 675, y: 952, lit: 'home', size: 1 }, { x: 254, y: 1140, lit: 'late', size: 1 },
+  { x: 1303, y: 1412, lit: 'home', size: 1 }, { x: 1235, y: 1118, lit: 'shop', size: 1 }, { x: 378, y: 1652, lit: 'home', size: 1 },
+  { x: 1243, y: 1656, lit: 'late', size: 1 }, { x: 1114, y: 1272, lit: 'home', size: 1 }, { x: 945, y: 1248, lit: 'shop', size: 1 },
+];
+const SMOKE_PUFFS = 7;
+const FORGE = { x: 192, y: 1392 };
+const FORGE_SPARKS = Array.from({ length: 12 }, () => ({
+  offset: Math.random(), seconds: randomBetween(1.2, 2.6), dx: randomBetween(-34, 40), rise: randomBetween(26, 75), r: randomBetween(3, 5),
+}));
+
+function drawVillageSpecks(ctx, t) {
+  // The warmth of each light, on top of the darkness it has cleared.
+  MAP_LAYERS.village.lights.forEach(light => {
+    if (light._level < 0.02) return;
+    const lamp = light.name === 'Lamp';
+    drawSpeck(ctx, glowSprite(60, lamp ? '255,150,50' : '255,178,72', DARK_GLOW_STOPS), light.x, light.y, lamp ? 74 : light.r * 1.7, (lamp ? 0.34 : 0.4) * light._level);
+  });
+  if (prefersReducedMotion()) return;
+
+  const smoke = glowSprite(60, '150,150,165', DARK_GLOW_STOPS);
+  CHIMNEYS.forEach((c, n) => {
+    if (!VILLAGE_LIT[c.lit].includes(lightingMode)) return;
+    for (let i = 0; i < SMOKE_PUFFS; i++) {
+      const age = (i / SMOKE_PUFFS + t / 9 + n * 0.37) % 1;
+      drawSpeck(ctx, smoke, c.x + 46 * age * age + 6 * Math.sin(t * 0.6 + i * 2 + n), c.y - 86 * age * c.size, (6 + 20 * age) * c.size, 0.2 * Math.sin(Math.PI * Math.sqrt(age)));
+    }
+  });
+  if (VILLAGE_LIT.forge.includes(lightingMode)) {
+    const glow = 0.4 + 0.12 * Math.sin(t * 2.1) + 0.06 * Math.sin(t * 7);
+    drawSpeck(ctx, glowSprite(60, '255,96,28', DARK_GLOW_STOPS), FORGE.x, FORGE.y, 58, glow);
+    const spark = glowSprite(24, '255,196,96', SPECK_STOPS);
+    FORGE_SPARKS.forEach(s => {
+      const age = (s.offset + t / s.seconds) % 1;
+      drawSpeck(ctx, spark, FORGE.x + s.dx * age, FORGE.y - s.rise * age * (2 - age), s.r, 1 - age);
+    });
+  }
+}
+
 // ─── src/js/main.js ─────────────────────────────────────────────────
 // Entry point and page-wide listeners: entering from the title screen,
 // clicks/keys on lore links, keyboard shortcuts, Escape handling, and
@@ -14024,7 +16303,9 @@ const ACTIONS = {
   walkOn: () => walkTo(walk.at + 1),
   readWalkStep: () => readWalkStep(),
   stopWalk: () => stopWalk(),
-  cycleLightingMode: () => cycleLightingMode(),
+  openClock: () => openClock(),
+  closeClock: () => closeClock(),
+  setHour: el => setHour(el.dataset.hour),
   zoomIn: () => zoomIn(),
   zoomOut: () => zoomOut(),
   resetZoomView: () => resetZoomView(),
@@ -14096,7 +16377,7 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: a book, the
+// Escape unwinds one layer at a time, top-most first: the clock; a book, the
 // bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
@@ -14105,7 +16386,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
-  if (isOpen('book-reader')) {
+  if (isOpen('clock')) {
+    closeClock();
+  } else if (isOpen('book-reader')) {
     closeBook();
   } else if (isOpen('bookshop')) {
     closeBookshop();

@@ -47,17 +47,19 @@ function updatePanelInertness() {
   const shop = isPanelOpen('bookshop');
   const book = isPanelOpen('book-reader');
   const village = isPanelOpen('village');
+  const clock = isPanelOpen('clock');
+  set('clock', !clock);
   set('book-reader', !book);
   set('bookshop', !shop || book);
   // (Someone met in the village is shown beside it, where there's room.)
   const beside = villageHasRoomBeside() && !['species', 'creature'].some(kind => isPanelOpen(`${kind}-panel`));
-  set('village', !village || (secondary && !beside) || shop);
+  set('village', !village || (secondary && !beside) || shop || clock);
   document.getElementById('npc-panel')?.setAttribute('aria-modal', !beside);
   set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
-  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
-  set('map-wrapper', lore || codex || secondary);
-  set('topbar', lore || codex || secondary);
+  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`) || clock));
+  set('map-wrapper', lore || codex || secondary || clock);
+  set('topbar', lore || codex || secondary || clock);
 }
 
 // Shared open/close bookkeeping: accessible name from the rendered title,

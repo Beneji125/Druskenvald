@@ -22,7 +22,11 @@ let villageWidth = 0; // 0: the whole map, however large that is on this screen
 function openVillage() {
   const view = document.getElementById('village-view');
   const wasOpen = isPanelOpen('village');
-  if (!view.firstElementChild) view.innerHTML = villageMapHtml();
+  if (!view.firstElementChild) {
+    view.innerHTML = villageMapHtml();
+    setupVillageNight();
+  }
+  villageHour = null; // no lighting up one by one on the way in
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
   villageWidth = 0;
@@ -47,7 +51,8 @@ function villageMapHtml() {
   </g>`;
   return `<div class="village-map">
     <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
-    <svg viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
+    ${villageNightHtml()}
+    <svg class="village-places" viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
   </div>`;
 }
 

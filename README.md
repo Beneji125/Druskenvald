@@ -25,7 +25,8 @@ src/              Source files that get combined into docs/index.html
   js/              all JS logic, joined in the order listed in build.js
     util.js          storage wrapper and small helpers
     music.js         background music and location ambience tracks
-    lighting.js      map layers, night lighting, light mode, hover reveal
+    lighting.js      map layers, night lighting, hover reveal
+    hours.js         the six hours: their light, and the clock
     map.js           hotspots, zoom & pan, switching maps
     panels.js        lore / species / NPC panels and lore images
     unlocks.js       character-name recognition and group unlocks
@@ -36,6 +37,7 @@ src/              Source files that get combined into docs/index.html
     reading.js       the Chronicle's chapter bar, and the text size setting
     bookshop.js      the village's antique bookstore: the shelf and reader
     village.js       the clickable map of Wickermoor Village
+    villagenight.js  its lit windows, lanterns and smoke, hour by hour
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
@@ -51,6 +53,7 @@ src/              Source files that get combined into docs/index.html
     bestiary.json        the Codex's creatures (text, images, who's met them)
     books.json           the books in the village's antique bookstore
     village.json         the places on the map of Wickermoor Village
+    village-lights.json  the windows and lanterns on it, for the dark
     hotspots.json        map hotspot shapes + settlement light positions
 
 source-assets/    Large working files, not part of the published site
@@ -125,9 +128,13 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   story text doesn't name link to the place they're filed under instead,
   if the visitor has unlocked it. (For the GM the links open the Chronicle
   of the group it's showing.)
-- **Lighting:** the 🌙 button cycles night, dusk and day (no darkness).
+- **Lighting:** the maps follow the six hours of Druskenvald, by the
+  visitor's own time of day. The clock button opens the realm's clock,
+  where any hour can be picked, or the map as drawn (no darkness); the
+  choice is remembered. In Wickermoor Village the windows, lanterns and
+  chimneys come and go with the hours.
 - **Atmosphere:** embers, mist and glowing eyes on the title screen; at
-  night and dusk the maps' eyes blink and a crow sometimes crosses the moon;
+  all hours but "as drawn" the maps' eyes blink and a crow sometimes crosses the moon;
   choosing Wickermoor on the main map flies in through mist (links and
   search still go straight there). All off for visitors whose device is set
   to reduce motion.
@@ -193,6 +200,12 @@ The map opens with all of it in view; names that wouldn't fit beside each
 other at that size show once it's enlarged. On a wide screen a place's card is
 on the right and a person's panel on the left, so visitors can go from one
 person to the next.
+
+Its lights are in `src/data/village-lights.json`: for each house, `lit` (when
+its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
+`windows` as `[x, y, width, height, slope]` and the `lamps` in front of it as
+`[x, y]`, and any `candles` standing in the open. Some places are left dark on
+purpose, and in the witching hour only the bakery and the Crooked House's attic are lit.
 
 ## Keeping the Codex up to date
 
