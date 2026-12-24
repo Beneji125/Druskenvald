@@ -1966,34 +1966,41 @@
     position: fixed; inset: 0;
     z-index: 57;
     display: flex; flex-direction: column;
-    background: radial-gradient(ellipse at 50% 35%, #33161c 0%, #180c10 50%, #0a0607 100%);
+    background: #0b0607;
     opacity: 0; visibility: hidden;
     transition: opacity 0.3s ease, visibility 0s linear 0.3s;
   }
   #tarot.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  /* The picture of her table, sinking into the dark where the cards lie. */
+  #tarot-scene {
+    position: absolute; inset: 0;
+    background: 50% 20% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 48%, rgba(0,0,0,0.3) 72%, rgba(0,0,0,0.12)); mask-image: linear-gradient(#000 48%, rgba(0,0,0,0.3) 72%, rgba(0,0,0,0.12));
+    transition: opacity 0.6s ease;
+  }
+  #tarot[data-view="cards"] #tarot-scene { opacity: 0.16; }
   #tarot-content {
-    flex: 1; min-height: 0; overflow: hidden auto;
+    position: relative; flex: 1; min-height: 0; overflow: hidden auto;
     display: flex; flex-direction: column; align-items: center;
     padding: max(1.8rem, env(safe-area-inset-top)) 1.4rem max(2rem, env(safe-area-inset-bottom));
     text-align: center;
     scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
   }
-  #tarot-content::before, #tarot-content::after { content: ''; margin: auto; } /* in the middle, if there's room */
+  /* In the middle, if there's room; at her table, below her. */
+  #tarot-content::before { content: ''; margin: auto; }
+  #tarot[data-view="cards"] #tarot-content::after { content: ''; margin: auto; }
   #tarot-content:focus { outline: none; }
   #tarot-content .panel-title { padding: 0; }
   .tarot-door { margin-top: 1rem; min-height: 44px; font-size: 0.72rem; }
-  .tarot-reader {
-    width: 118px; height: 118px; margin-bottom: 1rem; flex-shrink: 0;
-    background: 63% 7% / 300% no-repeat; /* her face, from the full-length portrait */
-    border-radius: 50%; border: 1px solid var(--gold-dim);
-    box-shadow: 0 0 34px rgba(201,120,90,0.35);
-  }
-  /* A fan of cards: --i counts from the middle one. */
-  .tarot-spread { --w: min(24vw, 150px); position: relative; width: 100%; height: calc(var(--w) * 2.15); margin-top: 1.6rem; flex-shrink: 0; }
+  .tarot-says { max-width: 560px; margin: 0.4rem 0 0; font-family: 'IM Fell English', serif; font-style: italic; font-size: calc(1.2rem * var(--text-scale)); line-height: 1.4; color: var(--cream); text-shadow: 0 0 3px #000, 0 1px 10px #000, 0 0 22px #000; }
+  .tarot-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; margin-top: 1.4rem; }
+  #tarot .tarot-choices .wm-track-btn { min-height: 46px; padding: 0.5rem 1.3rem; font-size: 0.75rem; background: rgba(11,6,7,0.7); }
+  /* A fan of cards: --i counts from the middle one, --step is how far apart. */
+  .tarot-spread { --w: min(14vw + 35vw / var(--count), 16vh, 140px); --lean: calc(28deg / var(--count)); --step: calc(var(--w) * (0.32 + 1.8 / var(--count))); position: relative; width: 100%; height: calc(var(--w) * 2.15); margin-top: 1rem; flex-shrink: 0; }
   .tarot-pick {
     position: absolute; top: calc(var(--w) * 0.1); left: calc(50% - var(--w) / 2);
     width: var(--w); padding: 0; border: none; background: none; cursor: pointer;
-    transform: translate(calc(var(--i) * var(--w) * 0.68), calc(var(--i) * var(--i) * var(--w) * 0.05)) rotate(calc(var(--i) * 6deg));
+    transform: translate(calc(var(--i) * var(--step)), calc(var(--i) * var(--i) * var(--w) * 0.03)) rotate(calc(var(--i) * var(--lean)));
     transition: transform 0.25s ease;
   }
   .tarot-pick img, .tarot-card img {
@@ -2003,9 +2010,9 @@
   }
   .tarot-pick:focus-visible { outline: none; }
   .tarot-pick:focus-visible img { box-shadow: 0 0 0 2px var(--gold), 0 8px 22px rgba(0,0,0,0.65); }
-  .tarot-pick:focus-visible { transform: translate(calc(var(--i) * var(--w) * 0.68), calc(var(--i) * var(--i) * var(--w) * 0.05 - 14px)) rotate(calc(var(--i) * 6deg)); }
+  .tarot-pick:focus-visible { transform: translate(calc(var(--i) * var(--step)), calc(var(--i) * var(--i) * var(--w) * 0.03 - 14px)) rotate(calc(var(--i) * var(--lean))); }
   @media (hover: hover) {
-    .tarot-pick:hover { transform: translate(calc(var(--i) * var(--w) * 0.68), calc(var(--i) * var(--i) * var(--w) * 0.05 - 14px)) rotate(calc(var(--i) * 6deg)); }
+    .tarot-pick:hover { transform: translate(calc(var(--i) * var(--step)), calc(var(--i) * var(--i) * var(--w) * 0.03 - 14px)) rotate(calc(var(--i) * var(--lean))); }
   }
   .tarot-drawn { display: flex; align-items: center; justify-content: center; gap: clamp(2rem, 5vw, 4rem); }
   .tarot-card { position: relative; flex-shrink: 0; width: min(350px, calc((100dvh - 7rem) * 0.58)); transform-style: preserve-3d; }
@@ -2023,13 +2030,30 @@
   .tarot-words blockquote { margin: 1rem 0 0.8rem; font-family: 'IM Fell English', serif; font-size: calc(1.25rem * var(--text-scale)); line-height: 1.5; color: var(--cream); }
   .tarot-by { margin: 0 0 1.6rem; font-family: 'Cinzel', serif; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--gold); }
   .tarot-until { margin: 0; padding-top: 1rem; border-top: 1px solid var(--oak); font-family: 'IM Fell English', serif; font-style: italic; font-size: calc(1rem * var(--text-scale)); line-height: 1.4; color: var(--cream-dim); }
-  .tarot-words .wm-track-btn { min-height: 44px; font-size: 0.72rem; }
+  .tarot-words .tarot-choices { justify-content: flex-start; }
+  .tarot-card.reversed .tarot-face { transform: rotate(180deg); }
+  .tarot-reading { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); max-width: 1080px; margin: 1.4rem 0 1.2rem; }
+  .tarot-place h3 { margin: 0 0 0.8rem; font-family: 'Cinzel', serif; font-weight: 400; font-size: 0.85rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+  .tarot-place .tarot-card { width: min(200px, 100%); margin: 0 auto; }
+  .tarot-place h4 { margin: 1rem 0 0.2rem; font-family: 'Cinzel', serif; font-weight: 600; font-size: 1.05rem; color: var(--cream); }
+  .tarot-way { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.95rem; color: var(--gold); }
+  .tarot-meaning p { margin: 0.6rem 0 0; font-family: 'IM Fell English', serif; font-size: calc(1.08rem * var(--text-scale)); line-height: 1.45; color: var(--cream); }
+  .tarot-meaning .tarot-about { font-size: calc(0.98rem * var(--text-scale)); color: var(--cream-dim); }
+  .turning .tarot-place .tarot-card { animation-delay: calc(0.2s + var(--i) * 0.9s); }
+  .turning .tarot-meaning { animation: tarot-words 0.7s ease calc(1s + var(--i) * 0.9s) both; }
   @media (max-width: 700px) {
+    #tarot-scene { bottom: 36%; background-position: 52% 0; }
+    #tarot:not([data-view="cards"]) #tarot-scene { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    .tarot-reading { grid-template-columns: 1fr; gap: 2.4rem; }
+    .tarot-place .tarot-card { width: 48vw; }
+    .tarot-words .tarot-choices { justify-content: center; }
     .tarot-drawn { flex-direction: column; gap: 1.3rem; }
-    .tarot-card { width: min(62vw, calc((100dvh - 7rem) * 0.3)); min-width: 170px; }
+    .tarot-card { width: min(62vw, calc((100dvh - 7rem) * 0.28)); min-width: 170px; }
     .tarot-words { text-align: center; }
     .tarot-words blockquote { font-size: calc(1.12rem * var(--text-scale)); line-height: 1.42; }
-    .tarot-by { margin-bottom: 1rem; }
+    .tarot-by { display: none; }
+    .tarot-until { padding-top: 0.8rem; }
+    .tarot-drawn .tarot-choices { margin-top: 1rem; }
   }
 
   /* ─── THE VILLAGE MAP (js/village.js) ────────────────────────── */
@@ -2610,7 +2634,7 @@
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
     body[data-print] .book-bar,
-    body[data-print] .tarot-back, body[data-print] .tarot-until,
+    body[data-print] .tarot-back, body[data-print] .tarot-until, body[data-print] #tarot-scene,
     body[data-print] #village-zoom,
     body[data-print] .wm-track-player { display: none !important; }
     /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
@@ -2929,6 +2953,7 @@
   <div id="tarot" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>
     <button class="book-close" data-action="closeTarot" title="Close" aria-label="Leave the table">✕</button>
+    <div id="tarot-scene"></div>
     <div id="tarot-content" tabindex="-1"></div>
   </div>
 
@@ -6863,7 +6888,7 @@ const VILLAGE_PLACES = [
     ],
     "action": {
       "do": "openTarot",
-      "label": "Have Adela draw you a card",
+      "label": "Have Adela read your cards",
       "with": "adela"
     },
     "shape": "M274,215 261,220 253,229 236,239 202,255 194,255 182,240 181,240 176,230 174,244 176,244 176,268 172,283 167,289 178,303 176,331 185,340 191,353 192,363 185,375 198,383 199,390 204,398 203,410 223,417 234,426 252,435 273,455 296,448 305,448 333,430 340,431 348,427 355,430 364,425 369,426 370,445 415,466 431,470 431,481 405,498 406,522 428,533 436,534 436,520 450,512 470,505 471,493 480,487 488,491 495,490 496,461 490,457 486,462 470,459 470,444 463,443 449,432 449,418 440,416 414,400 406,402 406,442 369,426 373,427 375,418 381,414 381,397 388,387 408,373 421,372 427,368 431,336 441,325 441,319 433,313 433,290 436,280 435,256 442,235 431,226 422,199 418,189 415,198 408,223 402,228 379,218 372,212 363,211 353,203 336,197 332,193 325,172 322,152 321,151 318,145 317,150 315,151 310,182 301,199 Z M370,566 372,615 378,618 383,613 427,597 426,547 420,540 415,547 414,554 400,551 383,564 376,560 Z",
@@ -8343,116 +8368,576 @@ const EGG_ART = {
 
 const TAROT_BACK = "tarot/back.webp";
 
+const TAROT_SCENE = "scenes/SCENE_Chapter8_Tarot_Reading.webp";
+
 const TAROT = [
   {
     "name": "The Fool",
     "image": "tarot/00-fool.webp",
-    "words": "Ooooo! The Fool! I love this card! New adventures, new beginnings, new opportunities; who could say no to that? It’s almost like it’s telling you that a new journey awaits you the moment you step out that door, don’t you think?"
+    "words": "Ooooo! The Fool! I love this card! New adventures, new beginnings, new opportunities; who could say no to that? It’s almost like it’s telling you that a new journey awaits you the moment you step out that door, don’t you think?",
+    "about": "The Fool card beckons wanderers to start anew in an unknown world, whether visiting a remote village or beginning a new chapter in life. The Fool represents new beginnings and adventure to come.",
+    "upright": "The Fool indicates innocence and the excitement of starting a new journey or opportunity, either physically or spiritually. The Fool, while often cryptic, encourages you to say yes to this new adventure.",
+    "reversed": "He warns of recklessness or naivety in a risky new path, such as unknowingly stepping into a cursed village or haunted woods, where danger lurks in places you can’t see. This position tells you that common sense should temper your excitement about what lies ahead."
   },
   {
     "name": "The Magician",
     "image": "tarot/01-magician.webp",
-    "words": "The Magician is a powerful card! You already have everything you need to succeed. All you gotta do is harness your own power, and you can create the future of your dreams. You’re no marionette letting someone else pull your strings. It’s your turn to be the puppet master!"
+    "words": "The Magician is a powerful card! You already have everything you need to succeed. All you gotta do is harness your own power, and you can create the future of your dreams. You’re no marionette letting someone else pull your strings. It’s your turn to be the puppet master!",
+    "about": "The Magician symbolizes power and resourcefulness, with the ability to manifest your greatest wishes. He reminds you to wield that power carefully.",
+    "upright": "The Magician is inspiring, reflecting great power and the call to positive action. You have the resources you need to succeed, and this card urges you to create your world as you desire.",
+    "reversed": "He suggests that you are holding yourself back against your desires or that your ambition may have malevolent intentions that can have dire consequences."
   },
   {
     "name": "The High Priestess",
     "image": "tarot/02-high-priestess.webp",
-    "words": "The High Priestess! Well, ain’t that swell! You gotta listen to your heart and use your intuition. Look into that place where your memories rest, and you’ll find you’ve got all the experience you need to make the tough choices ahead."
+    "words": "The High Priestess! Well, ain’t that swell! You gotta listen to your heart and use your intuition. Look into that place where your memories rest, and you’ll find you’ve got all the experience you need to make the tough choices ahead.",
+    "about": "The High Priestess is the keeper of dark secrets and hidden knowledge. She embodies intuition, wisdom, and insight.",
+    "upright": "The High Priestess encourages trust in a person’s inner voice and to follow instincts. She begs you to find truths in your past memories and use them to influence your decisions for the present and future.",
+    "reversed": "She suggests secrets, uncovering lies, and withdrawal from first impressions or intuition. In this position, the High Priestess warns you to hold back in sharing what is on your mind until you assess the entire situation at hand."
   },
   {
     "name": "The Empress",
     "image": "tarot/03-empress.webp",
-    "words": "When times get tough, there is nothin’ quite like a mother’s love! And that’s really the Empress in a nutshell. This card appears when you need it the most. I see a house on a hill and a mama tucking you in tight after a terrible nightmare. That’s the Empress."
+    "words": "When times get tough, there is nothin’ quite like a mother’s love! And that’s really the Empress in a nutshell. This card appears when you need it the most. I see a house on a hill and a mama tucking you in tight after a terrible nightmare. That’s the Empress.",
+    "about": "The Empress embodies fertility, love, and beauty, as well as both the light and dark sides of nature. She is a temptress towards creativity and self care.",
+    "upright": "The Empress represents abundance, growth, and motherly care. She possesses great energy, and she appears when needed most to bring you back up from the depths of sorrow, loss, or worry.",
+    "reversed": "The Empress symbolizes dependence, smothering, and creative blocks. Like a succubus, she draws you in to her need for perfection. This is a signal for a need for improvement, but take care to not change things too quickly to avoid ill results."
   },
   {
     "name": "The Emperor",
     "image": "tarot/04-emperor.webp",
-    "words": "You ever wanted complete control over your life? You’re in luck! The Emperor promises that in spades! Sure, you gotta do a bit of work first—break some habits, change a belief or two—but if you do that, you’ll be the one dealing the cards, not losing the game!"
+    "words": "You ever wanted complete control over your life? You’re in luck! The Emperor promises that in spades! Sure, you gotta do a bit of work first—break some habits, change a belief or two—but if you do that, you’ll be the one dealing the cards, not losing the game!",
+    "about": "The Emperor represents more than just an authoritarian ruler with a cruel edge. He shows up when decisions must be made, challenging choices and encouraging deals within yourself to satisfy desire versus logic.",
+    "upright": "The Emperor holds all of the cards, maintaining symbolism of control and stability. He is a father figure or the person in power, and calls for you to recognize your autonomy and break contrary habits or beliefs.",
+    "reversed": "The Emperor warns of domination, over-indulgence, and excessive control. This attitude of selfish control or negotiating deals to have things go your own way risks losing those around you."
   },
   {
     "name": "The Hierophant",
     "image": "tarot/05-hierophant.webp",
-    "words": "Learnin’ is next to godliness. I’m pretty sure that’s how the saying goes! Anyway, the Hierophant is telling you just that. There is someone in your future that can lead you down the right path. You just gotta seek ’em out and be practically bloodthirsty in your quest for knowledge."
+    "words": "Learnin’ is next to godliness. I’m pretty sure that’s how the saying goes! Anyway, the Hierophant is telling you just that. There is someone in your future that can lead you down the right path. You just gotta seek ’em out and be practically bloodthirsty in your quest for knowledge.",
+    "about": "The Hierophant signifies religious or academic authority hiding sinister truths. It reveals a source of knowledge, usually a person, who holds the secrets of life, tradition and spiritual guidance.",
+    "upright": "The Hierophant encourages adherence to established norms and teachings. Additionally, it points to you to become the student of the subject in question, eventually establishing yourself as the authority.",
+    "reversed": "Reversed, the Hierophant is the sign of rebellion and unconventional approaches to long-held familial or societal ideals. While questioning authority is important, be wary that whatever you wish to rebel against may result in destroying the traditions and structures that allow you the freedom to push back at all."
   },
   {
     "name": "The Lovers",
     "image": "tarot/06-lovers.webp",
-    "words": "Awww, the Lovers! There sure ain’t nothin’ better than love. Someone has recently come into your life who’s gonna flip your world on its axis. Don’t get me wrong, I’d love for you to have your own Phil, but this person could be anyone! Even if they’re the cat’s pajamas, don’t let love overtake logic."
+    "words": "Awww, the Lovers! There sure ain’t nothin’ better than love. Someone has recently come into your life who’s gonna flip your world on its axis. Don’t get me wrong, I’d love for you to have your own Phil, but this person could be anyone! Even if they’re the cat’s pajamas, don’t let love overtake logic.",
+    "about": "The Lovers represents challenges in relationships and love. It is a symbol of compromise and choice, following your heart, as well as a warning against passion that overtakes logic.",
+    "upright": "Phillip and Adela show that love is enduring, surpassing mundane or short-lived connections with those who do not spark energy within you. When they show up, it means someone has recently stoked the fire that may alter your relationship and future.",
+    "reversed": "The Lovers warn against staying or entering a relationship with dissatisfaction. There may be resentments or imbalance that must be worked out before one party destroys any potential future fulfillment."
   },
   {
     "name": "The Chariot",
     "image": "tarot/07-chariot.webp",
-    "words": "The Chariot is all about freedom and breaking free from the cage of self-doubt. I know it can be hard, but don’t let the wicked voices inside your head tell ya that you can’t escape. Banish your inner demons, trust in yourself, and let the chariot guide you."
+    "words": "The Chariot is all about freedom and breaking free from the cage of self-doubt. I know it can be hard, but don’t let the wicked voices inside your head tell ya that you can’t escape. Banish your inner demons, trust in yourself, and let the chariot guide you.",
+    "about": "The Chariot symbolizes a desperate flight from a haunted past or a determined pursuit of your intentions, however reckless. The evolution from one to the other can go in either direction, and slowing down to think things through is the only way to control your transformation.",
+    "upright": "The Chariot is a symbol for freedom and achievement, its speed rushing you towards your goals. By banishing self-doubt and setting a proper path, the Chariot will stay on track.",
+    "reversed": "When the card is reversed, something steps in to block the path you’ve set before you. It dredges up old feelings of doubt and negativity, jamming the wheels of the Chariot. You must find a way to defeat it and get over this hurdle to get to your goal."
   },
   {
     "name": "Strength",
     "image": "tarot/08-strength.webp",
-    "words": "Strength is one of my favorites! A girl like me ain’t got a lotta muscle, but I do gotta lotta heart, and that’s really what this card is all about. Don’t bury yourself beneath the weight of your past. Find your inner strength and you can face whatever challenges await!"
+    "words": "Strength is one of my favorites! A girl like me ain’t got a lotta muscle, but I do gotta lotta heart, and that’s really what this card is all about. Don’t bury yourself beneath the weight of your past. Find your inner strength and you can face whatever challenges await!",
+    "about": "Strength denotes inner resolve against dark forces. Drawing this card suggests battling internal or external demons, displaying courage in the face of terrors both known and unknown, and enduring hardships with resilience and determination.",
+    "upright": "You must have the strength to carry the weights of your past on your back before you gain the redemption and salvation you seek. Things may be hard, but finding a purpose and staying strong despite life’s twists and turns will see you through hard times.",
+    "reversed": "You feel stuck under a weight that you cannot lift at the moment, but this time will pass. Some things are out of your own control, and it is all right to stay underground until it is safe for you to come up for air."
   },
   {
     "name": "The Hermit",
     "image": "tarot/09-hermit.webp",
-    "words": "The Hermit isn’t as lonely as it seems. You don’t need to run off into the forest or anything. You just need to break up your routine a little. It’s time to walk a new path. While it’s easy to rely on a guide, you gotta start relying on yourself!"
+    "words": "The Hermit isn’t as lonely as it seems. You don’t need to run off into the forest or anything. You just need to break up your routine a little. It’s time to walk a new path. While it’s easy to rely on a guide, you gotta start relying on yourself!",
+    "about": "The Hermit is a solitary figure with old wisdom about nature and the elements of life. While you may wish for this person to be your guide, it may take time to acquire their wisdom.",
+    "upright": "The light from the Hermit’s staff reminds you to seek out new avenues of knowledge and find pathways through the dark. Find a retreat in nature and step away from your everyday routines for a moment to truly shed light on your situation.",
+    "reversed": "The Hermit warns about both retreating too deeply, as well as depending too much on others to solve your problems for you. Shun others and you will be destined to be the Hermit, living in loneliness. Hold on too tightly, and you’ll become unhealthily attached to others forever."
   },
   {
     "name": "Wheel of Fortune",
     "image": "tarot/10-wheel-of-fortune.webp",
-    "words": "Everything is about to change! Fate can be a bit scary when you have no control, but don’t fret. What is to come is the direct result of choices you’ve already made. Since the Wheel of Fortune never stops spinnin’, you can always make new choices to correct the path."
+    "words": "Everything is about to change! Fate can be a bit scary when you have no control, but don’t fret. What is to come is the direct result of choices you’ve already made. Since the Wheel of Fortune never stops spinnin’, you can always make new choices to correct the path.",
+    "about": "The Wheel of Fortune represents fate’s dark twist. No matter what choices you make in life, the Wheel continues to spin, and when you choose to drop the ball, it will land at your destiny. You can try to time the Wheel, but there are no guarantees.",
+    "upright": "The Wheel is ever-moving, and this card serves as the sign that things will be changing soon. For better or worse, be prepared, or you’ll go from a grand life to being grounded in the swamp.",
+    "reversed": "You have been trying to stop the Wheel from spinning, and it is creating more problems than the change itself could ever bring. As in any game of chance, the Wheel giveth and it taketh away."
   },
   {
     "name": "Justice",
     "image": "tarot/11-justice.webp",
-    "words": "Oh, Justice! You may find yourself in a position to cast judgment, but don’t let that kind of power go to your head! Everything isn’t always what it seems, so always consider both sides to any story. You might have the power now, but eventually karma will rebalance the scales."
+    "words": "Oh, Justice! You may find yourself in a position to cast judgment, but don’t let that kind of power go to your head! Everything isn’t always what it seems, so always consider both sides to any story. You might have the power now, but eventually karma will rebalance the scales.",
+    "about": "Justice symbolizes retribution or karmic consequences. When drawn, it suggests harsh penalties for past sins, with a compulsion to right the wrongs of the past through sometimes terrifying means.",
+    "upright": "The scales of Justice hang in balance, prompting you to view all sides of a situation before making a determination about yourself or others. Be prepared for karmic rebalance.",
+    "reversed": "When the scales are upside-down, they are empty of the information and truth needed to be fully informed. Executing what you believe is justice without the full picture will lead to disaster."
   },
   {
     "name": "The Hanged Man",
     "image": "tarot/12-hanged-man.webp",
-    "words": "Oh honey! You might be feelin’ like the world has been flipped upside down. Heck, you might even be feelin’ powerless or trapped. But the Hanged Man encourages you to live in the moment, have a little patience, and let the solution come to you!"
+    "words": "Oh honey! You might be feelin’ like the world has been flipped upside down. Heck, you might even be feelin’ powerless or trapped. But the Hanged Man encourages you to live in the moment, have a little patience, and let the solution come to you!",
+    "about": "The Hanged Man signifies being stuck in a situation in which there is no apparent winning move. Instead, you choose to wait until the situation passes or make a sacrifice to be able to take action.",
+    "upright": "Patience and optimism is your way out of an existence of stagnation. Instead of being trapped in a body of lifelessness and left to sit out in the elements, take time to meditate on your situation and make a plan for when you have an opportunity to strike.",
+    "reversed": "The sacrifice of something you hold dear may seem like a way out of your inescapable, otherworldly stasis, but giving up your true self or something else of great importance will prove to be utterly useless at best and turn you into a monster at worst."
   },
   {
     "name": "Death",
     "image": "tarot/13-death.webp",
-    "words": "DEATH!! How spooky! Oh, don’t worry! It ain’t as scary as all that! Look around ya. You’re sittin’ in the land between life and death, and it’s still a party. This card simply means that one chapter of your life is ending so that a new one can begin."
+    "words": "DEATH!! How spooky! Oh, don’t worry! It ain’t as scary as all that! Look around ya. You’re sittin’ in the land between life and death, and it’s still a party. This card simply means that one chapter of your life is ending so that a new one can begin.",
+    "about": "Death represents transformation through dark means. Drawing this card suggests the end of one phase and the beginning of another, and the “death” marks a point of no return.",
+    "upright": "A relationship or project has ended, but there is no need to fear Death in this instance. Instead, see the end as a chance for a new beginning.",
+    "reversed": "A beast is what comes of resistance to the natural end to things. Do not resist needed change, personal transformation, and inner purging, but be patient with the proper timing of your release from your old ways."
   },
   {
     "name": "Temperance",
     "image": "tarot/14-temperance.webp",
-    "words": "Temperance is about change and endurance. Life, and even death, can be chaos. But even in turmoil, you can find harmony. Simply look for the good in the bad, and temper yourself so you can embrace the change that is to come."
+    "words": "Temperance is about change and endurance. Life, and even death, can be chaos. But even in turmoil, you can find harmony. Simply look for the good in the bad, and temper yourself so you can embrace the change that is to come.",
+    "about": "Temperance denotes balance in the face of chaos. In a reading, it signifies finding harmony amidst the influence of malevolent forces or dark rituals, suggesting the need for patience and equilibrium in the midst of turmoil.",
+    "upright": "The pain you’ve endured makes you want to forget your past, but rebirth can only happen when you learn to let go. It is time to temper your sorrows with future joys and embrace change.",
+    "reversed": "You feel like you’ve given up on yourself. This is dangerous thinking that causes apathy and will leave you unrecognizable from who you really are. While positive change is healthy, you must remember who you were and stay grounded in who you are to prepare for your future."
   },
   {
     "name": "The Devil",
     "image": "tarot/15-devil.webp",
-    "words": "Oh Gosh! I don’t want to spook ya, but it looks like you might be easily manipulated! Whatever you do, don’t give into temptation. The Devil whispers of dark entities that would use your desires to corrupt you for their nefarious ends. Beware!"
+    "words": "Oh Gosh! I don’t want to spook ya, but it looks like you might be easily manipulated! Whatever you do, don’t give into temptation. The Devil whispers of dark entities that would use your desires to corrupt you for their nefarious ends. Beware!",
+    "about": "The Devil symbolizes temptation by malevolent entities. When drawn, it suggests deals with dark forces leading to corruption or possession, highlighting the dangers of giving in to base desires and evil influences.",
+    "upright": "The Devil represents the untamed, wild soul within you. He invades your self-consciousness and whispers obsessions and limitations into your ear. Don’t listen.",
+    "reversed": "Your behavior has already been corrupted, encouraging you to create havoc and sabotage the good in your life. While these actions are hard to correct, you must stop yourself before it is too late to rebuild."
   },
   {
     "name": "The Tower",
     "image": "tarot/16-tower.webp",
-    "words": "The Tower crumbles all around you. Truths are laid bare, and something in your life is soon to be destroyed. That may sound scary, and that’s because it is! But remember, if the forest burns, from the ashes another forest will grow anew."
+    "words": "The Tower crumbles all around you. Truths are laid bare, and something in your life is soon to be destroyed. That may sound scary, and that’s because it is! But remember, if the forest burns, from the ashes another forest will grow anew.",
+    "about": "The Tower signifies sudden and violent upheaval. This card indicates the shattering of reality by extenuating circumstances or the exposure of horrifying truths, leading to destruction and chaos that cannot be easily repaired.",
+    "upright": "Like a bright-burning fire, something that has been standing in your life for as long as you can remember—family, a relationship, a physical place, your core beliefs—has burned to the ground. Now is the time to start anew.",
+    "reversed": "The destruction is over, and everything has burned to the ground. The emotions and attachments you once had to something you believed brought you joy need to be burned along with it."
   },
   {
     "name": "The Star",
     "image": "tarot/17-star.webp",
-    "words": "Aren’t you the lucky one getting the Star card?! When all around you is nothing but darkness, the star is a shining beacon of hope within it. Use the light inside yourself to take control of your destiny."
+    "words": "Aren’t you the lucky one getting the Star card?! When all around you is nothing but darkness, the star is a shining beacon of hope within it. Use the light inside yourself to take control of your destiny.",
+    "about": "The Star represents hope amidst darkness. In a reading, it signifies a rare moment of clarity or a guiding light in a life overshadowed by dread, offering a glimmer of possibility in otherwise bleak circumstances.",
+    "upright": "The Star encourages you to take control of your destiny and see yourself as the hero and adventurer you have always aspired to be.",
+    "reversed": "You feel isolated from others and lost without a guiding light in the sky to keep you on track. While the hero is within you, you can’t find your drive or balance. This can be resolved by focusing on your skills and practicing a clear and balanced mindset."
   },
   {
     "name": "The Moon",
     "image": "tarot/18-moon.webp",
-    "words": "You wouldn’t think the Moon was eerie by the name alone, but I’m tellin’ ya, it is! You are surrounded by illusions and trickery, and nothing is what it seems to be. You must seek truth amidst the madness, even when you aren’t sure if you can trust yourself."
+    "words": "You wouldn’t think the Moon was eerie by the name alone, but I’m tellin’ ya, it is! You are surrounded by illusions and trickery, and nothing is what it seems to be. You must seek truth amidst the madness, even when you aren’t sure if you can trust yourself.",
+    "about": "The Moon denotes a test of your integrity. Drawing this card suggests nightmares, illusions, and the madness brought by the supernatural. With unwavering resolve, it can be stopped before it crashes and burns in your mind’s backyard.",
+    "upright": "The Crooked Moon’s smile invades your dreams of tranquility with nightmares. As it descends, you feel like you are perhaps a monster yourself. Now is the time to get rid of those false illusions and seek the truth about yourself.",
+    "reversed": "The Crooked Moon doesn’t seem to wax and wane in the same way as the moon you know, sending confusion and fear with its grinning visage. The more information the Moon illuminates, the more you must ignore it all and just trust your instincts."
   },
   {
     "name": "The Sun",
     "image": "tarot/19-sun.webp",
-    "words": "Nothin’ is quite as fun as the Sun! This card is positutely positive! The Sun illuminates the shadows and chases away the darkness. Good things lie ahead! Just don’t forget that for every ray of light that is cast, there is always a shadow along with it."
+    "words": "Nothin’ is quite as fun as the Sun! This card is positutely positive! The Sun illuminates the shadows and chases away the darkness. Good things lie ahead! Just don’t forget that for every ray of light that is cast, there is always a shadow along with it.",
+    "about": "The Sun symbolizes revelation and harsh truth. This card indicates the bright, revealing light that exposes hidden horrors, often bringing clarity that can be both illuminating and terrifying.",
+    "upright": "When the Sun appears, revelry and hedonism are unleashed into a joyless world. The Sun, upright, symbolizes positivity, fun, and success, but you must not ignore what lurks in the shadows that are cast in the wake of its bright light.",
+    "reversed": "When the party is over, you look around to see that you are left with less than before. Like the revelers who bring about loss in the wake of celebration, you too feel negativity and depression after bouts of excessive and false optimism. Face your fears and plan to eliminate the big swings between hopelessness and fearlessness to find a balanced truth."
   },
   {
     "name": "Judgement",
     "image": "tarot/20-judgement.webp",
-    "words": "Oh no! It looks like your past has come back to haunt you! It’s time for you to confront your past and atone for anything that needs atoning! Judgement comes for everyone!"
+    "words": "Oh no! It looks like your past has come back to haunt you! It’s time for you to confront your past and atone for anything that needs atoning! Judgement comes for everyone!",
+    "about": "Judgement signifies reckoning with the past. In a reading, it symbolizes spirits of the past rising to demand justice or atonement for old sins, highlighting the need to confront and resolve unresolved issues.",
+    "upright": "You seek an elevated purpose, your highest self, and the hard work and penance you’ve sought will finally bring you success if you show off what you can do.",
+    "reversed": "You carry the burden of your past and what feels like the weight of the world. Take care not to let your own baggage weigh down your goals or your own negativity sabotage your hard work."
   },
   {
     "name": "The World",
     "image": "tarot/21-world.webp",
-    "words": "Now this card is just the berries! The World is ever changing and constantly throwing obstacles in your way, but pulling this card is a sign that you are about to overcome something monumental. Everything you must sacrifice will be worth it! Victory awaits!"
+    "words": "Now this card is just the berries! The World is ever changing and constantly throwing obstacles in your way, but pulling this card is a sign that you are about to overcome something monumental. Everything you must sacrifice will be worth it! Victory awaits!",
+    "about": "The World represents completion of the most difficult of tasks, one that is ongoing and continues to challenge you. Yet even when a hurdle is behind you, The World continues to grow, and new challenges will always bubble under the surface of calm.",
+    "upright": "Drawing this card indicates that you’ve reached a major goal after making many sacrifices in a fight against your own demons. Your hard work has paid off, and victory is yours. Celebrate!",
+    "reversed": "Even with success, The World doesn’t stop presenting you with new challenges. This revelation should neither stop you from trying nor cost you your motivation for future efforts. Keep up the fight!"
+  },
+  {
+    "name": "Ace of Wands",
+    "image": "tarot/wands-01.webp",
+    "about": "The Ace of Wands represents dark inspiration. When drawn, it indicates the spark of an idea or discovery that leads to unknown consequences, igniting a series of transformative events.",
+    "upright": "An upright wand emerges tall in the dark woods, symbolizing vision, growth, new ventures, and creative spark.",
+    "reversed": "When the Ace of Wands is driven back underground, it signifies delays, lack of direction, and missed opportunities."
+  },
+  {
+    "name": "Two of Wands",
+    "image": "tarot/wands-02.webp",
+    "about": "The Two of Wands signifies new potential. This card suggests planning a journey or decision that delves into unexplored territories, where hidden dangers and ancient evils await, but can be overcome with careful planning.",
+    "upright": "You set your sights over a vast landscape, which symbolizes planning, foresight, and making decisions. Your efforts in this regard will not be wasted.",
+    "reversed": "As you look at the opportunity before you, fear of the unknown, indecision, and playing things too safe will prevent you from progressing. You can’t succeed in the things you never attempt."
+  },
+  {
+    "name": "Three of Wands",
+    "image": "tarot/wands-03.webp",
+    "about": "The Three of Wands denotes expansion into the unknown. In a reading, it signifies setting out into uncharted lands, where the unknown brings both opportunities and perils.",
+    "upright": "You are like a traveler who watches ships sail under a darkened sky, symbolizing expansion, progress, and looking ahead.",
+    "reversed": "Your efforts feel like they are underwater at the moment, filled with setbacks, lack of progress, and unfulfilled expectations."
+  },
+  {
+    "name": "Four of Wands",
+    "image": "tarot/wands-04.webp",
+    "about": "The Four of Wands represents a celebration. Drawing this card suggests a festival or gathering, but with ominous undertones contaminated with secret agendas.",
+    "upright": "Like a ceremony, wedding, ritual, or simply villagers dancing around a bonfire, this card represents celebration, harmony, and community. An event is in your future.",
+    "reversed": "An important occasion will or has had disruptions, conflict, and a shaky foundation. Getting to the bottom of the issues will help you get things back on track."
+  },
+  {
+    "name": "Five of Wands",
+    "image": "tarot/wands-05.webp",
+    "about": "The Five of Wands signifies strife and conflict. This card indicates clashing with malevolent forces or competing for survival, highlighting the chaos and discord inherent in your struggles.",
+    "upright": "You find yourself clashing with others in a chaotic melee, symbolizing competition, conflict, and struggle.",
+    "reversed": "You continue to avoid conflict and tension, resulting in stagnation without resolution. This will only cause internal discord and never resolve without you speaking up for your own needs."
+  },
+  {
+    "name": "Six of Wands",
+    "image": "tarot/wands-06.webp",
+    "about": "The Six of Wands represents victory. When drawn, it suggests triumph over evil, but at what cost? Your success may come with significant sacrifices and lingering consequences.",
+    "upright": "You stand triumphantly as you return from your latest endeavor to cheers, recognition, and acclaim.",
+    "reversed": "You haven’t been recognized for your efforts, and it brings about insecurity in your work and home life. To compensate, you’ve relied on false praise, but those who matter aren’t seeing your hard work."
+  },
+  {
+    "name": "Seven of Wands",
+    "image": "tarot/wands-07.webp",
+    "about": "The Seven of Wands symbolizes defense against threats from multiple fronts. You feel you must always remain vigilant to stay safe.",
+    "upright": "You see yourself as a lone figure standing your ground on a hill. You are capable of handling this and can take control to guide your own path.",
+    "reversed": "The constant juggling of everything life is throwing at you makes you feel overwhelmed, and balls are being dropped on important tasks. Seek help from those around you; you don’t need to go it alone."
+  },
+  {
+    "name": "Eight of Wands",
+    "image": "tarot/wands-08.webp",
+    "about": "The Eight of Wands represents swift changes and rapid, unsettling events taking place in your life.",
+    "upright": "Like wands that fly through a stormy sky, there is rapid progress on your ambitions as each of your tasks seek their targets with precision.",
+    "reversed": "Instead of pointing up at progress, the wands point down towards the ground, as your ambitions become delayed. Frustration mounts as this continues, but improving communication will help right your path upward once again."
+  },
+  {
+    "name": "Nine of Wands",
+    "image": "tarot/wands-09.webp",
+    "about": "The Nine of Wands signifies resilience in the presence of fear or sorrow. Strength and determination are needed to withstand what you face.",
+    "upright": "You stand guard in the twilight against anything that may destroy your fortitude. You’re ready to die on this hill, and your persistence will pay off.",
+    "reversed": "You’ve been on guard for what feels like forever, and the exhaustion and disillusionment is setting in. Perhaps this defense is unnecessary, or it is time to change course."
+  },
+  {
+    "name": "Ten of Wands",
+    "image": "tarot/wands-10.webp",
+    "about": "The Ten of Wands represents the burden of knowledge. Bearing the weight of secrets or responsibilities takes a heavy toll.",
+    "upright": "You carry the weight of others to arm yourself with more defense, but it is always met with more hard work, stress, and responsibility.",
+    "reversed": "This position shows that you can put down the responsibilities you once carried, granting you relief from burdens. Delegation and avoidance of taking on the tasks or emotions of others is paramount."
+  },
+  {
+    "name": "Page of Wands",
+    "image": "tarot/wands-page.webp",
+    "about": "The Page of Wands shows a curious investigator, symbolizing a seeker of knowledge who uncovers dark truths, often finding themselves drawn into deeper mysteries.",
+    "upright": "You have enthusiasm, a passion for discovery, and a thirst for adventure.",
+    "reversed": "Instead of taking a step towards knowledge, you back out, showing a lack of direction and immaturity."
+  },
+  {
+    "name": "Knight of Wands",
+    "image": "tarot/wands-knight.webp",
+    "about": "The Knight of Wands symbolizes your bold pursuit into dangerous situations with the promise of reward.",
+    "upright": "You embody passion, action, and daring quests. Some call this impulsive, but you are focused on your goal and equipped for what may happen.",
+    "reversed": "Your lack of preparedness results in recklessness, impatience, and scattered energy, keeping you further from your goal no matter how fast you try to rush towards it."
+  },
+  {
+    "name": "Queen of Wands",
+    "image": "tarot/wands-queen.webp",
+    "about": "The Queen of Wands denotes a person who commands respect and fear, whose leadership can sway the course of events. They command the flames within others through their connection to nature and the fierceness of their passion for their cause.",
+    "upright": "You exude confidence with grace and warmth, bringing vibrant energy to your endeavors.",
+    "reversed": "Your overconfidence comes through as selfishness and insecurity, and your temper flares when your leadership is questioned. This insecurity shows others you aren’t ready for this responsibility."
+  },
+  {
+    "name": "King of Wands",
+    "image": "tarot/wands-king.webp",
+    "about": "The King of Wands represents a dominant force of nature. They craft their surroundings with formidable influence.",
+    "upright": "You are like a commanding king, surveying your domain, representing creativity, vision, and dynamic energy.",
+    "reversed": "You lean towards domineering behavior when others rely on you for direction, especially in creative endeavors."
+  },
+  {
+    "name": "Ace of Cups",
+    "image": "tarot/cups-01.webp",
+    "about": "The Ace of Cups represents new emotions. When drawn, it indicates the beginning of a haunting love or a revelation that stirs the soul.",
+    "upright": "A chalice fills before you, symbolizing new love, emotional renewal, and spiritual awakening.",
+    "reversed": "The cup spills, representing blocked emotions, missed opportunities, and unfulfilled desires."
+  },
+  {
+    "name": "Two of Cups",
+    "image": "tarot/cups-02.webp",
+    "about": "The Two of Cups signifies an unforeseen or unconventional union. This card suggests a partnership or relationship bound by powerful forces.",
+    "upright": "The symbolism of two figures joining hands in a moonlit glade denotes partnership, mutual attraction, and harmony. Whether romantic or otherwise, you have found someone who you can connect with.",
+    "reversed": "Disconnection and discord can arise when a union is forced, creating broken bonds and emotional imbalance. Seek a connection and harmony within yourself before finding a partner."
+  },
+  {
+    "name": "Three of Cups",
+    "image": "tarot/cups-03.webp",
+    "about": "The Three of Cups represents a celebration. In a reading, it suggests a gathering of like minds.",
+    "upright": "Celebrations around a bonfire or food and drink bring friendship, joy, and communal support.",
+    "reversed": "Festivities turn sour, leading to overindulgence, gossip, and strained relationships. Sitting out and taking a break brings new perspective."
+  },
+  {
+    "name": "Four of Cups",
+    "image": "tarot/cups-04.webp",
+    "about": "The Four of Cups represents dissatisfaction and longing. When drawn, it indicates a character’s discontent and loneliness, leading them to seek dangerous substitutions for connections and answers, driven by a sense of emptiness.",
+    "upright": "You see yourself as an outsider, indicating introspection, discontent, and contemplation of missed chances. Breaking the cycle will require you to be more of an extrovert.",
+    "reversed": "New awareness about social circles allows for a better connection to others, but the pull of apathy, past regrets, or an embarrassing moment still lingers as a blockade to contentment."
+  },
+  {
+    "name": "Five of Cups",
+    "image": "tarot/cups-05.webp",
+    "about": "The Five of Cups signifies mourning and loss. It suggests grief over a tragedy or loss, where sorrow and regret are palpable.",
+    "upright": "You see yourself in a figure who mourns over spilt wine, representing loss, grief, and focusing on what is gone. The cup seems like it will never be righted.",
+    "reversed": "The mists of sorrow clear, acceptance begins, and the path to recovery is illuminated."
+  },
+  {
+    "name": "Six of Cups",
+    "image": "tarot/cups-06.webp",
+    "about": "The Six of Cups represents nostalgia and memories, both good and bad. It appears as attached to the longing for the comforts of home.",
+    "upright": "You are haunted by past events or childhood fears manifesting in the present, drawing you back to a dark time in your history.",
+    "reversed": "Stuck in the past, unable to move forward, and clinging to bygone days. It is time to make new memories in your present."
+  },
+  {
+    "name": "Seven of Cups",
+    "image": "tarot/cups-07.webp",
+    "about": "The Seven of Cups denotes dark temptations. When drawn, it suggests enchantment and illusion, leading to dangerous choices and the risk of falling prey to deceptive allurements.",
+    "upright": "You are tempted by power or wealth that lacks substance or satisfaction. While the allure of the unknown calls to you, your best bet is to go after something that brings fulfillment instead.",
+    "reversed": "Illusions dissipate, and clarity emerges, yet the danger of unrealistic wishes remains. Put your actual needs in front of petty and fleeting desires."
+  },
+  {
+    "name": "Eight of Cups",
+    "image": "tarot/cups-08.webp",
+    "about": "The Eight of Cups signifies abandoning hope or leaving behind safety to venture into the unknown to seek truth.",
+    "upright": "Leaving behind what feels familiar allows you to break from the past, and your ability to stride forward sets you apart from the pack.",
+    "reversed": "You have a reluctance to let go, resulting in stagnation and fear of new opportunities. You may associate this with abandonment at first, but the change will be cathartic."
+  },
+  {
+    "name": "Nine of Cups",
+    "image": "tarot/cups-09.webp",
+    "about": "The Nine of Cups represents fulfillment and fruition. In a reading, it suggests getting what one desires, but it may accompany a sinister twist that brings unforeseen consequences and challenges.",
+    "upright": "You find serenity, satisfaction, and personal fulfillment in your choices. Your dreams are coming true, and your cups are all filled.",
+    "reversed": "Your contentment feels hollow, marred by overindulgence and superficial happiness. You can only fool yourself with false joy for so long before the illusion crashes around you."
+  },
+  {
+    "name": "Ten of Cups",
+    "image": "tarot/cups-10.webp",
+    "about": "The Ten of Cups denotes a conclusion to an emotional journey. The road has come to an end, for better or worse.",
+    "upright": "You stand with those closest to you, united in happiness, harmony, and emotional fulfillment. Take note of the work it took you to get here.",
+    "reversed": "You aren’t where you thought you’d be after a long and painful road, marred by strained relationships, hidden tensions, and disrupted peace. It isn’t too late to mend connections and change your outlook, but your past can’t change now."
+  },
+  {
+    "name": "Page of Cups",
+    "image": "tarot/cups-page.webp",
+    "about": "The Page of Cups signifies an imaginative dreamer. You have visions or dreams that reveal realities most people can’t fathom, and you see signs in everything that direct you to new opportunities.",
+    "upright": "Your cup overflows with creativity, intuition, and emotional openness. Channel this positive energy by accepting unique and exciting offers that take you out of your normal routine.",
+    "reversed": "Your fear of failure and interpretation of anything different as negative prevent you from trying out potentially fruitful endeavors. Don’t get stuck in old patterns."
+  },
+  {
+    "name": "Knight of Cups",
+    "image": "tarot/cups-knight.webp",
+    "about": "The Knight of Cups represents a romantic pursuer. Your quest for love and passion may or may not be for another person, but for mere emotional satisfaction and connection in general.",
+    "upright": "A knight rides through misty fields, representing your search through the fog of romance, charm, and emotional ideals. It is time to pursue your passion and the features that make you the person you strive to be.",
+    "reversed": "In this position, the Knight calls you out for your unrealistic expectations in romance, your moodiness, and even jealousy, which sabotage the emotional intelligence and fulfillment you seek."
+  },
+  {
+    "name": "Queen of Cups",
+    "image": "tarot/cups-queen.webp",
+    "about": "The Queen of Cups denotes an intuitive empath. When drawn, it suggests a figure with deep, often troubling insight into the unseen, capable of sensing hidden emotions and forces.",
+    "upright": "You often seem like a serene queen, harnessing beauty and power into a healing force. Your intuition tells you that choosing friendships and security over fame and power will lead you to all of your heart’s desires in the end.",
+    "reversed": "Emotional manipulation, insecurity, and unbridled empathy turn you into a fiery hothead, ready to lash out at those who accuse you of putting wealth and prestige above emotional connections. You can’t help but feel every feeling to the extreme. It is time to focus on self-care and reprioritization."
+  },
+  {
+    "name": "King of Cups",
+    "image": "tarot/cups-king.webp",
+    "about": "The King of Cups represents a wise ruler. You or someone you know is a leader with a profound sense of decision-making, whose guidance is both calming and enigmatic.",
+    "upright": "You invoke emotional and intellectual balance, generosity, and wisdom. Use this to mend personal relationships in your circle, give guidance to those who seek your advice, and make the world a better place for others.",
+    "reversed": "While you know how to keep a cool head, you are currently dealing with turmoil, volatility, and repression. Your temper gets the best of you, causing you to feel vulnerable to criticism and turn quickly to anger when you can’t take charge of a situation."
+  },
+  {
+    "name": "Ace of Swords",
+    "image": "tarot/swords-01.webp",
+    "about": "The Ace of Swords represents clarity amid friction. The solitary sword breaking through the crown suggests a sudden revelation of a grim truth or a powerful, potentially dangerous idea that cuts through illusions.",
+    "upright": "You have the blade that can cut through darkness, giving you a breakthrough in understanding. Something gravely important is hidden from you and will be revealed if you investigate.",
+    "reversed": "The blade is dull, and confusion reigns. Finding the source of miscommunication or misunderstanding will resolve the conflict and reveal the truth."
+  },
+  {
+    "name": "Two of Swords",
+    "image": "tarot/swords-02.webp",
+    "about": "The Two of Swords denotes a dilemma with ominous consequences, where choosing a path blindly may lead to unforeseen and potentially dire outcomes.",
+    "upright": "You may feel as if you are standing at the crossroads in a moonlit forest. Decisions must be made, yet uncertainty clouds the mind. Take the most well-lit path.",
+    "reversed": "Your path is obscured, and you’ve kept your blindfold on for far too long. Indecision festers, and your avoidance leads to further inner conflict."
+  },
+  {
+    "name": "Three of Swords",
+    "image": "tarot/swords-03.webp",
+    "about": "The Three of Swords signifies heartbreak and betrayal. When drawn, it suggests a painful loss or treachery, often with a sinister element that deepens the wound.",
+    "upright": "The symbolism of a heart pierced by swords reflects sorrow and betrayal that cuts to the core, leaving emotional scars.",
+    "reversed": "Your wounds begin to close, but lingering pain and the shadow of past hurts and betrayal still haunt. You are still not ready for your next steps."
+  },
+  {
+    "name": "Four of Swords",
+    "image": "tarot/swords-04.webp",
+    "about": "The Four of Swords represents rest and recuperation after unsettling events.",
+    "upright": "You have taken time for retreat and recuperation, but you still lay among things that may cut deeply. Your rest is fraught with unease and will continue until you clear your mind of sharp objects.",
+    "reversed": "Rest and healing are elusive, and anxiety lingers, hampering your recovery by constant disturbances."
+  },
+  {
+    "name": "Five of Swords",
+    "image": "tarot/swords-05.webp",
+    "about": "The Five of Swords denotes triumph at a high cost, where winning brings with it the shadow of defeat and the loss of something precious.",
+    "upright": "The card shows the aftermath of a grim battle, causing your victory to feel hollow and tainted with guilt and regret. It may be forgiven or unknown to others, but what you did to get ahead will haunt you.",
+    "reversed": "The ghosts of your conflict may fade, but any reconciliation with others still carries unease and distrust of your future actions."
+  },
+  {
+    "name": "Six of Swords",
+    "image": "tarot/swords-06.webp",
+    "about": "The Six of Swords signifies a journey through troubled waters. When drawn, it indicates moving away from danger or distress towards an unknown future.",
+    "upright": "Your present trajectory is like a boat gliding over misty waters, signaling a transition from turmoil to tranquility and a journey towards peace.",
+    "reversed": "The waters in your personal journey remain choppy, thwarting your progress. Your past clings to your boat like a relentless specter, and you’ll go much faster toward your goals if you banish it."
+  },
+  {
+    "name": "Seven of Swords",
+    "image": "tarot/swords-07.webp",
+    "about": "The Seven of Swords represents cunning and deceit. In a reading, it suggests sneaky or underhanded actions, where trickery is necessary for survival.",
+    "upright": "You or someone close to you have enacted a cunning plan, stealing away secrets in the dead of night. Strategy is important, but not at the cost of being untrustworthy.",
+    "reversed": "The deception affecting your current situation is uncovered, and the consequences of dishonesty come to light."
+  },
+  {
+    "name": "Eight of Swords",
+    "image": "tarot/swords-08.webp",
+    "about": "The Eight of Swords indicates being trapped by uncontrollable forces or your own mind, unable to see a clear way out.",
+    "upright": "Bound and surrounded by danger in a desolate valley, this card represents entrapment by fears and self-imposed limitations. The ropes and swords are not constraints by others—it is all your own doing.",
+    "reversed": "Your bonds begin to loosen, awareness dawns, and paths to freedom become visible to you."
+  },
+  {
+    "name": "Nine of Swords",
+    "image": "tarot/swords-09.webp",
+    "about": "The Nine of Swords signifies nightmares and anxiety. When drawn, it suggests being plagued by dark visions and fears.",
+    "upright": "Tormented by nightmares in the witching hour, anxiety and despair plague the mind, causing sleepless nights. What is the root of these swords that all dig into your mind?",
+    "reversed": "Your nightmares recede, but shadows of worry still linger. Be sure to identify those sources and spread light wherever the darkness lurks."
+  },
+  {
+    "name": "Ten of Swords",
+    "image": "tarot/swords-10.webp",
+    "about": "The Ten of Swords represents a grim and painful end, showing someone who is beaten and bloodied at the finality of betrayal.",
+    "upright": "In this position, the Ten of Swords indicates a catastrophic or tragic conclusion as the result of disloyalty and duplicity. If it hasn’t happened yet, keep your eyes open.",
+    "reversed": "The worst has passed, but the recovery from such deep wounds is slow and arduous. There are many knives to dig out when someone has been stabbed in the back."
+  },
+  {
+    "name": "Page of Swords",
+    "image": "tarot/swords-page.webp",
+    "about": "The Page of Swords depicts a curious and wary observer who uncovers dark truths with keen insight.",
+    "upright": "You wield a sharpened blade, representing curiosity, vigilance, and the quest for knowledge. The ghosts of truth surround you, ready to reveal what you seek.",
+    "reversed": "The edge of your sword seems blunt, and your actions follow suit. Are your actions hasty of late? Keep in proper communication and do your research to resharpen your blade."
+  },
+  {
+    "name": "Knight of Swords",
+    "image": "tarot/swords-knight.webp",
+    "about": "The Knight of Swords represents a reckless and determined warrior, charging forward and taking swift pursuit of goals.",
+    "upright": "When drawn upright, the Knight of Swords indicates someone who charges into danger without hesitation, often confronting threats head-on.",
+    "reversed": "Reckless ambition leads to chaos, and impulsive choices bring unintended consequences. Determination can take you far, but hasty or thoughtless action can be worse than none at all."
+  },
+  {
+    "name": "Queen of Swords",
+    "image": "tarot/swords-queen.webp",
+    "about": "The Queen of Swords is a perceptive and stern queen in a stormy landscape, embodying sharp intellect, independence, and clear judgment.",
+    "upright": "The Queen of Swords upright suggests someone who uses intellect and keen observation to navigate uncertain or mysterious situations.",
+    "reversed": "Coldness and bitterness overshadow wisdom, and emotional detachment causes strife. The storms that surround you are bringing you down."
+  },
+  {
+    "name": "King of Swords",
+    "image": "tarot/swords-king.webp",
+    "about": "The King of Swords represents a powerful leader who shields their compassion and humor with the shadows of authority and rationality.",
+    "upright": "You have good intentions for success but abuse power to find your way. You judge others harshly when they do things differently than you do. Take a step back, and perhaps a new understanding can be reached through empathy instead of severity.",
+    "reversed": "Tyranny and abuse of power emerge, and manipulation and injustice poison your position of leadership. You have been made to look a clown, and now it is time to prove you mean business."
+  },
+  {
+    "name": "Ace of Coins",
+    "image": "tarot/coins-01.webp",
+    "about": "The Ace of Coins represents prosperity and abundance, with a golden coin glimmering above a darkened forest.",
+    "upright": "The Ace of Coins upright suggests the beginning of material gain or security. Take caution that there is no sinister source that taints these new rewards.",
+    "reversed": "Reversed, this card points to missed chances, financial instability, and hollow wealth. Something is causing you to fall just short of grasping the security being offered to you. Take care that you aren’t looking so far ahead at over-abundance that you miss out on stability."
+  },
+  {
+    "name": "Two of Coins",
+    "image": "tarot/coins-02.webp",
+    "about": "The Two of Coins depicts someone who is trying to keep two large coins aloft, reflecting adaptability, balance, and the ebb and flow of life.",
+    "upright": "This card indicates juggling multiple responsibilities or influences. Maintaining equilibrium is crucial, but the challenge of keeping multiple priorities all at the top of your list is becoming difficult. You can keep everything in line by cutting or delegating the small stuff.",
+    "reversed": "In this position, your coins are on the ground instead of in the air. Overwhelm, imbalance, and mismanagement have caused you to drop all of your priorities and lose control of everything. Recharge and pick the coins back up—one at a time."
+  },
+  {
+    "name": "Three of Coins",
+    "image": "tarot/coins-03.webp",
+    "about": "The Three of Coins depicts people working together towards a collective goal, symbolizing collaboration, skill, and common belief.",
+    "upright": "When drawn upright, this card shows working together on a project or goal, possibly involving secrecy or specialized knowledge, where teamwork is necessary for success.",
+    "reversed": "There is discord in your teamwork. Some in the group may blame lack of skill or uneven participation, but unless everyone stops pointing fingers, this will only lead to unfulfilled potential."
+  },
+  {
+    "name": "Four of Coins",
+    "image": "tarot/coins-04.webp",
+    "about": "The Four of Coins depicts a figure hoarding coins, hidden away in seclusion and only caring about control and materialism.",
+    "upright": "Are you holding on too tightly to the reins lately? Whether it be resources, power, or money, a grasp that is too tight will eventually cause your hand to cramp, and everything will slip through your fingers.",
+    "reversed": "Someone close to you has let their greed, stagnation, and fear of loss affect your relationship, either in friendship, love, or business. They stay withdrawn within a false contentment in their greed. It is time to evaluate if this connection is worth saving."
+  },
+  {
+    "name": "Five of Coins",
+    "image": "tarot/coins-05.webp",
+    "about": "The Five of Coins depicts a figure locked outside of warmth and comfort, whether physical or emotional.",
+    "upright": "This card suggests a period of struggle and isolation, where someone is left out in the cold. This can mean hardship and poverty or simply be a sign of exclusion and the pain that comes from feeling unwanted. Seek refuge among true friends and family or offer it to someone who needs it to save everyone involved.",
+    "reversed": "Recovery, renewed hope, and the end of adversity are around the corner. Take account of the actions that led to this extreme low point and the steps taken to climb back to a new high point in the situation."
+  },
+  {
+    "name": "Six of Coins",
+    "image": "tarot/coins-06.webp",
+    "about": "The Six of Coins represents generosity, depicting a shadowy figure giving their coin to someone in need.",
+    "upright": "This card indicates help with no need for gratitude or repayment. If you are the giver, you don’t need to broadcast your good deed. Your charity defines you internally, and showing off for attention weakens your generosity. If you have received help, accept it without guilt and pay it forward in the future.",
+    "reversed": "Selfishness, inequality, and strings attached to gifts or assistance rule the Six of Coins in the reversed position. Someone is poisoning the good nature of another, causing strife and guilt."
+  },
+  {
+    "name": "Seven of Coins",
+    "image": "tarot/coins-07.webp",
+    "about": "The Seven of Coins shows the fruit of your labor or pain, with coins sprouting from a seed planted long ago.",
+    "upright": "You have been waiting for results or rewards from efforts made in the past, and the pain and suffering endured tried to foil you in every step. Patience and perseverance is key, and wealth and security are finally about to bloom.",
+    "reversed": "Money doesn’t actually grow on trees, and you can’t harvest what you haven’t sown with your own hands. Impatience, wasted effort, and lack of progress are represented here, but it isn’t too late to plant for a new season."
+  },
+  {
+    "name": "Eight of Coins",
+    "image": "tarot/coins-08.webp",
+    "about": "The Eight of Coins represents craftsmanship, showing an artisan honing their craft in the twilight.",
+    "upright": "You have been working diligently at perfecting your trade and skills. Your dedication is paying off, and it will be time for a long-deserved reward for your efforts.",
+    "reversed": "You can’t shortcut true art or passion. Mediocrity, lack of focus, and underachievement taint your reputation. It is time to roll up your sleeves and get to work if you want to leave a legacy that shows who you truly are."
+  },
+  {
+    "name": "Nine of Coins",
+    "image": "tarot/coins-09.webp",
+    "about": "The Nine of Coins showcases someone enjoying a bountiful garden, reflecting self-sufficiency, luxury, and appreciation of nature.",
+    "upright": "You’ve gotten used to relying on yourself, but your independence is both a blessing and a curse. While you know you can always depend on yourself to get by in life, even in lush comfort, your isolation and refusal of help from others can lead to loneliness.",
+    "reversed": "Overindulgence, financial setbacks, and dependency are themes you can’t escape if you rely on others to do everything for you. A life where you don’t have to lift a finger doesn’t equate to luxury, no matter how tempting it seems to let others coddle you."
+  },
+  {
+    "name": "Ten of Coins",
+    "image": "tarot/coins-10.webp",
+    "about": "The Ten of Coins represents a long-lasting legacy, often with a past mixed with rich heritage, complicated family dynamics, cursed inheritance, or generational trauma.",
+    "upright": "You can identify family legacy, tradition, and long-term success in your life, whether passed down to you or created by your own hand for future generations. Breaking old, cursed cycles and planting new traditions will result in a mighty future family tree.",
+    "reversed": "A family dispute, disconnection from communication, or financial failure is affecting you in ways beyond what is seen on the surface. Roots run deep, and if they aren’t maintained, something monstrous will grow above the surface."
+  },
+  {
+    "name": "Page of Coins",
+    "image": "tarot/coins-page.webp",
+    "about": "The Page of Coins depicts a mysterious figure, flipping a coin while studying the room. They are willing to take a gamble, but only after learning all the rules of the game.",
+    "upright": "You have an ambition for learning new things and taking on exciting ventures. Curiosity draws you to the mysteries of the physical world, and you aren’t afraid to take new chances once you’ve learned how to beat the odds.",
+    "reversed": "Your natural proclivity towards gambling makes you reckless, and you are tempted to leap before you look. Lack of research ties to a resistance to commitment and study, leading to missed opportunities and financial irresponsibility."
+  },
+  {
+    "name": "Knight of Coins",
+    "image": "tarot/coins-knight.webp",
+    "about": "The Knight of Coins represents a diligent and methodical worker, always on the lookout for growth and opportunity.",
+    "upright": "You approach tasks with caution and persistence, often facing frightening challenges with steadfast resolve. Your peers see you as reliable, and this will bring prosperity from a long forgotten connection where you once made an impeccable impression.",
+    "reversed": "Flipped to the reversed position, the Knight of Coins simply lays on their back, representing stubbornness, laziness, and lack of progress. It is time to remount and get back to work."
+  },
+  {
+    "name": "Queen of Coins",
+    "image": "tarot/coins-queen.webp",
+    "about": "The Queen of Coins shows someone connected to nature and harvest. They can be nurturing and practical but also selfish and unstable, depending on how secure they feel with their coin.",
+    "upright": "Upright, the harvest of your endeavors has been bountiful, giving you stability and comfort even in times that seem dark and threatening. You use your resources wisely to protect, sustain, and foster growth in others with a special kind of magic.",
+    "reversed": "When life casts shadows, you tend to panic and hoard what you can to try to persevere. Instead of seeking stability with a team of cohorts, you become reclusive and self-centered, losing your connections to your community."
+  },
+  {
+    "name": "King of Coins",
+    "image": "tarot/coins-king.webp",
+    "about": "The King of Coins represents a powerful and wealthy leader, surveying their prosperous land and community.",
+    "upright": "Your material success is greatly attributed to those around you, and while you’ve emerged as a leader or someone who is looked up to, know that without your circle of friends, family, and colleagues, you wouldn’t be where you are.",
+    "reversed": "Reversed, the King of Coins has their pockets overturned, and any wealth is lost. Perhaps you are looking at the world upside-down. Greed, corruption, and misuse of power have blinded you to others who have been there for you, and all will be lost if you can’t sit upright again."
   }
 ];
 
@@ -14529,15 +15014,20 @@ function markVillagePlace(id) {
 })();
 
 // ─── src/js/tarot.js ────────────────────────────────────────────────
-// Adela Druskenvald's tarot reading: a card drawn from the 22 Major Arcana
-// (TAROT in data/tarot.json), with what she says about it. Opened from the
-// Druskenvald Estate on the village map and from her own page.
+// Adela Druskenvald's tarot table: one card for each character, drawn from
+// the Major Arcana with what she says about it, or a whole reading (past,
+// present and future) from all 78 cards (TAROT in data/tarot.json). Opened
+// from the Druskenvald Estate on the village map and from her own page.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
 
 const TAROT_READER = 'adela'; // her id in NPCS
 
+// The one card is always one of the 22 Major Arcana: those she has words for.
+const MAJOR_ARCANA = TAROT.filter(card => card.words);
+
+// ── The one card ──────────────────────────────────────────────────
 // Whichever card is picked, it's the one meant for that character: worked
 // out from who they are and how far their party's story (STORY_ORDER) has
 // come. So it's the same on every device, stays until the story goes on,
@@ -14547,7 +15037,7 @@ function fatedCard() {
   // Each party has its own shuffled deck, and every new step of its story
   // moves everyone 7 cards on (7 and 22 share no factor, so the card only
   // stays the same if exactly 22 steps are added at once).
-  const deck = TAROT.map((card, i) => i)
+  const deck = MAJOR_ARCANA.map((card, i) => i)
     .sort((a, b) => (nameHash(`${group}:${a}`) < nameHash(`${group}:${b}`) ? -1 : 1));
   return deck[(tarotSeat(group) + 7 * STORY_ORDER[group].length) % deck.length];
 }
@@ -14571,6 +15061,7 @@ function loadTarotDraws() {
 }
 
 function tarotDrawer() {
+  if (isAdminUnlocked()) return 'gm';
   return `${getRecognizedGroup()}:${tarotSeat(getRecognizedGroup())}`;
 }
 
@@ -14585,7 +15076,7 @@ function canVisitTarot() {
 }
 
 function tarotButtonHtml() {
-  return canVisitTarot() ? '<button class="wm-track-btn tarot-door" data-action="openTarot">Draw a card</button>' : '';
+  return canVisitTarot() ? '<button class="wm-track-btn tarot-door" data-action="openTarot">Have her read your cards</button>' : '';
 }
 
 function openTarot() {
@@ -14604,54 +15095,146 @@ function closeTarot() {
   if (wasOpen) syncUrl();
 }
 
-// The cards face down to pick from, or the one already drawn.
-const TAROT_SPREAD = 5;
-function renderTarot() {
-  if (hasDrawnTarot()) { showTarotCard(fatedCard()); return; }
-  const portrait = visiblePortrait(NPCS[TAROT_READER]);
-  const back = i => `<button class="tarot-pick" style="--i: ${i - (TAROT_SPREAD - 1) / 2}" data-action="drawTarot" aria-label="Card ${i + 1} of ${TAROT_SPREAD}, face down">
-    <img src="${escAttr(TAROT_BACK)}" width="700" height="1204" alt="">
-  </button>`;
-  setTarotContent(`${portrait ? `<div class="tarot-reader" style="background-image: url('${escAttr(portrait)}')"></div>` : ''}
-    <div class="panel-eyebrow">Adela Druskenvald</div>
-    <h2 class="panel-title">A Card for the Road</h2>
-    <p class="codex-intro">“Sit, sit! Take whichever one you like, honey. The right card always finds its way.”</p>
-    <div class="tarot-spread">${Array.from({ length: TAROT_SPREAD }, (_, i) => back(i)).join('')}</div>`);
+// Adela at her table: the cards are laid out over the picture of it, which
+// dims once there are cards to look at (data-view).
+function setTarotView(view, html) {
+  const content = document.getElementById('tarot-content');
+  const hadFocus = content.contains(document.activeElement);
+  document.getElementById('tarot').dataset.view = view;
+  content.innerHTML = html;
+  content.scrollTop = 0;
+  // The button just pressed is gone: keep the keyboard's focus in here.
+  if (hadFocus) content.focus({ preventScroll: true });
 }
 
-// The GM has no character for a card to be meant for, so theirs are random.
-function drawTarot() {
-  const card = isAdminUnlocked() ? Math.floor(Math.random() * TAROT.length) : fatedCard();
+function renderTarot() {
+  document.getElementById('tarot-scene').style.backgroundImage = `url('${TAROT_SCENE}')`;
+  setTarotView('table', `<h2 class="panel-title">Adela’s Table</h2>
+    <p class="tarot-says">“Sit, sit! What’ll it be, honey? One little card, or shall we ask about everything?”</p>
+    <div class="tarot-choices">
+      <button class="wm-track-btn" data-action="tarotCard">${hasDrawnTarot() ? 'See your card' : 'One card'}</button>
+      <button class="wm-track-btn" data-action="tarotReading">${loadTarotReading() ? 'See your reading' : 'The whole reading'}</button>
+    </div>`);
+}
+
+// Cards face down to pick from, in a fan (--i counts from the middle one).
+function layTarotFan(count, says) {
+  const back = i => `<button class="tarot-pick" style="--i: ${i - (count - 1) / 2}" data-action="drawTarot" aria-label="Card ${i + 1} of ${count}, face down">
+    <img src="${escAttr(TAROT_BACK)}" width="700" height="1204" alt="">
+  </button>`;
+  setTarotView('table', `<p class="tarot-says" aria-live="polite">${says}</p>
+    <div class="tarot-spread" style="--count: ${count}">${Array.from({ length: count }, (_, i) => back(i)).join('')}</div>`);
+}
+
+function tarotCardHtml({ name, image }, reversed = false) {
+  return `<div class="tarot-card${reversed ? ' reversed' : ''}">
+    <img class="tarot-face" src="${escAttr(image)}" width="700" height="1204" alt="${escAttr(name)}" data-lightbox="${escAttr(image)}" tabindex="0" role="button" aria-label="${escAttr(`${name}: show the card larger`)}">
+    <img class="tarot-back" src="${escAttr(TAROT_BACK)}" width="700" height="1204" alt="">
+  </div>`;
+}
+
+const TAROT_LEAVE = '<button class="wm-track-btn" data-action="tarotTable">Back to the table</button>';
+
+let tarotPicks = null; // cards picked so far for a whole reading, or null when it's the one card
+
+function drawTarot(button) {
+  if (tarotPicks) { pickForReading(button); return; }
+  // The GM has no character for a card to be meant for, so theirs are random.
+  const card = isAdminUnlocked() ? Math.floor(Math.random() * MAJOR_ARCANA.length) : fatedCard();
   if (!isAdminUnlocked()) {
     store.set(TAROT_STORAGE_KEY, JSON.stringify({ ...loadTarotDraws(), [tarotDrawer()]: STORY_ORDER[getRecognizedGroup()].length }));
   }
   showTarotCard(card, { turning: true });
-  document.getElementById('tarot-content').focus({ preventScroll: true });
+}
+
+// The cards to pick from, or the one already drawn.
+function openTarotCard() {
+  tarotPicks = null;
+  if (hasDrawnTarot()) showTarotCard(fatedCard());
+  else layTarotFan(5, '“Take whichever one you like, honey. The right card always finds its way.”');
 }
 
 function showTarotCard(index, { turning = false } = {}) {
-  const { name, image, words } = TAROT[index];
-  setTarotContent(`<div class="tarot-drawn${turning ? ' turning' : ''}">
-    <div class="tarot-card">
-      <img class="tarot-face" src="${escAttr(image)}" width="700" height="1204" alt="${escAttr(name)}" data-lightbox="${escAttr(image)}" tabindex="0" role="button" aria-label="${escAttr(`${name}: show the card larger`)}">
-      <img class="tarot-back" src="${escAttr(TAROT_BACK)}" width="700" height="1204" alt="">
-    </div>
+  const card = MAJOR_ARCANA[index];
+  setTarotView('cards', `<div class="tarot-drawn${turning ? ' turning' : ''}">
+    ${tarotCardHtml(card)}
     <div class="tarot-words">
       <div class="panel-eyebrow">Your card</div>
-      <h2 class="panel-title">${escHtml(name)}</h2>
-      <blockquote>“${escHtml(words)}”</blockquote>
+      <h2 class="panel-title">${escHtml(card.name)}</h2>
+      <blockquote>“${escHtml(card.words)}”</blockquote>
       <p class="tarot-by">Adela Druskenvald</p>
-      ${isAdminUnlocked()
-        ? '<button class="wm-track-btn" data-action="shuffleTarot">Shuffle and draw again</button>'
-        : '<p class="tarot-until">This card is yours until your party’s story goes on. Then Adela will draw you another.</p>'}
+      ${isAdminUnlocked() ? '' : '<p class="tarot-until">This card is yours until your party’s story goes on. Then Adela will draw you another.</p>'}
+      <div class="tarot-choices">
+        ${isAdminUnlocked() ? '<button class="wm-track-btn" data-action="tarotCard">Shuffle and draw again</button>' : ''}
+        ${TAROT_LEAVE}
+      </div>
     </div>
   </div>`);
 }
 
-function setTarotContent(html) {
-  const content = document.getElementById('tarot-content');
-  content.innerHTML = html;
-  content.scrollTop = 0;
+// ── The whole reading ─────────────────────────────────────────────
+// Three of the 78 cards, any of which can come out reversed. Unlike the one
+// card it can be asked for as often as they like; the latest is remembered,
+// per character, as [card's place in TAROT, reversed] three times.
+const TAROT_READING_STORAGE_KEY = 'druskenvald_tarot_reading';
+const TAROT_PLACES = [
+  { name: 'Past', says: '“Pick three for me. The first one’s your past.”' },
+  { name: 'Present', says: '“Now one for the present. Go on.”' },
+  { name: 'Future', says: '“And the last one… that’s what’s to come.”' },
+];
+
+function loadTarotReadings() {
+  try { return JSON.parse(store.get(TAROT_READING_STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function loadTarotReading() {
+  const reading = loadTarotReadings()[tarotDrawer()];
+  return Array.isArray(reading) && reading.length === TAROT_PLACES.length && reading.every(([card]) => TAROT[card]) ? reading : null;
+}
+
+// The latest reading, or cards to pick for a new one.
+function openTarotReading({ again = false } = {}) {
+  const reading = loadTarotReading();
+  if (reading && !again) { showTarotReading(reading); return; }
+  tarotPicks = [];
+  layTarotFan(7, TAROT_PLACES[0].says);
+}
+
+function pickForReading(button) {
+  const left = TAROT.map((card, i) => i).filter(i => !tarotPicks.some(([card]) => card === i));
+  tarotPicks.push([left[Math.floor(Math.random() * left.length)], Math.random() < 0.5]);
+  if (tarotPicks.length === TAROT_PLACES.length) {
+    store.set(TAROT_READING_STORAGE_KEY, JSON.stringify({ ...loadTarotReadings(), [tarotDrawer()]: tarotPicks }));
+    showTarotReading(tarotPicks, { turning: true });
+    return;
+  }
+  (button.nextElementSibling || button.previousElementSibling).focus({ preventScroll: true });
+  button.remove();
+  document.querySelector('#tarot .tarot-says').textContent = TAROT_PLACES[tarotPicks.length].says;
+}
+
+function showTarotReading(reading, { turning = false } = {}) {
+  const place = ([index, reversed], i) => {
+    const card = TAROT[index];
+    return `<section class="tarot-place" style="--i: ${i}">
+      <h3>${TAROT_PLACES[i].name}</h3>
+      ${tarotCardHtml(card, reversed)}
+      <div class="tarot-meaning">
+        <h4>${escHtml(card.name)}</h4>
+        <div class="tarot-way">${reversed ? 'Reversed' : 'Upright'}</div>
+        <p>${escHtml(reversed ? card.reversed : card.upright)}</p>
+        <p class="tarot-about">${escHtml(card.about)}</p>
+      </div>
+    </section>`;
+  };
+  setTarotView('cards', `<h2 class="panel-title">Your Reading</h2>
+    <div class="tarot-reading${turning ? ' turning' : ''}">${reading.map(place).join('')}</div>
+    <p class="tarot-says">“Though the tarot may guide your hand, the tapestry you weave is entirely your choice.”</p>
+    <div class="tarot-choices">
+      <button class="wm-track-btn" data-action="tarotAgain">Ask the cards again</button>
+      ${TAROT_LEAVE}
+    </div>`);
 }
 
 // ─── src/js/route.js ────────────────────────────────────────────────
@@ -16603,8 +17186,11 @@ const ACTIONS = {
   villageLarger: () => zoomVillage(1),
   openTarot: () => openTarot(),
   closeTarot: () => closeTarot(),
-  drawTarot: () => drawTarot(),
-  shuffleTarot: () => renderTarot(),
+  tarotTable: () => renderTarot(),
+  tarotCard: () => openTarotCard(),
+  tarotReading: () => openTarotReading(),
+  tarotAgain: () => openTarotReading({ again: true }),
+  drawTarot: el => drawTarot(el),
   playEgg: el => playEgg(el.dataset.egg),
   openBook: el => openBook(el.dataset.book),
   closeBook: () => closeBook(),

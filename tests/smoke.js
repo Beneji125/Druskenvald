@@ -970,15 +970,19 @@ async function checkTarot(browser, base) {
     await page.waitForTimeout(600);
     await shot('estate');
     await page.click('#village-card [data-action="openTarot"]');
-    await expect("the table doesn't open with its cards", () => isPanelOpen('tarot') && document.querySelectorAll('.tarot-pick').length === TAROT_SPREAD);
+    await expect("the table doesn't open", () => isPanelOpen('tarot') && document.querySelectorAll('#tarot .tarot-choices button').length === 2);
+    await page.waitForTimeout(500);
     await shot('table');
+    await page.click('[data-action="tarotCard"]');
+    await expect("the cards aren't laid out", () => document.querySelectorAll('.tarot-pick').length === 5);
+    await shot('fan');
     await expect('the cards run off the screen', () => [...document.querySelectorAll('.tarot-pick')].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
     await page.click('.tarot-pick:last-child');
     await page.waitForTimeout(400);
     await shot('turning');
     await page.waitForTimeout(1500);
     await shot('card');
-    await expect("the card isn't the character's own", () => document.querySelector('#tarot .panel-title')?.textContent === TAROT[fatedCard()].name);
+    await expect("the card isn't the character's own", () => document.querySelector('#tarot .panel-title')?.textContent === MAJOR_ARCANA[fatedCard()].name);
     await expect("the card's words run off the screen", () => { const c = document.getElementById('tarot-content'); return c.scrollWidth <= innerWidth && c.scrollHeight <= c.clientHeight; });
     await page.click('.tarot-face');
     await expect("the card doesn't enlarge", () => isPanelOpen('lightbox'));
@@ -990,25 +994,50 @@ async function checkTarot(browser, base) {
     await page.waitForTimeout(500);
     await shot('adela');
     await page.click('#npc-panel [data-action="openTarot"]');
+    await page.click('[data-action="tarotCard"]');
     await expect('a card already drawn has to be picked again', () => document.querySelector('.tarot-drawn') && !document.querySelector('.turning'));
     await page.evaluate(() => history.back());
     await expect('Back from the table', () => !isPanelOpen('tarot') && isPanelOpen('npc-panel') && isPanelOpen('village'));
-    // Every card shows and fits, and the GM can draw again.
+    // The whole reading: three different cards, kept until asked for again.
+    await page.evaluate(() => openTarot());
+    await page.click('[data-action="tarotReading"]');
+    await expect('no cards to pick for a reading', () => document.querySelectorAll('.tarot-pick').length === 7);
+    await shot('seven');
+    await expect('the seven cards run off the screen', () => [...document.querySelectorAll('.tarot-pick')].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+    for (let i = 0; i < 3; i++) { await page.click('.tarot-pick:last-child'); await page.waitForTimeout(150); }
+    await page.waitForTimeout(3500);
+    await shot('reading');
+    const drawn = () => page.evaluate(() => [...document.querySelectorAll('.tarot-place')].map(p => p.querySelector('h4').textContent + p.querySelector('.tarot-way').textContent).join());
+    const first = await drawn();
+    if (new Set(first.split(',')).size !== 3) problem(`a reading of ${first}`);
+    await expect('the reading is wider than the screen', () => { const c = document.getElementById('tarot-content'); return c.scrollWidth <= innerWidth; });
+    await page.evaluate(() => { closeTarot(); openTarot(); });
+    await page.click('[data-action="tarotReading"]');
+    if (await drawn() !== first) problem('the last reading is forgotten');
+    await page.click('[data-action="tarotAgain"]');
+    await expect("can't ask the cards again", () => document.querySelectorAll('.tarot-pick').length === 7);
+    // Every card shows, with all its meanings; the one card fits; and the GM can draw again.
     const cards = await page.evaluate(async () => {
       setRecognizedIdentity({ admin: true });
       openTarot();
       const bad = [];
-      for (let i = 0; i < TAROT.length; i++) {
+      if (TAROT.length !== 78 || MAJOR_ARCANA.length !== 22) bad.push(`${TAROT.length} cards, ${MAJOR_ARCANA.length} of them Major Arcana`);
+      for (const card of TAROT) {
+        if (!card.about || !card.upright || !card.reversed) bad.push(`${card.name} has no meaning`);
+        const img = new Image();
+        img.src = card.image;
+        await img.decode().catch(() => bad.push(`${card.name} doesn't show`));
+      }
+      for (let i = 0; i < MAJOR_ARCANA.length; i++) {
         showTarotCard(i);
-        await document.querySelector('.tarot-face').decode().catch(() => bad.push(`${TAROT[i].name} doesn't show`));
         const c = document.getElementById('tarot-content');
-        if (c.scrollHeight > c.clientHeight) bad.push(`${TAROT[i].name} doesn't fit (${c.scrollHeight - c.clientHeight}px over)`);
+        if (c.scrollHeight > c.clientHeight) bad.push(`${MAJOR_ARCANA[i].name} doesn't fit (${c.scrollHeight - c.clientHeight}px over)`);
       }
       return bad;
     });
     cards.forEach(problem);
-    await page.click('[data-action="shuffleTarot"]');
-    await expect("the GM can't draw again", () => document.querySelectorAll('.tarot-pick').length === TAROT_SPREAD);
+    await page.click('.tarot-drawn [data-action="tarotCard"]');
+    await expect("the GM can't draw again", () => document.querySelectorAll('.tarot-pick').length === 5);
     await page.context().close();
   }
   return problems;
