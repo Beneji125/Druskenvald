@@ -584,7 +584,18 @@ async function checkVillage(browser, base) {
     await expectLayers('the map', 'village,lore-panel');
     await shot('map');
 
-    // It opens with the whole map in view.
+    // It opens on the houses: the map reaches both ends of the screen, and
+    // Founder's Round is about in the middle.
+    const opening = await page.evaluate(() => {
+      const m = document.querySelector('.village-map').getBoundingClientRect();
+      const v = document.getElementById('village-view').getBoundingClientRect();
+      const round = document.querySelector('[data-place="founders_round"] path').getBoundingClientRect();
+      const off = Math.hypot((round.left + round.right - v.left - v.right) / v.width, (round.top + round.bottom - v.top - v.bottom) / v.height);
+      return m.top <= v.top + 1 && m.bottom >= v.bottom - 1 && off < 0.6;
+    });
+    if (!opening) problem(`${size}: the map doesn't open on the houses`);
+    // All the way out shows the whole map.
+    await page.evaluate(() => zoomVillage(-9));
     const whole = await page.evaluate(() => {
       const m = document.querySelector('.village-map').getBoundingClientRect();
       const v = document.getElementById('village-view').getBoundingClientRect();
@@ -597,7 +608,7 @@ async function checkVillage(browser, base) {
     const covered = await page.evaluate(() => [0, 1].flatMap(enlarged => {
       const bad = [];
       if (enlarged) {
-        zoomVillage(1);
+        zoomVillage(9);
         const missing = [...document.querySelectorAll('.village-place text')].filter(t => t.style.display === 'none');
         if (missing.length) bad.push(`no name for ${missing.map(t => t.textContent)} on the enlarged map`);
       }
@@ -723,6 +734,19 @@ async function checkVillage(browser, base) {
     });
     dark.forEach(b => problem(`${size}: ${b}`));
     if (!phone) {
+      // The wheel zooms, and what's under the pointer stays there (on a map
+      // wider than the screen; a narrower one sits in the middle).
+      await page.evaluate(() => { zoomVillage(9); zoomVillage(-1); centreVillageOn(760, 1200); });
+      await page.mouse.move(600, 420);
+      const under = () => page.evaluate(() => { const p = villagePointAt(600, 420); return [p.x, p.y, villageScale()]; });
+      for (const wheel of [-200, 100]) {
+        const before = await under();
+        await page.mouse.wheel(0, wheel);
+        await page.waitForTimeout(200);
+        const after = await under();
+        if (Math.sign(after[2] - before[2]) !== -Math.sign(wheel)) problem(`the wheel (${wheel}) doesn't zoom`);
+        if (Math.hypot(after[0] - before[0], after[1] - before[1]) > 4) problem(`the wheel (${wheel}) moves the map from under the pointer`);
+      }
       const [left, top] = await page.evaluate(() => { zoomVillage(9); const v = document.getElementById('village-view'); return [v.scrollLeft, v.scrollTop]; });
       await page.mouse.move(700, 500); await page.mouse.down(); await page.mouse.move(600, 380, { steps: 4 }); await page.mouse.up();
       const moved = await page.evaluate(() => { const v = document.getElementById('village-view'); return [v.scrollLeft, v.scrollTop, document.getElementById('village-card').hidden]; });

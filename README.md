@@ -203,8 +203,9 @@ there, who are only shown to visitors whose party has met them. The texts are
 the same for everyone who has reached the village, so keep the secrets in the
 book out of them.
 
-The map opens with all of it in view; names that wouldn't fit beside each
-other at that size show once it's enlarged. On a wide screen a place's card is
+The map opens on the houses, and the mouse wheel, a trackpad pinch or + and −
+zoom, from the whole map in view to closer by. Names that wouldn't fit beside
+each other on a small map show once it's enlarged. On a wide screen a place's card is
 on the right and a person's panel on the left, so visitors can go from one
 person to the next.
 
