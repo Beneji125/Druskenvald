@@ -185,7 +185,7 @@ function validate(data, hotspots) {
 
   // A book needs a title, an author and pages, each a picture or text.
   for (const [id, b] of Object.entries(data.BOOKS || {})) {
-    if (!b.title || !b.author || !b.cover) errors.push(`BOOKS.${id}: needs a title, an author and a cover colour`);
+    if (!b.title || !b.author || !MEDIA_RE.test(b.cover)) errors.push(`BOOKS.${id}: needs a title, an author and a cover picture`);
     if (b.groups !== undefined) {
       if (!Array.isArray(b.groups)) errors.push(`BOOKS.${id}.groups: should be a list of group ids, like ["1", "3"]`);
       else b.groups.filter(g => !GROUPS[g]).forEach(g => errors.push(`BOOKS.${id}.groups: "${g}" is not a group in GROUPS`));
