@@ -569,13 +569,27 @@ async function checkVillage(browser, base) {
     await expectLayers('the map', 'village,lore-panel');
     await shot('map');
 
-    // The middle of every place's name or outline belongs to that place.
-    const covered = await page.evaluate(() => {
+    // It opens with the whole map in view.
+    const whole = await page.evaluate(() => {
+      const m = document.querySelector('.village-map').getBoundingClientRect();
+      const v = document.getElementById('village-view').getBoundingClientRect();
+      return m.left >= v.left - 1 && m.right <= v.right + 1 && m.top >= v.top - 1 && m.bottom <= v.bottom + 1;
+    });
+    if (!whole) problem(`${size}: the map opens partly out of view`);
+
+    // The middle of every place's name belongs to that place, with the
+    // whole map in view (where some names are left out) and enlarged.
+    const covered = await page.evaluate(() => [0, 1].flatMap(enlarged => {
       const bad = [];
+      if (enlarged) {
+        zoomVillage(1);
+        const missing = [...document.querySelectorAll('.village-place text')].filter(t => t.style.display === 'none');
+        if (missing.length) bad.push(`no name for ${missing.map(t => t.textContent)} on the enlarged map`);
+      }
       const view = document.getElementById('village-view');
       document.querySelectorAll('.village-place').forEach(g => {
         const label = g.querySelector('text');
-        if (!label) return;
+        if (!label || label.style.display === 'none') return;
         label.scrollIntoView({ block: 'center', inline: 'center' });
         const r = label.getBoundingClientRect();
         const v = view.getBoundingClientRect();
@@ -587,8 +601,9 @@ async function checkVillage(browser, base) {
           if (o !== label && q.left < r.right && r.left < q.right && q.top + 3 < r.bottom && r.top + 3 < q.bottom) bad.push(`${g.dataset.place}'s name overlaps ${o.textContent}`);
         });
       });
+      if (enlarged) zoomVillage(-9);
       return bad;
-    });
+    }));
     covered.forEach(b => problem(`${size}: ${b}`));
 
     const cards = await page.evaluate(() => {
@@ -599,6 +614,9 @@ async function checkVillage(browser, base) {
         for (const p of VILLAGE_PLACES) {
           openVillagePlace(p.id);
           const card = document.getElementById('village-card');
+          const spot = document.querySelector('.village-place.current path').getBoundingClientRect();
+          const over = card.getBoundingClientRect();
+          if (p.id !== 'homes' && spot.right > over.left + 1 && (spot.top + spot.bottom) / 2 > over.top) bad.push(`${p.id}'s card covers it`);
           if (card.hidden || !card.textContent.includes(p.name)) bad.push(`${p.id}'s card doesn't show`);
           card.querySelectorAll('[data-npc]').forEach(b => { if (!met.includes(b.dataset.npc)) bad.push(`group ${who.groupId} is shown ${b.dataset.npc}`); });
         }
@@ -607,7 +625,7 @@ async function checkVillage(browser, base) {
     });
     cards.forEach(b => problem(`${size}: ${b}`));
 
-    await page.evaluate(() => { closeVillagePlace(); centreVillageOn(410, 1170); });
+    await page.evaluate(() => { closeVillagePlace(); });
     await press('[data-place="bookstore"] text');
     await page.waitForTimeout(300);
     await shot('bookstore');
@@ -620,6 +638,21 @@ async function checkVillage(browser, base) {
     await press('#village-card [data-npc="eleanor"]');
     await expectLayers('a person', 'npc-panel,village,lore-panel');
     await shot('person');
+    if (!phone) {
+      // The card stays in reach beside a person, to go on to the next.
+      await page.evaluate(() => openVillagePlace('founders_round'));
+      await expectLayers('another place', 'village,lore-panel');
+      const people = await page.$$eval('.village-person', bs => bs.map(b => b.dataset.npc));
+      if (people.length < 2) problem('nobody to switch between in the square');
+      for (const id of people) {
+        await press(`#village-card [data-npc="${id}"]`);
+        await expectLayers(`meeting ${id}`, 'npc-panel,village,lore-panel');
+        if (!await page.evaluate(id => document.querySelector('#npc-panel .panel-title').textContent.includes(NPCS[id].name), id)) problem(`${id}'s panel doesn't show`);
+      }
+      await shot('people');
+      await page.evaluate(() => { openVillagePlace('bookstore'); openNpcPanel('eleanor'); });
+      await page.waitForTimeout(300);
+    }
     await page.evaluate(() => history.back());
     await expectLayers('Back from a person', 'village,lore-panel');
     await press('#village-card [data-action="openBookshop"]');
