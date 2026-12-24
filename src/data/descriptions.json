@@ -235,25 +235,25 @@
   },
   "PARTY": {
     "1": [
-      { "name": "Sylas", "sheet": "", "portrait": "" },
-      { "name": "Webrin", "sheet": "", "portrait": "" },
-      { "name": "Tharn", "sheet": "", "portrait": "" },
-      { "name": "Korrin", "sheet": "", "portrait": "" },
-      { "name": "Megumin", "sheet": "", "portrait": "" }
+      { "name": "Sylas", "sheet": "https://www.dndbeyond.com/characters/150310235", "portrait": "" },
+      { "name": "Webrin", "sheet": "https://www.dndbeyond.com/characters/158519558", "portrait": "" },
+      { "name": "Tharn", "sheet": "https://www.dndbeyond.com/characters/148071205", "portrait": "" },
+      { "name": "Korrin", "sheet": "https://www.dndbeyond.com/characters/150310250", "portrait": "" },
+      { "name": "Megumin", "sheet": "https://www.dndbeyond.com/characters/151545950", "portrait": "" }
     ],
     "2": [
-      { "name": "Mh'ithra", "sheet": "", "portrait": "" },
-      { "name": "Ash", "sheet": "", "portrait": "" },
-      { "name": "Basaltos", "sheet": "", "portrait": "" },
-      { "name": "Grist", "sheet": "", "portrait": "" },
-      { "name": "Tihana", "sheet": "", "portrait": "" }
+      { "name": "Mh'ithra", "sheet": "https://www.dndbeyond.com/characters/158964225", "portrait": "" },
+      { "name": "Ash", "sheet": "https://www.dndbeyond.com/characters/160406296", "portrait": "" },
+      { "name": "Basaltos", "sheet": "https://www.dndbeyond.com/characters/158964150", "portrait": "" },
+      { "name": "Grist", "sheet": "https://www.dndbeyond.com/characters/158964300", "portrait": "" },
+      { "name": "Tihana", "sheet": "https://www.dndbeyond.com/characters/169158668", "portrait": "" }
     ],
     "3": [
-      { "name": "Bersha", "sheet": "", "portrait": "" },
-      { "name": "Brzik", "sheet": "", "portrait": "" },
-      { "name": "George", "sheet": "", "portrait": "" },
-      { "name": "Jacqueline", "sheet": "", "portrait": "" },
-      { "name": "Lavinia", "sheet": "", "portrait": "" }
+      { "name": "Bersha", "sheet": "https://www.dndbeyond.com/characters/160581799", "portrait": "" },
+      { "name": "Brzik", "sheet": "https://www.dndbeyond.com/characters/160535072", "portrait": "" },
+      { "name": "George", "sheet": "https://www.dndbeyond.com/characters/165274878", "portrait": "" },
+      { "name": "Jacqueline", "sheet": "https://www.dndbeyond.com/characters/160616235", "portrait": "" },
+      { "name": "Lavinia", "sheet": "https://www.dndbeyond.com/characters/160663150", "portrait": "" }
     ]
   },
   "UNLOCKS": {
