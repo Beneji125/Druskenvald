@@ -133,7 +133,7 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   if the visitor has unlocked it. (For the GM the links open the Chronicle
   of the group it's showing.)
 - **Lighting:** the maps have the light of the six hours of Druskenvald,
-  starting at midnight. The clock button opens the realm's clock, where any
+  starting at midnight. The clock button opens the realm's cuckoo clock, where any
   hour can be picked, the visitor's own time of day, or the map as drawn (no
   darkness); the choice is remembered. In Wickermoor Village the windows and
   chimneys come and go with the hours.
