@@ -1,5 +1,5 @@
 // Combines src/template.html + src/styles.css + src/js/*.js +
-// src/data/{descriptions,bestiary,books,hotspots}.json into the final,
+// src/data/{descriptions,bestiary,books,village,eggs,hotspots}.json into the final,
 // self-contained docs/index.html — the file GitHub Pages serves (repo
 // setting: Pages source = main branch, /docs folder).
 //
@@ -64,6 +64,7 @@ const SCRIPT_FILES = [
   'nightfall.js',
   'fallen.js',
   'villagenight.js',
+  'eggs.js',
   'main.js',
 ];
 
@@ -214,6 +215,25 @@ function validate(data, hotspots) {
       errors.push(`VILLAGE_LIGHTS[${i}] (${l.of}): needs "lit", "windows" like [x, y, width, height, slope] and "lamps" (and any "candles") like [x, y]`);
     }
   });
+
+  // An easter egg needs a map, a spot, a length and its words, and its
+  // pictures (made by source-assets/easter-eggs/cut.py) must exist.
+  const eggIds = new Set();
+  for (const e of data.EGGS || []) {
+    if (!e.id || eggIds.has(e.id)) errors.push(`EGGS: missing or repeated id "${e.id}"`);
+    eggIds.add(e.id);
+    if (!['main', 'wickermoor', 'village'].includes(e.map)) errors.push(`EGGS.${e.id}.map: "${e.map}" is not a map`);
+    if (e.spot?.length !== 3) errors.push(`EGGS.${e.id}.spot: should be [x, y, radius] on the map`);
+    if (!e.words || !(e.seconds > 0)) errors.push(`EGGS.${e.id}: needs words and seconds`);
+    [...(e.pieces || []).map(p => p.art), ...(e.behind ? [e.behind] : [])].forEach(name => {
+      const art = data.EGG_ART?.[name];
+      if (!art) errors.push(`EGGS.${e.id}: no picture "${name}" in EGG_ART`);
+      Object.keys(art || {}).forEach(kind => {
+        const file = `eggs/${name}${kind === 'behind' ? '-behind' : ''}.webp`;
+        if (!fs.existsSync(path.join(DOCS_DIR, file))) errors.push(`EGG_ART.${name}: file not found — docs/${file}`);
+      });
+    });
+  }
 
   // An NPC's Faces of the Hollow location must be a real Wickermoor location.
   for (const [id, n] of Object.entries(data.NPCS || {})) {
@@ -377,7 +397,7 @@ function build() {
   const expandErrors = [];
   // The other files are kept separate only for size; they're merged in here
   // and treated exactly like the rest of descriptions.json from now on.
-  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/village-lights.json') }, expandErrors);
+  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/village-lights.json'), ...readJson('data/eggs.json') }, expandErrors);
   const result = validate(descriptions, hotspots);
   // Character names are validated in plain text above, then shipped to the
   // page only as hashes (see src/js/hash.js) so they can't be read from it.

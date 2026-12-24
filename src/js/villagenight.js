@@ -149,7 +149,7 @@ const FORGE_SPARKS = Array.from({ length: 12 }, () => ({
 function drawVillageSpecks(ctx, t) {
   // The warmth of each light, on top of the darkness it has cleared.
   MAP_LAYERS.village.lights.forEach(light => {
-    if (light._level < 0.02) return;
+    if (light._level < 0.02 || light.glow) return; // (not an easter egg's)
     const lamp = light.name === 'Lamp';
     drawSpeck(ctx, glowSprite(60, lamp ? '255,150,50' : '255,178,72', DARK_GLOW_STOPS), light.x, light.y, lamp ? 74 : light.r * 1.7, (lamp ? 0.34 : 0.4) * light._level);
   });

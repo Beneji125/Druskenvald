@@ -25,6 +25,7 @@ function openVillage() {
   if (!view.firstElementChild) {
     view.innerHTML = villageMapHtml();
     setupVillageNight();
+    addEggs('village', view.querySelector('.village-places'));
   }
   villageHour = null; // no lighting up one by one on the way in
   closeVillagePlace();
@@ -51,6 +52,7 @@ function villageMapHtml() {
   </g>`;
   return `<div class="village-map">
     <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
+    <div class="egg-stage" aria-hidden="true"><div id="eggs-village"></div></div>
     ${villageNightHtml()}
     <svg class="village-places" viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
   </div>`;

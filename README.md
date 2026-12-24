@@ -38,6 +38,7 @@ src/              Source files that get combined into docs/index.html
     bookshop.js      the village's antique bookstore: the shelf and reader
     village.js       the clickable map of Wickermoor Village
     villagenight.js  its lit windows, lanterns and smoke, hour by hour
+    eggs.js          the maps' easter eggs
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
@@ -54,12 +55,14 @@ src/              Source files that get combined into docs/index.html
     books.json           the books in the village's antique bookstore
     village.json         the places on the map of Wickermoor Village
     village-lights.json  the windows and lanterns on it, for the dark
+    eggs.json            the maps' easter eggs
     hotspots.json        map hotspot shapes + settlement light positions
 
 source-assets/    Large working files, not part of the published site
   MAP_Druskenvald_Sources.xcf        GIMP source — the main map's paths/vectors
   MAP_Wickermoor_Hollow_Sources.xcf  GIMP source — Wickermoor Hollow's
   crooked_moon_reference.md     full lore/rules reference document
+  easter-eggs/     cut.py, which cuts the easter eggs out of the maps
   book-covers/     covers.js, which draws the bookstore's covers
   originals/       full-quality masters of everything optimize_assets.py
                    has compressed (same folder layout as docs/)
@@ -138,6 +141,10 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   choosing Wickermoor on the main map flies in through mist (links and
   search still go straight there). All off for visitors whose device is set
   to reduce motion.
+- **Easter eggs:** 20 small things on the three maps (the wolf, the owl, the
+  inn's sign…) do something when clicked, with a line about it and a count
+  of how many this browser has found. Only the cursor gives them away. See
+  "Easter eggs on the maps" below.
 - **Pictures:** click (or focus and press Enter) any picture in a panel or
   the Chronicle to see it full size.
 - **The antique bookstore:** Wickermoor Village's panel opens a shelf of
@@ -206,6 +213,19 @@ its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
 `windows` as `[x, y, width, height, slope]` and the `lamps` in front of it as
 `[x, y]`, and any `candles` standing in the open. Some places are left dark on
 purpose, and in the witching hour only the bakery and the Crooked House's attic are lit.
+
+## Easter eggs on the maps
+
+They are `EGGS` in `src/data/eggs.json`: which `map` (`main`, `wickermoor` or
+`village`), the `spot` to click (`[x, y, radius]` in the picture's pixels), the
+`words` shown, how many `seconds` it lasts, a `light` for the night
+(`[size, colour]`) and the `pieces` that move, each with a `move` (the
+`egg-…` animations in `src/styles.css`). Everyone sees them, whatever their
+party has unlocked, so the words must give nothing away.
+
+A piece is a figure cut out of the map, plus a painting of what's behind it.
+Both are made by `source-assets/easter-eggs/cut.py`, which also writes
+`EGG_ART`; add an outline there for a new one.
 
 ## Keeping the Codex up to date
 
