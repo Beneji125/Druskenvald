@@ -10,21 +10,26 @@
 // order listed in build.js) after the data constants, into one <script>.
 
 // When a house's windows are lit, by its `lit` in the data. The village
-// sleeps and works by its own clock: midday is only dusk.
+// sleeps and works by its own clock: midday is only dusk. In the witching
+// hour nothing burns but the baker's ovens and one light, in the attic of the
+// Crooked House.
 const VILLAGE_LIT = {
-  always: HOUR_KEYS,
+  always: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
   home: ['twilight', 'nightfall', 'evening'],
   owl: ['nightfall', 'evening', 'midnight'],
   shop: ['twilight', 'dusk', 'nightfall'],
   late: ['dusk', 'nightfall', 'evening', 'midnight'],
   school: ['twilight', 'dusk'],
-  bakery: ['witching', 'twilight', 'dusk', 'nightfall'], // the ovens are lit early
+  bakery: ['witching', 'twilight', 'dusk', 'nightfall'],
   forge: ['twilight', 'dusk', 'nightfall', 'evening'],
   inn: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
-  estate: ['nightfall', 'evening', 'midnight', 'witching'],
+  estate: ['nightfall', 'evening', 'midnight'],
+  attic: ['nightfall', 'evening', 'midnight', 'witching'],
+  church: ['nightfall', 'evening', 'midnight'],
 };
-// The lamplighter puts out every other lantern before the witching hour.
-const VILLAGE_LAMPS_LIT = [['nightfall', 'evening', 'midnight', 'witching'], ['nightfall', 'evening', 'midnight']];
+// The lamplighter puts out every other lantern at midnight, and the rest
+// before the witching hour.
+const VILLAGE_LAMPS_LIT = [['nightfall', 'evening', 'midnight'], ['nightfall', 'evening']];
 
 // Every light on the village map: a house's windows share a `group`, which
 // comes on and goes out as one, a little before or after its neighbours.
@@ -39,11 +44,13 @@ function buildVillageLights() {
     return g;
   };
   VILLAGE_LIGHTS.forEach(house => {
-    if (house.windows.length) {
+    const candles = house.candles || [];
+    if (house.windows.length || candles.length) {
       house.group = group(VILLAGE_LIT[house.lit]);
       house.windows.forEach(([x, y, w, h]) => lights.push({
         name: 'Window', x, y, r: 13 + (w + h) / 3, tier: 'flavor', color: '#ffbe5a', group: house.group, tintExempt: true,
       }));
+      candles.forEach(([x, y]) => lights.push({ name: 'Candle', x, y: y - 5, r: 25, tier: 'flavor', color: '#ffb347', group: house.group, tintExempt: true }));
     }
     house.lampGroups = house.lamps.map(([x, y]) => {
       const g = group(VILLAGE_LAMPS_LIT[lamps++ % 2]);
@@ -81,6 +88,7 @@ function villageNightHtml() {
   const { width, height } = VILLAGE_MAP;
   const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows" data-group="${villageGroups.indexOf(house.group)}">
     <path d="${house.windows.map(windowPath).join('')}"/><path class="village-bars" d="${house.windows.map(windowBars).join('')}"/>
+    ${(house.candles || []).map(([x, y]) => `<path d="M${x - 1.5},${y}V${y - 5}H${x + 1.5}V${y}Z M${x},${y - 11}Q${x + 3.5},${y - 6} ${x},${y - 5.5}Q${x - 3.5},${y - 6} ${x},${y - 11}Z"/>`).join('')}
   </g>`);
   const lamps = VILLAGE_LIGHTS.flatMap(house => house.lamps.map(([x, y], i) => `<g class="village-lamp" transform="translate(${x} ${y})">
     <path class="village-post" d="M0,0V-15M-4,0H4M-3.5,-15H3.5M-3,-25L0,-29L3,-25Z"/>
@@ -119,7 +127,7 @@ function updateVillageLights(t) {
   });
 }
 
-// Windows burn steadily, lanterns like any other flame.
+// Windows burn steadily, lanterns and candles like any other flame.
 function villageLightLevel(light, t) {
   if (light.name === 'Window' && prefersReducedMotion()) return light.group.on * 0.93;
   if (light.name === 'Window') return light.group.on * (0.93 + 0.05 * Math.sin(t * 1.1 + light.x));

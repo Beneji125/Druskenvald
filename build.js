@@ -210,8 +210,8 @@ function validate(data, hotspots) {
 
   // Its lights need a kind (VILLAGE_LIT in js/villagenight.js) and numbers.
   (data.VILLAGE_LIGHTS || []).forEach((l, i) => {
-    if (!l.lit || !l.windows?.every(w => w.length === 5) || !l.lamps?.every(p => p.length === 2)) {
-      errors.push(`VILLAGE_LIGHTS[${i}] (${l.of}): needs "lit", "windows" like [x, y, width, height, slope] and "lamps" like [x, y]`);
+    if (!l.lit || !l.windows?.every(w => w.length === 5) || !l.lamps?.every(p => p.length === 2) || (l.candles || []).some(p => p.length !== 2)) {
+      errors.push(`VILLAGE_LIGHTS[${i}] (${l.of}): needs "lit", "windows" like [x, y, width, height, slope] and "lamps" (and any "candles") like [x, y]`);
     }
   });
 

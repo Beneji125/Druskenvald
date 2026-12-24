@@ -198,7 +198,8 @@ book out of them.
 Its lights are in `src/data/village-lights.json`: for each house, `lit` (when
 its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
 `windows` as `[x, y, width, height, slope]` and the `lamps` in front of it as
-`[x, y]`. The abandoned houses are left dark on purpose.
+`[x, y]`, and any `candles` standing in the open. Some places are left dark on
+purpose, and in the witching hour only the bakery and the Crooked House's attic are lit.
 
 ## Keeping the Codex up to date
 
