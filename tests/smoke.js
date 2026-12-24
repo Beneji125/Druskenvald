@@ -709,7 +709,7 @@ async function checkVillage(browser, base) {
       await page.waitForTimeout(400);
       if (hour === 'day') await press('#clock [data-hour="day"]');
       else {
-        const face = await page.locator('#clock-face').boundingBox();
+        const face = await page.locator('.clock-hours').boundingBox();
         const at = [face.x + face.width * 0.85, face.y + face.height * 0.72];
         await (phone ? page.touchscreen.tap(...at) : page.mouse.click(...at));
       }

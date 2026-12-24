@@ -521,20 +521,31 @@
   /* The clock itself (js/hours.js), over whichever map is open. */
   #clock {
     position: fixed; inset: 0; z-index: 62;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
-    padding: 1rem;
+    display: flex; flex-direction: column; align-items: center; overflow: hidden;
     opacity: 0; visibility: hidden;
     transition: opacity 0.25s ease, visibility 0s linear 0.25s;
   }
   #clock.open { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
   .clock-back { position: absolute; inset: 0; background: rgba(5,4,3,0.55); }
+  /* The whole cuckoo clock. Its width leaves the six hours as large as the
+     screen allows: on a phone the eaves, and on a low screen the ends of the
+     cords, run off the edge. */
   #clock-face {
-    position: relative; aspect-ratio: 1130 / 1531;
-    height: min(calc(100dvh - 7.5rem), calc((100vw - 2rem) * 1.355), 720px);
-    filter: drop-shadow(0 10px 34px rgba(0,0,0,0.8));
+    --w: min(116vw, 57.6dvh, 700px);
+    position: relative; flex: none; margin: auto 0;
+    width: var(--w); height: calc(var(--w) * 2042 / 1100);
+    pointer-events: none; /* round the clock, a press still closes it */
   }
   #clock-face:focus { outline: none; }
-  #clock-face img { display: block; width: 100%; height: 100%; }
+  #clock-face img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  /* Apart from what swings, so that the hours' glow isn't blended anew each frame. */
+  .clock-body { position: absolute; inset: 0; isolation: isolate; }
+  .clock-hanging { transform: rotate(var(--swing)); animation: clock-swing ease-in-out infinite; animation-play-state: paused; }
+  #clock.open .clock-hanging { animation-play-state: running; }
+  @keyframes clock-swing { 0%, 100% { transform: rotate(var(--swing)); } 50% { transform: rotate(calc(-1 * var(--swing))); } }
+  @media (prefers-reduced-motion: reduce) { .clock-hanging { animation: none; transform: none; } }
+  .clock-hours { position: absolute; left: 9.21%; top: 19.65%; width: 80.56%; height: 58.8%; }
+  .clock-hour, .clock-choices .wm-track-btn { pointer-events: auto; }
   .clock-hour {
     position: absolute; inset: 0;
     border: none; padding: 0; cursor: pointer;
@@ -547,8 +558,18 @@
   .clock-hour.current { opacity: 1; }
   .clock-hour:hover { opacity: 0.6; }
   .clock-hour:focus-visible, .clock-hour.current:hover { opacity: 1; outline: none; }
-  .clock-choices { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
-  .clock-choices .wm-track-btn { min-height: 44px; font-size: 0.7rem; background: rgba(13,10,7,0.92); }
+  /* One on each side of what hangs from the clock. */
+  .clock-choices .wm-track-btn { position: absolute; top: min(85%, 100dvh - 4.4rem); min-height: 44px; white-space: nowrap; font-size: 0.7rem; background: rgba(13,10,7,0.92); }
+  .clock-choices .wm-track-btn:first-child { right: 69.5%; }
+  .clock-choices .wm-track-btn:last-child { left: 71.5%; }
+  @media (max-width: 700px) { .clock-choices .wm-track-btn { width: 24vw; padding: 0.4rem; white-space: normal; line-height: 1.35; } }
+  /* A phone on its side: the hours fill the height, the choices sit beside. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    #clock-face { --w: 86dvh; margin: calc(var(--w) * -0.34) 0 0; }
+    .clock-choices .wm-track-btn { top: 45%; width: auto; }
+    .clock-choices .wm-track-btn:first-child { right: 102%; }
+    .clock-choices .wm-track-btn:last-child { left: 102%; }
+  }
   .clock-choices .wm-track-btn[aria-pressed="true"] { background: var(--gold-dim); color: var(--cream); border-color: var(--gold); }
   .zoom-btn.active {
     background: rgba(201,169,110,0.28);
@@ -2815,17 +2836,27 @@
   <div id="clock" role="dialog" aria-modal="true" aria-label="The hours of Druskenvald" inert>
     <div class="clock-back" data-action="closeClock"></div>
     <div id="clock-face" tabindex="-1">
-      <img data-src="CM_Time_in_Druskenvald.webp" alt="" width="848" height="1149">
-      <button class="clock-hour" data-action="setHour" data-hour="twilight" aria-pressed="false" aria-label="Twilight Hour, morning, 7am to 11am" title="Twilight Hour" style="--at: 18% 29%; clip-path: polygon(4% 3%, 23.5% 3%, 37% 33%, 26% 49%, 4% 49%)"></button>
-      <button class="clock-hour" data-action="setHour" data-hour="dusk" aria-pressed="false" aria-label="Dusk Hour, midday, 11am to 3pm" title="Dusk Hour" style="--at: 50% 15%; clip-path: polygon(27% 3%, 73% 3%, 61% 33%, 39% 33%)"></button>
-      <button class="clock-hour" data-action="setHour" data-hour="nightfall" aria-pressed="false" aria-label="Nightfall Hour, afternoon, 3pm to 7pm" title="Nightfall Hour" style="--at: 83% 29%; clip-path: polygon(77% 3%, 97% 3%, 97% 48%, 72% 48%, 64% 33%)"></button>
-      <button class="clock-hour" data-action="setHour" data-hour="witching" aria-pressed="false" aria-label="Witching Hour, early morning, 3am to 7am" title="Witching Hour" style="--at: 18% 73%; clip-path: polygon(4% 51%, 26% 51%, 38% 66%, 22% 96%, 4% 96%)"></button>
-      <button class="clock-hour" data-action="setHour" data-hour="midnight" aria-pressed="false" aria-label="Midnight Hour, late night, 11pm to 3am" title="Midnight Hour" style="--at: 50% 87%; clip-path: polygon(40% 67%, 61% 67%, 75% 97%, 26% 97%)"></button>
-      <button class="clock-hour" data-action="setHour" data-hour="evening" aria-pressed="false" aria-label="Evening Hour, evening, 7pm to 11pm" title="Evening Hour" style="--at: 82% 73%; clip-path: polygon(71% 51%, 97% 51%, 97% 97%, 79% 97%, 62% 65%)"></button>
-    </div>
-    <div class="clock-choices">
-      <button class="wm-track-btn" data-action="setHour" data-hour="now" aria-pressed="false">Follow my time of day</button>
-      <button class="wm-track-btn" data-action="setHour" data-hour="day" aria-pressed="false">Map as drawn</button>
+      <!-- The same picture six times: the clock, then each thing that hangs from it, cut out so that it can swing. -->
+      <div class="clock-body">
+        <img data-src="CM_Cuckoo_Clock.webp" alt="" width="1100" height="2042" style="clip-path: polygon(0.0% 0.0%, 100.0% 0.0%, 100.0% 100.0%, 69.8% 100.0%, 69.8% 82.8%, 63.1% 82.8%, 63.1% 83.0%, 58.2% 83.0%, 58.2% 84.0%, 43.8% 84.0%, 43.8% 82.9%, 40.2% 82.9%, 40.2% 83.4%, 32.9% 83.4%, 32.9% 100.0%, 0.0% 100.0%)">
+        <div class="clock-hours">
+          <button class="clock-hour" data-action="setHour" data-hour="twilight" aria-pressed="false" aria-label="Twilight Hour, morning, 7am to 11am" title="Twilight Hour" style="--at: 18% 29%; clip-path: polygon(4% 3%, 23.5% 3%, 37% 33%, 26% 49%, 4% 49%)"></button>
+          <button class="clock-hour" data-action="setHour" data-hour="dusk" aria-pressed="false" aria-label="Dusk Hour, midday, 11am to 3pm" title="Dusk Hour" style="--at: 50% 15%; clip-path: polygon(27% 3%, 73% 3%, 61% 33%, 39% 33%)"></button>
+          <button class="clock-hour" data-action="setHour" data-hour="nightfall" aria-pressed="false" aria-label="Nightfall Hour, afternoon, 3pm to 7pm" title="Nightfall Hour" style="--at: 83% 29%; clip-path: polygon(77% 3%, 97% 3%, 97% 48%, 72% 48%, 64% 33%)"></button>
+          <button class="clock-hour" data-action="setHour" data-hour="witching" aria-pressed="false" aria-label="Witching Hour, early morning, 3am to 7am" title="Witching Hour" style="--at: 18% 73%; clip-path: polygon(4% 51%, 26% 51%, 38% 66%, 22% 96%, 4% 96%)"></button>
+          <button class="clock-hour" data-action="setHour" data-hour="midnight" aria-pressed="false" aria-label="Midnight Hour, late night, 11pm to 3am" title="Midnight Hour" style="--at: 50% 87%; clip-path: polygon(40% 67%, 61% 67%, 75% 97%, 26% 97%)"></button>
+          <button class="clock-hour" data-action="setHour" data-hour="evening" aria-pressed="false" aria-label="Evening Hour, evening, 7pm to 11pm" title="Evening Hour" style="--at: 82% 73%; clip-path: polygon(71% 51%, 97% 51%, 97% 97%, 79% 97%, 62% 65%)"></button>
+        </div>
+      </div>
+      <img class="clock-hanging" data-src="CM_Cuckoo_Clock.webp" alt="" width="1100" height="2042" style="clip-path: polygon(32.9% 83.4%, 40.2% 83.4%, 40.2% 93.5%, 32.9% 93.5%); transform-origin: 36.4% 83.8%; --swing: 1.6deg; animation-duration: 7s; animation-delay: -0.0s">
+      <img class="clock-hanging" data-src="CM_Cuckoo_Clock.webp" alt="" width="1100" height="2042" style="clip-path: polygon(39.1% 82.9%, 43.8% 82.9%, 43.8% 100.0%, 39.1% 100.0%); transform-origin: 41.8% 82.9%; --swing: 1deg; animation-duration: 9s; animation-delay: -1.7s">
+      <img class="clock-hanging" data-src="CM_Cuckoo_Clock.webp" alt="" width="1100" height="2042" style="clip-path: polygon(45.5% 84.0%, 58.6% 84.0%, 58.6% 85.0%, 58.5% 85.0%, 58.5% 93.8%, 45.5% 93.8%); transform-origin: 50.5% 84.0%; --swing: 3.2deg; animation-duration: 5s; animation-delay: -3.4s">
+      <img class="clock-hanging" data-src="CM_Cuckoo_Clock.webp" alt="" width="1100" height="2042" style="clip-path: polygon(58.2% 83.0%, 63.1% 83.0%, 63.1% 92.8%, 58.6% 92.8%, 58.6% 85.0%, 58.2% 85.0%); transform-origin: 60.7% 83.0%; --swing: 1.4deg; animation-duration: 8s; animation-delay: -5.1s">
+      <img class="clock-hanging" data-src="CM_Cuckoo_Clock.webp" alt="" width="1100" height="2042" style="clip-path: polygon(62.7% 82.8%, 69.8% 82.8%, 69.8% 99.4%, 62.7% 99.4%); transform-origin: 66.8% 82.8%; --swing: 1.3deg; animation-duration: 7.5s; animation-delay: -6.8s">
+      <div class="clock-choices">
+        <button class="wm-track-btn" data-action="setHour" data-hour="now" aria-pressed="false">Follow my time of day</button>
+        <button class="wm-track-btn" data-action="setHour" data-hour="day" aria-pressed="false">Map as drawn</button>
+      </div>
     </div>
   </div>
 
@@ -10740,8 +10771,7 @@ function updateClock() {
 function openClock() {
   const clock = document.getElementById('clock');
   const wasOpen = isPanelOpen('clock');
-  const picture = clock.querySelector('img');
-  if (!picture.getAttribute('src')) picture.src = picture.dataset.src;
+  clock.querySelectorAll('img:not([src])').forEach(picture => { picture.src = picture.dataset.src; });
   clock.classList.add('open');
   afterPanelOpened('clock', document.getElementById('clock-face'), wasOpen);
   syncUrl();

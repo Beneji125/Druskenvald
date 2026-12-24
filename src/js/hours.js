@@ -122,8 +122,7 @@ function updateClock() {
 function openClock() {
   const clock = document.getElementById('clock');
   const wasOpen = isPanelOpen('clock');
-  const picture = clock.querySelector('img');
-  if (!picture.getAttribute('src')) picture.src = picture.dataset.src;
+  clock.querySelectorAll('img:not([src])').forEach(picture => { picture.src = picture.dataset.src; });
   clock.classList.add('open');
   afterPanelOpened('clock', document.getElementById('clock-face'), wasOpen);
   syncUrl();
