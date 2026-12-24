@@ -4,12 +4,6 @@
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
 
-// The way in, on Wickermoor Village's own panel once it's unlocked.
-function bookshopButtonHtml(id) {
-  if (id !== 'wm_village') return '';
-  return `<div class="bookshop-door"><button class="wm-track-btn" data-action="openBookshop">Browse the antique bookstore</button></div>`;
-}
-
 // The books this visitor may read: everyone's, and those only some parties
 // have found (`groups`, a list of group ids). The GM sees them all.
 function canReadBook(id) {

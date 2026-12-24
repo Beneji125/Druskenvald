@@ -57,6 +57,7 @@ const SCRIPT_FILES = [
   'party.js',
   'reading.js',
   'bookshop.js',
+  'village.js',
   'route.js',
   'ambient.js',
   'nightfall.js',
@@ -193,6 +194,16 @@ function validate(data, hotspots) {
     else b.pages.forEach((p, i) => {
       if (typeof p === 'string' ? !MEDIA_RE.test(p) : !p?.html) errors.push(`BOOKS.${id}.pages[${i}]: should be a picture's path, or { "heading", "html" }`);
     });
+  }
+
+  // A village place needs a name, a text and an outline; its people must exist.
+  const placeIds = new Set();
+  for (const p of data.VILLAGE_PLACES || []) {
+    if (!p.id || placeIds.has(p.id)) errors.push(`VILLAGE_PLACES: missing or repeated id "${p.id}"`);
+    placeIds.add(p.id);
+    if (!p.name || !p.text || !p.shape) errors.push(`VILLAGE_PLACES.${p.id}: needs a name, a text and a shape`);
+    if (p.label && p.at?.length !== 2) errors.push(`VILLAGE_PLACES.${p.id}.at: should be where the label goes, like [800, 1165]`);
+    (p.people || []).forEach(id => { if (!data.NPCS?.[id]) errors.push(`VILLAGE_PLACES.${p.id}.people: unknown person "${id}"`); });
   }
 
   // An NPC's Faces of the Hollow location must be a real Wickermoor location.
@@ -355,9 +366,9 @@ function build() {
   const hotspots = readJson('data/hotspots.json');
 
   const expandErrors = [];
-  // bestiary.json and books.json are kept separate only for size; they're merged in here and
-  // treated exactly like the rest of descriptions.json from now on.
-  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json') }, expandErrors);
+  // The other files are kept separate only for size; they're merged in here
+  // and treated exactly like the rest of descriptions.json from now on.
+  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json') }, expandErrors);
   const result = validate(descriptions, hotspots);
   // Character names are validated in plain text above, then shipped to the
   // page only as hashes (see src/js/hash.js) so they can't be read from it.

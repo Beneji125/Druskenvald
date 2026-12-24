@@ -1784,7 +1784,6 @@
   }
 
   /* ─── THE ANTIQUE BOOKSTORE (js/bookshop.js) ─────────────────── */
-  .bookshop-door { margin: 0.8rem 0; }
   #bookshop, #book-reader {
     position: fixed; inset: 0;
     z-index: 55;
@@ -1898,8 +1897,81 @@
   .book-text h3 { margin: 0 0 1.2rem; text-align: center; font-size: 1.8em; font-weight: 400; font-style: italic; line-height: 1.2; }
   .book-text p { margin: 0 0 1.1em; }
   .book-text .book-note { text-align: center; font-style: italic; }
-  .book-text .book-sign { text-align: right; font-style: italic; }
   .book-text .book-verse { width: fit-content; margin: 1.6em auto; font-style: italic; }
+
+  /* ─── THE VILLAGE MAP (js/village.js) ────────────────────────── */
+  .village-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
+  #village {
+    position: fixed; inset: 0;
+    z-index: 50; /* over the lore panel, under a person's */
+    display: flex; flex-direction: column;
+    background: #0d0a07;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #village.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  #village-title { font-family: 'Cinzel', serif; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--gold); }
+  #village-view {
+    flex: 1; min-height: 0;
+    overflow: auto; overscroll-behavior: contain;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+    cursor: grab;
+  }
+  #village-view:focus { outline: none; }
+  #village-view.dragging { cursor: grabbing; user-select: none; }
+  .village-map { position: relative; margin: 0 auto; }
+  .village-map img { display: block; width: 100%; height: auto; }
+  .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .village-place { cursor: pointer; outline: none; }
+  .village-place path {
+    fill: transparent; stroke: transparent; stroke-width: 4; stroke-linejoin: round;
+    transition: fill 0.2s, stroke 0.2s;
+  }
+  .village-place text {
+    font-family: 'Cinzel', serif; font-size: 23px; font-weight: 600; text-anchor: middle;
+    fill: #f3e6c8; stroke: #140d06; stroke-width: 6px; stroke-linejoin: round; paint-order: stroke;
+  }
+  @media (hover: hover) {
+    .village-place:hover path { fill: rgba(255,214,130,0.25); stroke: var(--gold); }
+    .village-place:hover text { fill: #ffd98a; }
+  }
+  .village-place:focus-visible path, .village-place.current path { fill: rgba(255,214,130,0.3); stroke: #ffd98a; }
+  .village-place:focus-visible text, .village-place.current text { fill: #ffd98a; }
+  #village-zoom {
+    position: absolute; z-index: 1;
+    top: calc(max(0px, env(safe-area-inset-top)) + 68px); right: max(1rem, env(safe-area-inset-right));
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  #village-zoom .zoom-btn { width: 44px; height: 44px; }
+  #village-zoom .zoom-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+  #village-card {
+    position: absolute; z-index: 2;
+    left: max(1.5rem, env(safe-area-inset-left)); bottom: 1.5rem;
+    width: 370px; max-height: calc(100% - 110px); overflow-y: auto;
+    padding: 1.2rem 1.4rem 1.4rem;
+    background: linear-gradient(160deg, #1f160b, #100c07);
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.7);
+  }
+  #village-card:focus { outline: none; }
+  #village-card h2 { margin: 0 2.2rem 0.7rem 0; font-family: 'Cinzel', serif; font-weight: 600; font-size: 1.15rem; line-height: 1.3; color: var(--gold); }
+  #village-card p { margin: 0; font-family: 'IM Fell English', serif; font-size: calc(1.05rem * var(--text-scale)); line-height: 1.5; color: var(--cream); }
+  #village-card .book-close { top: 0.4rem; right: 0.4rem; }
+  .village-people { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .village-person {
+    display: flex; align-items: center; gap: 0.55rem;
+    min-height: 44px; padding: 0.2rem 0.8rem 0.2rem 0.25rem;
+    background: rgba(201,169,110,0.07); border: 1px solid var(--oak); cursor: pointer;
+    font-family: 'IM Fell English', serif; font-size: 1rem; color: var(--gold);
+  }
+  .village-person:hover { border-color: var(--gold-dim); color: var(--cream); }
+  .village-person img { width: 38px; height: 38px; object-fit: cover; object-position: top; }
+  .village-person:not(:has(img)) { padding-left: 0.8rem; }
+  #village-card .wm-track-btn { margin-top: 1rem; min-height: 44px; font-size: 0.72rem; }
+  @media (max-width: 640px) {
+    #village-card { left: 0; right: 0; bottom: 0; width: auto; max-height: 48%; border-width: 1px 0 0; padding-bottom: max(1.4rem, env(safe-area-inset-bottom)); }
+  }
 
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
@@ -2162,6 +2234,7 @@
     body[data-print="npc-panel"] #npc-panel,
     body[data-print="book-reader"] #book-reader,
     body[data-print="bookshop"] #bookshop,
+    body[data-print="village"] #village,
     body[data-print="creature-panel"] #creature-panel {
       display: block !important;
       position: static; inset: auto;
@@ -2173,7 +2246,7 @@
     body[data-print] #codex-content, body[data-print] #panel-content,
     body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
     body[data-print] #creature-panel-content,
-    body[data-print] #book-page, body[data-print] #bookshop-content {
+    body[data-print] #book-page, body[data-print] #bookshop-content, body[data-print] #village-view {
       overflow: visible; height: auto; max-height: none; padding: 0;
     }
     body[data-print] button:not(.codex-card, .met-link, .book-cover),
@@ -2188,6 +2261,7 @@
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
     body[data-print] .book-bar,
+    body[data-print] #village-zoom,
     body[data-print] .wm-track-player { display: none !important; }
     /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
     body[data-print] button.chronicle-figure { display: block !important; border: none; padding: 0; background: none; }

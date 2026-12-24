@@ -45,6 +45,7 @@ const OVERLAYS = [
   { id: 'book-reader', close: () => closeBook() },
   { id: 'bookshop', close: () => closeBookshop() },
   ...['creature', 'npc', 'species'].map(kind => ({ id: `${kind}-panel`, close: () => closeSecondaryPanel(kind) })),
+  { id: 'village', close: () => closeVillage() },
 ];
 
 function openOverlays() {

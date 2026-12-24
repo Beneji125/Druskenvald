@@ -76,6 +76,12 @@ const ACTIONS = {
   textLarger: () => changeTextSize(1),
   openBookshop: () => openBookshop(),
   closeBookshop: () => closeBookshop(),
+  openVillage: () => openVillage(),
+  closeVillage: () => closeVillage(),
+  openVillagePlace: el => openVillagePlace(el.dataset.place),
+  closeVillagePlace: () => closeVillagePlace(),
+  villageSmaller: () => zoomVillage(-1),
+  villageLarger: () => zoomVillage(1),
   openBook: el => openBook(el.dataset.book),
   closeBook: () => closeBook(),
   pageBack: () => turnPage(-1),
@@ -150,6 +156,8 @@ document.addEventListener('keydown', e => {
     closeNpcPanel();
   } else if (isOpen('species-panel')) {
     closeSpeciesPanel();
+  } else if (isOpen('village')) {
+    if (!closeVillagePlace()) closeVillage();
   } else if (isOpen('index-popover')) {
     closeIndex();
     focusIndexOrigin();
@@ -193,7 +201,7 @@ document.addEventListener('pointerdown', e => {
 // top-most open panel or the Codex, laid out as plain pages — see the
 // PRINTING section of styles.css, keyed off body[data-print]. With
 // nothing open, the browser's default printout is left alone.
-const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
+const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'village', 'lore-panel', 'codex'];
 
 // Marks what to print, and switches its lazy-loaded pictures to load now —
 // otherwise any the reader never scrolled to would print as blanks.

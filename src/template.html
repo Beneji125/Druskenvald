@@ -247,7 +247,22 @@
     <div id="codex-content" role="tabpanel" tabindex="-1"></div>
   </div>
 
-  <!-- The antique bookstore, opened from Wickermoor Village's panel, and the
+  <!-- The map of Wickermoor Village, opened from the village's panel.
+       See js/village.js. -->
+  <div id="village" role="dialog" aria-modal="true" aria-label="Map of Wickermoor Village" inert>
+    <div class="book-bar">
+      <div id="village-title">Wickermoor Village</div>
+      <button class="book-close" data-action="closeVillage" title="Close" aria-label="Leave the village">✕</button>
+    </div>
+    <div id="village-view" tabindex="-1"></div>
+    <div id="village-zoom">
+      <button class="zoom-btn" id="village-larger" data-action="villageLarger" title="Larger" aria-label="Larger">+</button>
+      <button class="zoom-btn" id="village-smaller" data-action="villageSmaller" title="Smaller" aria-label="Smaller">−</button>
+    </div>
+    <div id="village-card" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </div>
+
+  <!-- The antique bookstore, opened from the village's panel or map, and the
        book being read, on top of it. See js/bookshop.js. -->
   <div id="bookshop" role="dialog" aria-modal="true" inert>
     <div class="panel-border-top"></div>

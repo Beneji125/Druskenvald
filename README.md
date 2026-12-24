@@ -35,6 +35,7 @@ src/              Source files that get combined into docs/index.html
     party.js         the Codex's Party tab: links to the characters' sheets
     reading.js       the Chronicle's chapter bar, and the text size setting
     bookshop.js      the village's antique bookstore: the shelf and reader
+    village.js       the clickable map of Wickermoor Village
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
@@ -49,6 +50,7 @@ src/              Source files that get combined into docs/index.html
                          and track references, chapters, locked teasers
     bestiary.json        the Codex's creatures (text, images, who's met them)
     books.json           the books in the village's antique bookstore
+    village.json         the places on the map of Wickermoor Village
     hotspots.json        map hotspot shapes + settlement light positions
 
 source-assets/    Large working files, not part of the published site
@@ -174,6 +176,15 @@ Everyone can read a book unless it has `groups` (e.g. `"groups": ["1", "3"]`):
 then only those parties and the GM find it on the shelf. That doesn't keep it
 from someone who reads the page's source or this public repository, so leave
 out any book that gives the story away.
+
+## The map of Wickermoor Village
+
+Its places are `VILLAGE_PLACES` in `src/data/village.json`: a `name`, a `text`,
+the `shape` to click (an SVG path, in the pixels of the 1500 × 2000 picture),
+an optional `label` written on the map `at` a point, and the `people` found
+there, who are only shown to visitors whose party has met them. The texts are
+the same for everyone who has reached the village, so keep the secrets in the
+book out of them.
 
 ## Keeping the Codex up to date
 

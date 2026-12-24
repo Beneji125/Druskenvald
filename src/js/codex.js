@@ -779,6 +779,7 @@ function npcMeetingsHtml(id) {
 // of the group they're reading.
 function openMeeting({ person, place, beat, step }) {
   closeNpcPanel();
+  closeVillage();
   let link;
   if (step && isAdminUnlocked()) {
     if (currentOpenPanelId) closePanel();
