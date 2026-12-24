@@ -32,6 +32,7 @@ src/              Source files that get combined into docs/index.html
     router.js        shareable links and Back/Forward
     index.js         the 🔍 search: names and the text of readable lore
     codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
+    party.js         the Codex's Party tab: links to the characters' sheets
     reading.js       the Chronicle's chapter bar, and the text size setting
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
@@ -111,7 +112,8 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
 - **New creatures and people:** those added for the visitor's party since
   their last visit are labelled "new" in the Codex and the search list
   until opened, or until "Mark all as seen". See below.
-- **The Codex (📜):** Bestiary, Faces of the Hollow and Chronicle (see below).
+- **The Codex (📜):** Bestiary, Faces of the Hollow, Chronicle and, once
+  sheets are linked, Party (see below).
 - **Where you met them:** a person's page lists the steps of the party's
   story that name them; each opens that place at the passage. People the
   story text doesn't name link to the place they're filed under instead,
@@ -137,6 +139,23 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   in. Swipe a panel back the way it came in to close it.
 - **Keyboard:** Tab moves between places on the map, Enter opens, Escape
   closes the top-most panel.
+
+## The party's character sheets
+
+The Codex's **Party** tab has a card per character: a portrait, a name and a
+button that opens their sheet on D&D Beyond. Players see their own party, the
+GM sees all of them. The cards are `PARTY` in `src/data/descriptions.json`:
+
+- `sheet`: the character's link, like
+  `https://www.dndbeyond.com/characters/12345678`. The sheet must be set to
+  Public on D&D Beyond, or others can't open it. A party's tab stays hidden
+  until one of its characters has a link.
+- `portrait`: optional, a picture under `docs/`, like `party/Sylas.webp`.
+
+The site only links to the sheets. It copies nothing from them, because D&D
+Beyond's terms (5.2) prohibit scripts and extraction tools without their
+permission. The names reach the page encoded, so they can't be read at a
+glance, but this repository and the links in it are public.
 
 ## Keeping the Codex up to date
 

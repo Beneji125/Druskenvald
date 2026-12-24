@@ -7,7 +7,7 @@
 //   #wickermoor               the Wickermoor Hollow map
 //   #wickermoor/wm_crimson    Wickermoor with a location's panel open
 //   #codex/bestiary           the Codex, on a tab (bestiary, gallery,
-//                             chronicle) — over whichever map was showing
+//                             chronicle, party) — over whichever map was showing
 //   #codex/gallery/<key>      the Codex with one person's page open, one
 //                             creature's (#codex/bestiary/<key>), or at one
 //                             step of the story (#codex/chronicle/<key>)

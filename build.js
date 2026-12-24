@@ -54,6 +54,7 @@ const SCRIPT_FILES = [
   'router.js',
   'index.js',
   'codex.js',
+  'party.js',
   'reading.js',
   'route.js',
   'ambient.js',
@@ -266,6 +267,18 @@ function validate(data, hotspots) {
     }
   }
 
+  // The Party tab's cards: a real group, a name, and nothing but a D&D
+  // Beyond character as the sheet. (Portraits are checked with the media.)
+  for (const [groupId, cards] of Object.entries(data.PARTY || {})) {
+    if (!GROUPS[groupId]) errors.push(`PARTY.${groupId}: unknown group`);
+    cards.forEach((c, i) => {
+      if (!c.name) errors.push(`PARTY.${groupId}[${i}]: no name`);
+      if (c.sheet && !/^https:\/\/www\.dndbeyond\.com\/characters\/\d+(\/\w+)?$/.test(c.sheet)) {
+        errors.push(`PARTY.${groupId}[${i}].sheet: "${c.sheet}" should look like https://www.dndbeyond.com/characters/12345678`);
+      }
+    });
+  }
+
   // UNLOCKS must reference real groups and real hotspots.
   const hotspotIds = new Set([
     ...(hotspots.MAIN_HOTSPOTS_SVG || []),
@@ -336,6 +349,8 @@ function build() {
   // page only as hashes (see src/js/hash.js) so they can't be read from it.
   descriptions.GROUPS = Object.fromEntries(
     Object.entries(descriptions.GROUPS || {}).map(([g, names]) => [g, names.map(nameHash)]));
+  // The same goes for the names in PARTY (decoded in src/js/party.js).
+  descriptions.PARTY = Buffer.from(JSON.stringify(descriptions.PARTY || {})).toString('base64');
   const errors = [...expandErrors, ...result.errors];
 
   result.warnings.forEach(w => console.warn(`warning: ${w}`));

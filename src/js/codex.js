@@ -1,4 +1,4 @@
-// The Codex (📜): a full-screen book over the map with three tabs —
+// The Codex (📜): a full-screen book over the map with these tabs —
 //   Bestiary         the creatures (BESTIARY, data/bestiary.json) the
 //                    visitor's group has met; the rest aren't shown at all.
 //                    Tag who has met what in each entry's `groups` list.
@@ -13,14 +13,21 @@
 //                    chapter list and a "Continue reading" bookmark —
 //                    and that place's own ambience track (WM_TRACKS), for
 //                    the places that have one.
+//   Party            the visitor's party and their D&D Beyond sheets
+//                    (js/party.js); only there once a sheet is linked.
 // Also the creature panel, opened from a Bestiary card or a
 // {{creature:id}} link in lore.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
 
-const CODEX_TABS = ['bestiary', 'gallery', 'chronicle'];
+const CODEX_TABS = ['bestiary', 'gallery', 'chronicle', 'party'];
 let codexTab = 'bestiary';
+
+// The tab asked for, or the first one if there's nothing in it to show.
+function validCodexTab(tab) {
+  return CODEX_TABS.includes(tab) && (tab !== 'party' || visibleParties().length) ? tab : 'bestiary';
+}
 
 const CREATURE_KIND_LABELS = {
   legendary: { section: 'Legendary Monsters', single: 'Legendary Monster' },
@@ -93,7 +100,7 @@ function openCodex(tab = codexTab) {
   const wasOpen = isCodexOpen();
   closeIndex();
   closeReenterNamePrompt();
-  codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
+  codexTab = validCodexTab(tab);
   // A fresh opening starts at the top (where "Continue reading" is), and
   // before rendering, so the Chronicle doesn't count whatever happened to
   // be on screen last time as read.
@@ -117,7 +124,7 @@ function closeCodex() {
 // one, so Back leaves the Codex instead of stepping through tabs.
 function showCodexTab(tab) {
   codexLink = null;
-  codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
+  codexTab = validCodexTab(tab);
   renderCodex();
   document.getElementById('codex-content').scrollTop = 0;
   syncUrl({ replace: true });
@@ -126,6 +133,8 @@ function showCodexTab(tab) {
 function renderCodex() {
   const content = document.getElementById('codex-content');
   if (!content) return;
+  codexTab = validCodexTab(codexTab);
+  document.getElementById('codex-tab-party').hidden = !visibleParties().length;
   document.querySelectorAll('.codex-tab').forEach(btn => {
     const active = btn.dataset.tab === codexTab;
     btn.classList.toggle('active', active);
@@ -140,6 +149,7 @@ function renderCodex() {
     refreshTextSizeButtons();
     updateChapterBar();
   }
+  else if (codexTab === 'party') content.innerHTML = partyHtml();
   else content.innerHTML = bestiaryHtml();
   refreshCodexNewMarks();
 }
@@ -869,8 +879,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (!e.target.classList?.contains('codex-tab')) return;
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const i = CODEX_TABS.indexOf(codexTab);
-  const next = CODEX_TABS[(i + (e.key === 'ArrowRight' ? 1 : CODEX_TABS.length - 1)) % CODEX_TABS.length];
+  const tabs = CODEX_TABS.filter(tab => validCodexTab(tab) === tab);
+  const i = tabs.indexOf(codexTab);
+  const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
   showCodexTab(next);
   document.getElementById(`codex-tab-${next}`)?.focus();
 });
