@@ -1988,6 +1988,195 @@
     #village-card { left: 0; right: 0; bottom: 0; width: auto; max-height: 48%; border-width: 1px 0 0; padding-bottom: max(1.4rem, env(safe-area-inset-bottom)); }
   }
 
+  /* ─── THE MAPS' EASTER EGGS (js/eggs.js) ───────────────────── */
+  /* Nothing shows where they are but the cursor. Laid out in map pixels, --u
+     each: over the art, under the darkness and the clickable places. */
+  .map-egg { fill: transparent; stroke: none; cursor: pointer; outline: none; }
+  .map-egg:focus-visible { stroke: rgba(201,169,110,0.7); stroke-width: 3; }
+  .walking .map-egg { pointer-events: none; }
+  /* A place lit up by the mouse shows the art as it was, over the egg. */
+  .egg-playing #hover-canvas, .egg-playing #wickermoor-hover-canvas { visibility: hidden; }
+  .egg-stage { position: absolute; inset: 0; z-index: 2; container-type: size; pointer-events: none; }
+  .village-map .egg-stage { z-index: auto; }
+  .egg-stage > div {
+    --W: 3000; --H: 1953;
+    --u: min(100cqw / var(--W), 100cqh / var(--H));
+    position: absolute; overflow: hidden;
+    width: calc(var(--W) * var(--u)); height: calc(var(--H) * var(--u));
+    left: calc((100cqw - var(--W) * var(--u)) / 2);
+    top: calc((100cqh - var(--H) * var(--u)) / 2);
+  }
+  .egg-stage > #eggs-wickermoor { --H: 1951; }
+  .egg-stage > #eggs-village { --W: 1500; --H: 2000; }
+  .egg-part {
+    position: absolute;
+    left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
+    transform-origin: calc(var(--px, 0) * var(--u)) calc(var(--py, 0) * var(--u));
+  }
+  .egg-part img { display: block; width: 100%; height: 100%; }
+  img.egg-behind, .village-map img.egg-behind { width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); }
+  .egg-vanish { animation: egg-vanish var(--d) linear both; }
+  @keyframes egg-vanish { 0%, 100% { opacity: 0; } 8%, 88% { opacity: 1; } }
+
+  .egg-howl { animation: egg-howl var(--d) ease-in-out both; }
+  @keyframes egg-howl {
+    0%, 100% { transform: none; }
+    8%  { transform: rotate(3deg); }
+    24% { transform: rotate(-12deg); }
+    32% { transform: rotate(-10.5deg); } 40% { transform: rotate(-12deg); }
+    48% { transform: rotate(-10.5deg); } 56% { transform: rotate(-12deg); }
+    64% { transform: rotate(-10.5deg); } 72% { transform: rotate(-12deg); }
+  }
+  .egg-flyaway { animation: egg-flyaway var(--d) both; }
+  @keyframes egg-flyaway {
+    0%   { transform: none; animation-timing-function: ease-in; }
+    6%   { transform: translate(0, calc(16 * var(--u))) scale(0.97); animation-timing-function: ease-in; }
+    32%  { transform: translate(calc(-520 * var(--u)), calc(-560 * var(--u))) rotate(-24deg) scale(0.55); opacity: 1; }
+    34%, 58% { transform: translate(calc(-620 * var(--u)), calc(-640 * var(--u))) scale(0.5); opacity: 0; }
+    59%  { transform: translate(calc(-330 * var(--u)), calc(-760 * var(--u))) rotate(14deg) scale(0.5); opacity: 0; animation-timing-function: ease-out; }
+    64%  { opacity: 1; }
+    94%, 100% { transform: none; }
+  }
+  .egg-scatter { animation: egg-scatter var(--d) both; }
+  @keyframes egg-scatter {
+    0%   { transform: none; animation-timing-function: ease-in; }
+    20%  { transform: translate(calc(var(--dx) * -0.12 * var(--u)), calc(var(--dy) * 0.45 * var(--u))) rotate(-14deg) scale(1.25); }
+    42%  { transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))) rotate(12deg) scale(1.5); opacity: 1; }
+    50%, 60% { transform: translate(calc(var(--dx) * 1.3 * var(--u)), calc(var(--dy) * 1.2 * var(--u))) scale(1.3); opacity: 0; animation-timing-function: ease-out; }
+    68%  { opacity: 1; }
+    95%, 100% { transform: none; }
+  }
+  /* Beating wings, while it's in the air. */
+  .egg-flap img { animation: egg-flap 0.28s ease-in-out 0.3s 30 alternate both; }
+  @keyframes egg-flap { to { transform: scaleY(0.5); } }
+  .egg-loom { animation: egg-loom var(--d) ease-in-out both; }
+  @keyframes egg-loom {
+    0%, 100% { transform: none; }
+    9%  { transform: scale(0.8, 0.72); }
+    18% { transform: scale(2.15) rotate(-5deg); }
+    25% { transform: scale(1.95) rotate(5deg); }
+    34% { transform: scale(2.05) rotate(-4deg); } 43% { transform: scale(2) rotate(4deg); }
+    52% { transform: scale(2.05) rotate(-4deg); } 61% { transform: scale(2) rotate(3deg); }
+    72% { transform: scale(2) rotate(0deg); }
+    88% { transform: scale(0.94); }
+  }
+  .egg-turnhead { animation: egg-turnhead var(--d) ease-in-out both; }
+  @keyframes egg-turnhead {
+    0%, 8% { transform: none; } 30%, 55% { transform: rotate(180deg); }
+    82%, 100% { transform: rotate(360deg); }
+  }
+  .egg-sway { animation: egg-sway var(--d) ease-in-out both; }
+  @keyframes egg-sway {
+    0%, 100% { transform: none; }
+    8%  { transform: rotate(var(--angle)); }
+    21% { transform: rotate(calc(var(--angle) * -0.92)); }
+    34% { transform: rotate(calc(var(--angle) * 0.8)); }
+    47% { transform: rotate(calc(var(--angle) * -0.64)); }
+    60% { transform: rotate(calc(var(--angle) * 0.46)); }
+    73% { transform: rotate(calc(var(--angle) * -0.28)); }
+    86% { transform: rotate(calc(var(--angle) * 0.13)); }
+  }
+  .egg-dive { overflow: hidden; }
+  .egg-dive img { animation: egg-dive var(--d) ease-in-out both; }
+  @keyframes egg-dive {
+    0%, 100% { transform: none; } 5% { transform: translateY(-6%); }
+    24%, 66% { transform: translateY(102%); }
+    80% { transform: translateY(-5%); } 88% { transform: translateY(6%); }
+  }
+  .egg-toss { animation: egg-toss var(--d) both; }
+  @keyframes egg-toss {
+    0%   { transform: none; }
+    8%   { transform: translateY(8%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    45%  { transform: translate(-6%, -300%) rotate(-300deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+    82%  { transform: translateY(9%) rotate(-720deg); }
+    90%, 100% { transform: rotate(-720deg); }
+  }
+  .egg-bark { animation: egg-bark var(--d) ease-out both; }
+  @keyframes egg-bark {
+    0%, 14%, 24%, 38%, 100% { transform: none; }
+    4%  { transform: scaleY(0.94); } 8% { transform: translateY(-13%) rotate(-6deg); }
+    28% { transform: scaleY(0.94); } 32% { transform: translateY(-13%) rotate(-6deg); }
+    50%, 58%, 66% { transform: rotate(1.6deg); } 54%, 62%, 70% { transform: rotate(-1.6deg); }
+  }
+  .egg-drop { animation: egg-drop var(--d) ease-in-out both; }
+  @keyframes egg-drop {
+    0%, 100% { transform: none; }
+    38% { transform: translateY(260%); } 44% { transform: translateY(245%); }
+    50%, 62% { transform: translateY(260%); }
+    80% { transform: none; }
+  }
+  .egg-thread::before {
+    content: ''; position: absolute; left: 47%; top: 45%;
+    width: max(1px, calc(1.6 * var(--u))); height: 260%;
+    background: rgba(60,45,50,0.75); transform-origin: top;
+    animation: egg-thread var(--d) ease-in-out both;
+  }
+  @keyframes egg-thread {
+    0%, 80%, 100% { transform: scaleY(0); }
+    38% { transform: scaleY(1); } 44% { transform: scaleY(0.942); } 50%, 62% { transform: scaleY(1); }
+  }
+  .egg-shed { animation: egg-shed var(--d) ease-in-out both; }
+  @keyframes egg-shed {
+    0%, 100% { transform: none; filter: none; }
+    5% { transform: rotate(-7deg); } 10% { transform: rotate(6deg); }
+    26%, 50% { transform: scale(0.34); filter: saturate(0.5) brightness(0.75); }
+    92% { transform: scale(1.04); filter: none; }
+  }
+  .egg-petal {
+    background: linear-gradient(120deg, #b4525c, #7c2430); border: calc(1 * var(--u)) solid #4a161d;
+    border-radius: 80% 20% 70% 30%;
+    animation: egg-petal 3.6s ease-in calc(0.4s + var(--wait)) both;
+  }
+  @keyframes egg-petal {
+    0%   { opacity: 0; transform: none; } 6% { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))) rotate(var(--turn)); }
+  }
+  .egg-turn { animation: egg-turn var(--d) linear both; }
+  @keyframes egg-turn { 0%, 5%, 95%, 100% { transform: none; } 7%, 93% { transform: scaleX(-1); } }
+  .egg-whirl { animation: egg-whirl var(--d) cubic-bezier(0.3, 0.1, 0.3, 1) both; }
+  @keyframes egg-whirl {
+    0% { transform: none; } 62% { transform: rotate(1108deg); } 74% { transform: rotate(1062deg); }
+    85% { transform: rotate(1090deg); } 94%, 100% { transform: rotate(1080deg); }
+  }
+  .egg-open { animation: egg-open var(--d) ease-in-out both; }
+  @keyframes egg-open { 0%, 100% { transform: none; } 28% { transform: scaleX(0.16); } 34%, 72% { transform: scaleX(0.22); } }
+  .egg-candle, .egg-eyes { overflow: visible; animation: egg-vanish var(--d) linear both; }
+  .village-map svg.egg-part, svg.egg-part {
+    inset: auto; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
+  }
+  .egg-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: egg-flame 0.5s ease-in-out infinite alternate; }
+  @keyframes egg-flame { from { transform: scale(0.92, 0.9) skewX(3deg); } to { transform: scale(1.04, 1.1) skewX(-4deg); } }
+  .egg-eyes { fill: #ffcf4a; filter: drop-shadow(0 0 3px #ffb52e); }
+  .egg-eyes ellipse { transform-box: fill-box; transform-origin: center; animation: dark-eye-blink 2.6s linear infinite; }
+  .egg-crow { animation: egg-crow var(--d) ease-in both; }
+  .egg-crow svg { position: static; display: block; width: 100%; height: 100%; overflow: visible; fill: #14100a; }
+  .egg-crow .crow-wing-far { fill: #2a231a; }
+  @keyframes egg-crow {
+    0% { transform: scale(0.55); opacity: 0; } 5% { opacity: 1; }
+    12% { transform: translateY(calc(-14 * var(--u))) scale(0.8); }
+    92% { opacity: 1; }
+    100% { transform: translate(calc(-560 * var(--u)), calc(-250 * var(--u))) scale(1.25); opacity: 0; }
+  }
+  #egg-note {
+    position: fixed; z-index: 54; /* over the village */
+    left: 50%; bottom: calc(max(0px, env(safe-area-inset-bottom)) + 1.6rem); transform: translate(-50%, 0.6rem);
+    width: max-content; max-width: min(460px, calc(100vw - 2rem));
+    padding: 0.7rem 1.3rem 0.65rem;
+    text-align: center;
+    background: rgba(13,10,7,0.94); border: 1px solid var(--gold-dim);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+    pointer-events: none;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s;
+  }
+  @media (max-width: 760px) { #egg-note { bottom: calc(max(0px, env(safe-area-inset-bottom)) + 5rem); } } /* clear of the map's buttons */
+  #egg-note.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+  #egg-note p { margin: 0; font-family: 'IM Fell English', serif; font-style: italic; font-size: calc(1.15rem * var(--text-scale)); line-height: 1.35; color: var(--cream); }
+  #egg-note span { display: block; margin-top: 0.3rem; font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.12em; color: var(--gold-dim); }
+
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
   .wm-track-btn {
@@ -2403,6 +2592,8 @@
     <div id="layer-main" class="map-layer">
       <div class="zoom-layer" id="zoom-layer-main">
         <img src="MAP_Druskenvald.jpeg" alt="Map of Druskenvald" class="map-img" id="main-map-img">
+        <!-- Where the map's easter eggs move, under its darkness (js/eggs.js). -->
+        <div class="egg-stage" aria-hidden="true"><div id="eggs-main"></div></div>
         <canvas id="lighting-canvas" class="hotspot-svg" style="pointer-events:none;"></canvas>
         <!-- mix-blend-mode:color — replaces the hue/saturation of everything
              beneath it (map art + the darkness canvas above) with this
@@ -2431,6 +2622,7 @@
     <div id="layer-wickermoor" class="map-layer hidden">
       <div class="zoom-layer" id="zoom-layer-wickermoor">
         <img data-src="MAP_Wickermoor_Hollow.jpeg" alt="Map of Wickermoor Hollow" class="map-img" id="wickermoor-map-img">
+        <div class="egg-stage" aria-hidden="true"><div id="eggs-wickermoor"></div></div>
         <canvas id="wickermoor-lighting-canvas" class="hotspot-svg" style="pointer-events:none;"></canvas>
         <canvas id="wickermoor-tint-canvas" class="hotspot-svg" style="pointer-events:none; mix-blend-mode:color;"></canvas>
         <canvas id="wickermoor-hover-canvas"    class="hotspot-svg" style="pointer-events:none; opacity:0; transition:opacity 0.25s ease;"></canvas>
@@ -2541,6 +2733,9 @@
     </div>
     <div id="village-card" role="region" aria-live="polite" tabindex="-1" hidden></div>
   </div>
+
+  <!-- The line about an easter egg just clicked. See js/eggs.js. -->
+  <div id="egg-note" role="status"></div>
 
   <!-- The antique bookstore, opened from the village's panel or map, and the
        book being read, on top of it. See js/bookshop.js. -->
@@ -6494,6 +6689,825 @@ const VILLAGE_PLACES = [
   }
 ];
 
+const EGGS = [
+  {
+    "id": "wolf",
+    "map": "main",
+    "spot": [
+      265,
+      665,
+      115
+    ],
+    "seconds": 5,
+    "words": "The wolf howls. Somewhere in Ardengloom, another one answers.",
+    "light": [
+      95,
+      "#ffb052"
+    ],
+    "pieces": [
+      {
+        "art": "wolf",
+        "move": "howl",
+        "pivot": [
+          150,
+          708
+        ]
+      }
+    ]
+  },
+  {
+    "id": "crow",
+    "map": "main",
+    "spot": [
+      465,
+      1268,
+      85
+    ],
+    "seconds": 9,
+    "words": "The crow doesn’t like being stared at. It’ll be back.",
+    "light": [
+      95,
+      "#cfd8e6"
+    ],
+    "pieces": [
+      {
+        "art": "crow",
+        "move": "flyaway",
+        "flap": true
+      }
+    ]
+  },
+  {
+    "id": "jester",
+    "map": "main",
+    "spot": [
+      338,
+      1592,
+      62
+    ],
+    "seconds": 4,
+    "words": "Peekaboo!",
+    "light": [
+      75,
+      "#ffc65c"
+    ],
+    "pieces": [
+      {
+        "art": "jester",
+        "move": "loom",
+        "pivot": [
+          350,
+          1640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "owl",
+    "map": "main",
+    "spot": [
+      2672,
+      235,
+      44
+    ],
+    "seconds": 5,
+    "words": "The owl turns its head all the way round to see who’s there.",
+    "light": [
+      55,
+      "#ffd98a"
+    ],
+    "pieces": [
+      {
+        "art": "owl",
+        "move": "turnhead",
+        "pivot": [
+          2667,
+          226
+        ]
+      }
+    ]
+  },
+  {
+    "id": "skull",
+    "map": "main",
+    "spot": [
+      2665,
+      625,
+      80
+    ],
+    "seconds": 8,
+    "words": "There’s no wind tonight, but the skull is swinging.",
+    "light": [
+      95,
+      "#6fd9f2"
+    ],
+    "pieces": [
+      {
+        "art": "skull",
+        "move": "sway",
+        "pivot": [
+          2653,
+          461
+        ],
+        "angle": 15
+      }
+    ]
+  },
+  {
+    "id": "beast",
+    "map": "main",
+    "spot": [
+      1682,
+      905,
+      46
+    ],
+    "seconds": 8,
+    "words": "And down it goes. The sailors of Olmarsh would like to know where it comes up.",
+    "light": [
+      60,
+      "#c99be0"
+    ],
+    "pieces": [
+      {
+        "art": "beast",
+        "move": "dive"
+      }
+    ]
+  },
+  {
+    "id": "hat",
+    "map": "main",
+    "spot": [
+      2785,
+      1155,
+      85
+    ],
+    "seconds": 4,
+    "words": "The fiddler on the roof of the train throws his hat in the air for you.",
+    "light": [
+      100,
+      "#a8e0c0"
+    ],
+    "pieces": [
+      {
+        "art": "hat",
+        "move": "toss"
+      }
+    ]
+  },
+  {
+    "id": "dog",
+    "map": "wickermoor",
+    "spot": [
+      2312,
+      1830,
+      55
+    ],
+    "seconds": 4,
+    "words": "The dog by the graves barks at you, twice, and sits down again.",
+    "light": [
+      65,
+      "#ff8a6a"
+    ],
+    "pieces": [
+      {
+        "art": "dog",
+        "move": "bark",
+        "pivot": [
+          2320,
+          1886
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spider",
+    "map": "wickermoor",
+    "spot": [
+      1412,
+      1742,
+      42
+    ],
+    "seconds": 7,
+    "words": "The spider comes down for a closer look and changes its mind.",
+    "light": [
+      70,
+      "#d9c7e6"
+    ],
+    "pieces": [
+      {
+        "art": "spider",
+        "move": "drop",
+        "thread": true
+      }
+    ]
+  },
+  {
+    "id": "rose",
+    "map": "wickermoor",
+    "spot": [
+      1192,
+      1706,
+      42
+    ],
+    "seconds": 8,
+    "words": "You only touched it. By the time the petals are down, it’s in bud again.",
+    "light": [
+      65,
+      "#e8788a"
+    ],
+    "pieces": [
+      {
+        "art": "rose",
+        "move": "shed",
+        "pivot": [
+          1196,
+          1732
+        ]
+      }
+    ],
+    "extra": "petals"
+  },
+  {
+    "id": "bats",
+    "map": "wickermoor",
+    "spot": [
+      478,
+      1462,
+      58
+    ],
+    "seconds": 9,
+    "words": "You’ve woken the bats.",
+    "light": [
+      85,
+      "#ffc2b0"
+    ],
+    "pieces": [
+      {
+        "art": "bat-1",
+        "move": "scatter",
+        "flap": true,
+        "by": [
+          260,
+          -330
+        ]
+      },
+      {
+        "art": "bat-2",
+        "move": "scatter",
+        "flap": true,
+        "by": [
+          420,
+          -250
+        ]
+      },
+      {
+        "art": "bat-3",
+        "move": "scatter",
+        "flap": true,
+        "by": [
+          330,
+          -420
+        ]
+      },
+      {
+        "art": "bat-4",
+        "move": "scatter",
+        "flap": true,
+        "by": [
+          480,
+          -160
+        ]
+      },
+      {
+        "art": "bat-5",
+        "move": "scatter",
+        "flap": true,
+        "by": [
+          210,
+          -450
+        ]
+      },
+      {
+        "art": "bat-6",
+        "move": "scatter",
+        "flap": true,
+        "by": [
+          380,
+          -360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "treeface",
+    "map": "wickermoor",
+    "spot": [
+      1691,
+      1580,
+      34
+    ],
+    "seconds": 7,
+    "words": "Didn’t that tree have a face a moment ago?",
+    "light": [
+      55,
+      "#d9b9e6"
+    ],
+    "pieces": [
+      {
+        "art": "treeface",
+        "move": "vanish"
+      }
+    ]
+  },
+  {
+    "id": "mourner",
+    "map": "wickermoor",
+    "spot": [
+      2139,
+      1268,
+      32
+    ],
+    "seconds": 7,
+    "words": "That statue at the cemetery gate was facing the other way.",
+    "light": [
+      55,
+      "#a9d6e6"
+    ],
+    "pieces": [
+      {
+        "art": "mourner",
+        "move": "turn"
+      }
+    ]
+  },
+  {
+    "id": "candle",
+    "map": "wickermoor",
+    "spot": [
+      1876,
+      922,
+      30
+    ],
+    "seconds": 14,
+    "words": "One of the village children has left a candle between the stones.",
+    "light": [
+      60,
+      "#ffb347"
+    ],
+    "pieces": [],
+    "extra": "candle",
+    "at": [
+      1878,
+      934
+    ]
+  },
+  {
+    "id": "compass",
+    "map": "village",
+    "spot": [
+      1221,
+      185,
+      80
+    ],
+    "seconds": 6,
+    "words": "The compass goes round and round before it finds north again.",
+    "pieces": [
+      {
+        "art": "compass",
+        "move": "whirl",
+        "pivot": [
+          1221,
+          185
+        ]
+      }
+    ]
+  },
+  {
+    "id": "swing",
+    "map": "village",
+    "spot": [
+      466,
+      1106,
+      20
+    ],
+    "seconds": 9,
+    "words": "The tyre swing behind the schoolhouse is moving. There’s nobody on it.",
+    "pieces": [
+      {
+        "art": "swing",
+        "move": "sway",
+        "pivot": [
+          472,
+          1092
+        ],
+        "angle": 24
+      }
+    ]
+  },
+  {
+    "id": "sign",
+    "map": "village",
+    "spot": [
+      731,
+      1364,
+      20
+    ],
+    "seconds": 8,
+    "words": "The inn’s sign creaks on its hooks. It smells of supper in there.",
+    "pieces": [
+      {
+        "art": "sign",
+        "move": "sway",
+        "pivot": [
+          732,
+          1350
+        ],
+        "angle": 13
+      }
+    ]
+  },
+  {
+    "id": "gate",
+    "map": "village",
+    "spot": [
+      400,
+      582,
+      30
+    ],
+    "seconds": 7,
+    "words": "The gate of the estate opens by itself, waits a moment, and shuts again.",
+    "pieces": [
+      {
+        "art": "gate-left",
+        "move": "open",
+        "pivot": [
+          384,
+          585
+        ]
+      },
+      {
+        "art": "gate-right",
+        "move": "open",
+        "pivot": [
+          420,
+          585
+        ]
+      }
+    ],
+    "behind": "gate"
+  },
+  {
+    "id": "crooked-tree",
+    "map": "village",
+    "spot": [
+      834,
+      455,
+      38
+    ],
+    "seconds": 6,
+    "words": "A crow leaves the crooked tree. It was sitting very still.",
+    "pieces": [],
+    "extra": "crow",
+    "at": [
+      832,
+      432
+    ]
+  },
+  {
+    "id": "kiln",
+    "map": "village",
+    "spot": [
+      212,
+      1460,
+      22
+    ],
+    "seconds": 7,
+    "words": "Something lives in the smith’s old oven. It opens its eyes, looks at you, and goes back to sleep.",
+    "pieces": [],
+    "extra": "eyes",
+    "at": [
+      219.8,
+      1462
+    ]
+  }
+];
+
+const EGG_ART = {
+  "wolf": {
+    "figure": [
+      135,
+      526,
+      256,
+      327
+    ],
+    "behind": [
+      130,
+      521,
+      266,
+      337
+    ]
+  },
+  "crow": {
+    "figure": [
+      334,
+      1180,
+      273,
+      180
+    ],
+    "behind": [
+      329,
+      1175,
+      283,
+      190
+    ]
+  },
+  "jester": {
+    "figure": [
+      243,
+      1515,
+      183,
+      150
+    ],
+    "behind": [
+      238,
+      1510,
+      193,
+      160
+    ]
+  },
+  "owl": {
+    "figure": [
+      2642,
+      177,
+      57,
+      76
+    ],
+    "behind": [
+      2637,
+      172,
+      67,
+      86
+    ]
+  },
+  "skull": {
+    "figure": [
+      2572,
+      459,
+      177,
+      282
+    ],
+    "behind": [
+      2567,
+      454,
+      187,
+      292
+    ]
+  },
+  "beast": {
+    "figure": [
+      1645,
+      886,
+      67,
+      37
+    ],
+    "behind": [
+      1640,
+      881,
+      77,
+      47
+    ]
+  },
+  "hat": {
+    "figure": [
+      2800,
+      1087,
+      79,
+      73
+    ],
+    "behind": [
+      2795,
+      1082,
+      89,
+      83
+    ]
+  },
+  "dog": {
+    "figure": [
+      2253,
+      1763,
+      99,
+      123
+    ],
+    "behind": [
+      2248,
+      1758,
+      109,
+      133
+    ]
+  },
+  "spider": {
+    "figure": [
+      1382,
+      1718,
+      59,
+      45
+    ],
+    "behind": [
+      1377,
+      1713,
+      69,
+      55
+    ]
+  },
+  "rose": {
+    "figure": [
+      1160,
+      1677,
+      62,
+      56
+    ],
+    "behind": [
+      1155,
+      1672,
+      72,
+      66
+    ]
+  },
+  "bat-1": {
+    "figure": [
+      448,
+      1445,
+      53,
+      51
+    ],
+    "behind": [
+      443,
+      1440,
+      62,
+      57
+    ]
+  },
+  "bat-2": {
+    "figure": [
+      466,
+      1421,
+      23,
+      18
+    ],
+    "behind": [
+      461,
+      1416,
+      33,
+      28
+    ]
+  },
+  "bat-3": {
+    "figure": [
+      500,
+      1404,
+      13,
+      9
+    ],
+    "behind": [
+      495,
+      1399,
+      23,
+      19
+    ]
+  },
+  "bat-4": {
+    "figure": [
+      496,
+      1444,
+      15,
+      14
+    ],
+    "behind": [
+      491,
+      1439,
+      25,
+      24
+    ]
+  },
+  "bat-5": {
+    "figure": [
+      437,
+      1510,
+      19,
+      10
+    ],
+    "behind": [
+      432,
+      1505,
+      29,
+      20
+    ]
+  },
+  "bat-6": {
+    "figure": [
+      437,
+      1534,
+      15,
+      6
+    ],
+    "behind": [
+      432,
+      1529,
+      25,
+      16
+    ]
+  },
+  "treeface": {
+    "behind": [
+      1679,
+      1569,
+      22,
+      32
+    ]
+  },
+  "mourner": {
+    "figure": [
+      2125,
+      1243,
+      27,
+      52
+    ],
+    "behind": [
+      2120,
+      1238,
+      37,
+      62
+    ]
+  },
+  "compass": {
+    "figure": [
+      1103,
+      69,
+      234,
+      232
+    ],
+    "behind": [
+      1098,
+      64,
+      244,
+      242
+    ]
+  },
+  "swing": {
+    "figure": [
+      467,
+      1094,
+      10,
+      26
+    ],
+    "behind": [
+      462,
+      1089,
+      20,
+      36
+    ]
+  },
+  "sign": {
+    "figure": [
+      723,
+      1350,
+      19,
+      26
+    ],
+    "behind": [
+      718,
+      1345,
+      29,
+      36
+    ]
+  },
+  "gate": {
+    "behind": [
+      379,
+      545,
+      46,
+      75
+    ]
+  },
+  "gate-left": {
+    "figure": [
+      384,
+      552,
+      19,
+      63
+    ]
+  },
+  "gate-right": {
+    "figure": [
+      402,
+      550,
+      18,
+      56
+    ]
+  }
+};
+
 const SETTLEMENT_LIGHTS = [
   {
     "name": "House_Light",
@@ -9233,7 +10247,7 @@ function initZoomPan() {
   // around that spot, or back to the home view once fully zoomed in.
   let lastTap = null;
   function handleTap(e) {
-    if (e.pointerType !== 'touch' || e.target.closest?.('.hotspot-poly, .route-marker, #route-walk')) { lastTap = null; return; }
+    if (e.pointerType !== 'touch' || e.target.closest?.('.hotspot-poly, .map-egg, .route-marker, #route-walk')) { lastTap = null; return; }
     const now = performance.now();
     if (lastTap && now - lastTap.time < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
       lastTap = null;
@@ -12122,7 +13136,10 @@ let villageZoom = 0;
 function openVillage() {
   const view = document.getElementById('village-view');
   const wasOpen = isPanelOpen('village');
-  if (!view.firstElementChild) view.innerHTML = villageMapHtml();
+  if (!view.firstElementChild) {
+    view.innerHTML = villageMapHtml();
+    addEggs('village', view.querySelector('svg'));
+  }
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
   villageZoom = Math.max(0, VILLAGE_WIDTHS.findLastIndex(w => w <= Math.min(view.clientWidth, VILLAGE_MAP.width)));
@@ -12147,6 +13164,7 @@ function villageMapHtml() {
   </g>`;
   return `<div class="village-map">
     <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
+    <div class="egg-stage" aria-hidden="true"><div id="eggs-village"></div></div>
     <svg viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
   </div>`;
 }
@@ -13093,6 +14111,7 @@ function setupBlinkingEyes() {
 // for a light that isn't an eye. The lighting loop multiplies its strength
 // by this, so a closed eye sinks into the darkness.
 function eyeOpenness(light, t) {
+  if (light.glow) return light.glow(); // an easter egg's (js/eggs.js) fades in and out
   const blink = light._blink;
   if (!blink || t < blink.at || prefersReducedMotion()) return 1;
   const p = (t - blink.at) / BLINK_SECONDS;
@@ -13775,6 +14794,163 @@ function shedFeathers() {
   }
 }
 
+// ─── src/js/eggs.js ─────────────────────────────────────────────────
+// The maps' easter eggs (EGGS in data/eggs.json): small things in the art
+// that do something when clicked, with a line about it. The figures were cut
+// out of the maps by source-assets/easter-eggs/cut.py. While one moves, a
+// picture of what's behind it covers the original; afterwards both go, and
+// the map is as it was.
+//
+// They lie under the maps' darkness, like the art, so at night each brings a
+// light of its own for as long as it lasts. For visitors who ask for reduced
+// motion only the light and the line show.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+const EGGS_STORAGE_KEY = 'druskenvald_eggs_found';
+const EGG_NOTE_MS = 6500;
+
+const eggsPlaying = new Set();
+let eggNoteTimer = null;
+
+// ── Where to click ─────────────────────────────────────────────
+// On top of the clickable places, so one lying inside a place can be reached.
+function eggSpotsHtml(mapKey) {
+  return EGGS.filter(egg => egg.map === mapKey).map(({ id, spot: [x, y, r] }) =>
+    `<circle class="map-egg" cx="${x}" cy="${y}" r="${r}" role="button" tabindex="0" aria-label="A detail on the map" data-action="playEgg" data-egg="${escAttr(id)}"/>`).join('');
+}
+
+// Called for the two big maps on entering, and for the village's when it's
+// first opened.
+function addEggs(mapKey, svg) {
+  svg.insertAdjacentHTML('beforeend', eggSpotsHtml(mapKey));
+  svg.querySelectorAll('.map-egg').forEach(spot => {
+    // Fetches the pictures as the mouse arrives, so the click isn't kept waiting.
+    spot.addEventListener('pointerenter', () => loadEggArt(findEgg(spot.dataset.egg)), { once: true });
+    // Not real buttons, so Enter and Space need a hand.
+    spot.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      playEgg(spot.dataset.egg);
+    });
+  });
+}
+
+const findEgg = id => EGGS.find(egg => egg.id === id);
+
+// ── Playing one ────────────────────────────────────────────────
+async function playEgg(id) {
+  const egg = findEgg(id);
+  if (!egg || justPanned || eggsPlaying.has(id)) return;
+  eggsPlaying.add(id);
+  const app = document.getElementById('app');
+  app.classList.add('egg-playing'); // see styles.css
+  if (egg.map !== 'village') {
+    // A tap may have left a place lit up.
+    armedHotspot = null;
+    hideTooltip();
+    hideProvinceReveal(egg.map);
+  }
+  showEggNote(egg);
+  const light = lightEgg(egg);
+  let scene = null;
+  if (!prefersReducedMotion()) {
+    await loadEggArt(egg);
+    scene = document.createElement('div');
+    scene.className = 'egg';
+    scene.style.setProperty('--d', `${egg.seconds}s`);
+    scene.innerHTML = eggSceneHtml(egg);
+    document.getElementById(`eggs-${egg.map}`).appendChild(scene);
+  }
+  setTimeout(() => {
+    scene?.remove();
+    if (light) MAP_LAYERS[egg.map].lights.splice(MAP_LAYERS[egg.map].lights.indexOf(light), 1);
+    eggsPlaying.delete(id);
+    app.classList.toggle('egg-playing', eggsPlaying.size > 0);
+  }, egg.seconds * 1000);
+}
+
+// ── What moves ─────────────────────────────────────────────────
+const eggArtNames = egg => [...egg.pieces.map(p => p.art), ...(egg.behind ? [egg.behind] : [])];
+const eggFiles = name => Object.keys(EGG_ART[name]).map(kind => `eggs/${name}${kind === 'behind' ? '-behind' : ''}.webp`);
+
+function loadEggArt(egg) {
+  return Promise.all(eggArtNames(egg).flatMap(eggFiles).map(src => {
+    const img = new Image();
+    img.src = src;
+    return img.decode().catch(() => {}); // the line and the light still show
+  }));
+}
+
+// Positions and sizes are map pixels; styles.css turns them into screen ones.
+const eggBox = ([x, y, w, h]) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
+
+function eggSceneHtml(egg) {
+  const behind = eggArtNames(egg).filter(name => EGG_ART[name].behind).map(name =>
+    `<img class="egg-part egg-behind${egg.pieces.some(p => p.move === 'vanish') ? ' egg-vanish' : ''}" src="eggs/${name}-behind.webp" alt="" style="${eggBox(EGG_ART[name].behind)}">`);
+  const figures = egg.pieces.filter(p => EGG_ART[p.art].figure).map(p => {
+    const box = EGG_ART[p.art].figure;
+    const [px, py] = p.pivot || [box[0] + box[2] / 2, box[1] + box[3] / 2];
+    const style = `${eggBox(box)};--px:${px - box[0]};--py:${py - box[1]};--angle:${p.angle || 0}deg;--dx:${p.by?.[0] || 0};--dy:${p.by?.[1] || 0}`;
+    return `${p.thread ? `<i class="egg-part egg-thread" style="${eggBox(box)}"></i>` : ''}
+      <div class="egg-part egg-${p.move}${p.flap ? ' egg-flap' : ''}" style="${style}"><img src="eggs/${p.art}.webp" alt=""></div>`;
+  });
+  return behind.join('') + figures.join('') + (egg.extra ? EGG_EXTRAS[egg.extra](egg) : '');
+}
+
+// Things that aren't in the art.
+const EGG_EXTRAS = {
+  petals: egg => Array.from({ length: 8 }, (_, i) => {
+    const [x, y] = egg.spot;
+    return `<i class="egg-part egg-petal" style="${eggBox([x + randomBetween(-24, 18), y + randomBetween(-16, 12), 13, 9])};--dx:${randomBetween(-55, 55)};--dy:${randomBetween(90, 165)};--turn:${randomBetween(-320, 320)}deg;--wait:${i * 0.09}s"></i>`;
+  }).join(''),
+  candle: egg => `<svg class="egg-part egg-candle" viewBox="0 0 20 40" style="${eggBox([egg.at[0] - 7, egg.at[1] - 28, 14, 28])}">
+    <path d="M6,18 C6,16 14,16 14,18 L14.5,37 C12,39.5 8,39.5 5.5,37 Z" fill="#d8c69c" stroke="#2a2014" stroke-width="1.3"/>
+    <path d="M12,17.5 L12.4,25 C12.4,27 10.8,27 10.8,25 L10.6,18 Z" fill="#eee0bb"/>
+    <path d="M10,17 L10,13.5" stroke="#2a2014" stroke-width="1.2"/>
+    <path class="egg-flame" d="M10,2 C13.5,7 14,9.5 13,12 C12,14.6 8,14.6 7,12 C6,9.5 8.5,7 10,2 Z" fill="#ffc34d" stroke="#d9771e" stroke-width="0.9"/>
+  </svg>`,
+  crow: egg => `<div class="egg-part egg-crow" style="${eggBox([egg.at[0] - 27, egg.at[1] - 18, 54, 36])}">${CROW_SVG}</div>`,
+  eyes: egg => `<svg class="egg-part egg-eyes" viewBox="-8 -5 16 10" style="${eggBox([egg.at[0] - 8, egg.at[1] - 5, 16, 10])}">
+    <ellipse cx="-1.7" cy="0" rx="1.15" ry="1.5"/><ellipse cx="1.7" cy="0.2" rx="1.15" ry="1.5"/>
+  </svg>`,
+};
+
+// ── Its light, at night ────────────────────────────────────────
+function lightEgg(egg) {
+  if (!egg.light) return null;
+  const [r, color] = egg.light;
+  const light = movableLight({ r, color });
+  [light.x, light.y] = egg.spot;
+  const start = performance.now();
+  light.glow = () => {
+    const into = (performance.now() - start) / 1000;
+    return smoothStep(into / 0.4) * smoothStep((egg.seconds - into) / 0.8);
+  };
+  MAP_LAYERS[egg.map].lights.push(light);
+  return light;
+}
+
+// ── The line about it, and how many have been found ────────────
+function foundEggs() {
+  try {
+    const ids = JSON.parse(store.get(EGGS_STORAGE_KEY));
+    return new Set(EGGS.map(egg => egg.id).filter(id => ids.includes(id)));
+  } catch { return new Set(); }
+}
+
+function showEggNote(egg) {
+  const found = foundEggs().add(egg.id);
+  store.set(EGGS_STORAGE_KEY, JSON.stringify([...found]));
+  const note = document.getElementById('egg-note');
+  note.innerHTML = `<p>${escHtml(egg.words)}</p>
+    <span>${found.size === EGGS.length ? `All ${EGGS.length} secrets found` : `Secrets found: ${found.size} of ${EGGS.length}`}</span>`;
+  note.classList.add('show');
+  clearTimeout(eggNoteTimer);
+  eggNoteTimer = setTimeout(() => note.classList.remove('show'), EGG_NOTE_MS);
+}
+
 // ─── src/js/main.js ─────────────────────────────────────────────────
 // Entry point and page-wide listeners: entering from the title screen,
 // clicks/keys on lore links, keyboard shortcuts, Escape handling, and
@@ -13808,6 +14984,8 @@ function buildHotspots() {
   setupCanvasSizes();
   buildSvgHotspots('main', 'hotspots-main-svg', MAIN_HOTSPOTS_SVG);
   buildSvgHotspots('wickermoor', 'hotspots-wickermoor-svg', WICKERMOOR_HOTSPOTS);
+  addEggs('main', document.getElementById('hotspots-main-svg'));
+  addEggs('wickermoor', document.getElementById('hotspots-wickermoor-svg'));
   startLightingAnimation();
   initZoomPan();
   setupHotspotDisarm();
@@ -13860,6 +15038,7 @@ const ACTIONS = {
   closeVillagePlace: () => closeVillagePlace(),
   villageSmaller: () => zoomVillage(-1),
   villageLarger: () => zoomVillage(1),
+  playEgg: el => playEgg(el.dataset.egg),
   openBook: el => openBook(el.dataset.book),
   closeBook: () => closeBook(),
   pageBack: () => turnPage(-1),

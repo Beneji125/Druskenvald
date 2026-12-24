@@ -23,7 +23,10 @@ let villageZoom = 0;
 function openVillage() {
   const view = document.getElementById('village-view');
   const wasOpen = isPanelOpen('village');
-  if (!view.firstElementChild) view.innerHTML = villageMapHtml();
+  if (!view.firstElementChild) {
+    view.innerHTML = villageMapHtml();
+    addEggs('village', view.querySelector('svg'));
+  }
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
   villageZoom = Math.max(0, VILLAGE_WIDTHS.findLastIndex(w => w <= Math.min(view.clientWidth, VILLAGE_MAP.width)));
@@ -48,6 +51,7 @@ function villageMapHtml() {
   </g>`;
   return `<div class="village-map">
     <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
+    <div class="egg-stage" aria-hidden="true"><div id="eggs-village"></div></div>
     <svg viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
   </div>`;
 }

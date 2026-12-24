@@ -123,6 +123,8 @@
     <div id="layer-main" class="map-layer">
       <div class="zoom-layer" id="zoom-layer-main">
         <img src="MAP_Druskenvald.jpeg" alt="Map of Druskenvald" class="map-img" id="main-map-img">
+        <!-- Where the map's easter eggs move, under its darkness (js/eggs.js). -->
+        <div class="egg-stage" aria-hidden="true"><div id="eggs-main"></div></div>
         <canvas id="lighting-canvas" class="hotspot-svg" style="pointer-events:none;"></canvas>
         <!-- mix-blend-mode:color — replaces the hue/saturation of everything
              beneath it (map art + the darkness canvas above) with this
@@ -151,6 +153,7 @@
     <div id="layer-wickermoor" class="map-layer hidden">
       <div class="zoom-layer" id="zoom-layer-wickermoor">
         <img data-src="MAP_Wickermoor_Hollow.jpeg" alt="Map of Wickermoor Hollow" class="map-img" id="wickermoor-map-img">
+        <div class="egg-stage" aria-hidden="true"><div id="eggs-wickermoor"></div></div>
         <canvas id="wickermoor-lighting-canvas" class="hotspot-svg" style="pointer-events:none;"></canvas>
         <canvas id="wickermoor-tint-canvas" class="hotspot-svg" style="pointer-events:none; mix-blend-mode:color;"></canvas>
         <canvas id="wickermoor-hover-canvas"    class="hotspot-svg" style="pointer-events:none; opacity:0; transition:opacity 0.25s ease;"></canvas>
@@ -261,6 +264,9 @@
     </div>
     <div id="village-card" role="region" aria-live="polite" tabindex="-1" hidden></div>
   </div>
+
+  <!-- The line about an easter egg just clicked. See js/eggs.js. -->
+  <div id="egg-note" role="status"></div>
 
   <!-- The antique bookstore, opened from the village's panel or map, and the
        book being read, on top of it. See js/bookshop.js. -->

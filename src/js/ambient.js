@@ -109,6 +109,7 @@ function setupBlinkingEyes() {
 // for a light that isn't an eye. The lighting loop multiplies its strength
 // by this, so a closed eye sinks into the darkness.
 function eyeOpenness(light, t) {
+  if (light.glow) return light.glow(); // an easter egg's (js/eggs.js) fades in and out
   const blink = light._blink;
   if (!blink || t < blink.at || prefersReducedMotion()) return 1;
   const p = (t - blink.at) / BLINK_SECONDS;

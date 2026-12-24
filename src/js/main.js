@@ -30,6 +30,8 @@ function buildHotspots() {
   setupCanvasSizes();
   buildSvgHotspots('main', 'hotspots-main-svg', MAIN_HOTSPOTS_SVG);
   buildSvgHotspots('wickermoor', 'hotspots-wickermoor-svg', WICKERMOOR_HOTSPOTS);
+  addEggs('main', document.getElementById('hotspots-main-svg'));
+  addEggs('wickermoor', document.getElementById('hotspots-wickermoor-svg'));
   startLightingAnimation();
   initZoomPan();
   setupHotspotDisarm();
@@ -82,6 +84,7 @@ const ACTIONS = {
   closeVillagePlace: () => closeVillagePlace(),
   villageSmaller: () => zoomVillage(-1),
   villageLarger: () => zoomVillage(1),
+  playEgg: el => playEgg(el.dataset.egg),
   openBook: el => openBook(el.dataset.book),
   closeBook: () => closeBook(),
   pageBack: () => turnPage(-1),

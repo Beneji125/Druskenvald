@@ -1,5 +1,5 @@
 // Combines src/template.html + src/styles.css + src/js/*.js +
-// src/data/{descriptions,bestiary,books,hotspots}.json into the final,
+// src/data/{descriptions,bestiary,books,village,eggs,hotspots}.json into the final,
 // self-contained docs/index.html — the file GitHub Pages serves (repo
 // setting: Pages source = main branch, /docs folder).
 //
@@ -62,6 +62,7 @@ const SCRIPT_FILES = [
   'ambient.js',
   'nightfall.js',
   'fallen.js',
+  'eggs.js',
   'main.js',
 ];
 
@@ -204,6 +205,25 @@ function validate(data, hotspots) {
     if (!p.name || !p.text || !p.shape) errors.push(`VILLAGE_PLACES.${p.id}: needs a name, a text and a shape`);
     if (p.label && p.at?.length !== 2) errors.push(`VILLAGE_PLACES.${p.id}.at: should be where the label goes, like [800, 1165]`);
     (p.people || []).forEach(id => { if (!data.NPCS?.[id]) errors.push(`VILLAGE_PLACES.${p.id}.people: unknown person "${id}"`); });
+  }
+
+  // An easter egg needs a map, a spot, a length and its words, and its
+  // pictures (made by source-assets/easter-eggs/cut.py) must exist.
+  const eggIds = new Set();
+  for (const e of data.EGGS || []) {
+    if (!e.id || eggIds.has(e.id)) errors.push(`EGGS: missing or repeated id "${e.id}"`);
+    eggIds.add(e.id);
+    if (!['main', 'wickermoor', 'village'].includes(e.map)) errors.push(`EGGS.${e.id}.map: "${e.map}" is not a map`);
+    if (e.spot?.length !== 3) errors.push(`EGGS.${e.id}.spot: should be [x, y, radius] on the map`);
+    if (!e.words || !(e.seconds > 0)) errors.push(`EGGS.${e.id}: needs words and seconds`);
+    [...(e.pieces || []).map(p => p.art), ...(e.behind ? [e.behind] : [])].forEach(name => {
+      const art = data.EGG_ART?.[name];
+      if (!art) errors.push(`EGGS.${e.id}: no picture "${name}" in EGG_ART`);
+      Object.keys(art || {}).forEach(kind => {
+        const file = `eggs/${name}${kind === 'behind' ? '-behind' : ''}.webp`;
+        if (!fs.existsSync(path.join(DOCS_DIR, file))) errors.push(`EGG_ART.${name}: file not found — docs/${file}`);
+      });
+    });
   }
 
   // An NPC's Faces of the Hollow location must be a real Wickermoor location.
@@ -368,7 +388,7 @@ function build() {
   const expandErrors = [];
   // The other files are kept separate only for size; they're merged in here
   // and treated exactly like the rest of descriptions.json from now on.
-  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json') }, expandErrors);
+  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/eggs.json') }, expandErrors);
   const result = validate(descriptions, hotspots);
   // Character names are validated in plain text above, then shipped to the
   // page only as hashes (see src/js/hash.js) so they can't be read from it.

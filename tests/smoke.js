@@ -20,12 +20,14 @@
 //   - the Party tab showing without a linked sheet, or another party's cards,
 //   - a book in the bookstore missing a page, opening at the wrong one, or
 //     not fitting a phone,
+//   - an easter egg on a map that can't be clicked, shows nothing, or leaves
+//     something behind,
 //   - a night effect (wind, headlight, lightning, eyes, the
 //     Fallen noticing the mouse) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
 //   node tests/smoke.js 2 links    only these parts (a group, "links", "party",
-//                                  "village" or "books"), so they can be run side by side
+//                                  "village", "eggs" or "books"), so they can be run side by side
 //
 // Needs Playwright (npm install --no-save playwright && npx playwright
 // install chromium). Run by .github/workflows/check-build.yml on every push.
@@ -648,6 +650,67 @@ async function checkVillage(browser, base) {
   return problems;
 }
 
+// The maps' easter eggs: each can be reached with a click or tap, moves (or,
+// for reduced motion, only says its line), counts once, and clears up.
+async function checkEggs(browser, base) {
+  const problems = [];
+  for (const [size, options] of [
+    ['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }],
+    ['desktop', { viewport: { width: 1440, height: 900 } }],
+    ['reduced motion', { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }],
+  ]) {
+    const problem = text => problems.push(`eggs: ${size}: ${text}`);
+    const page = await (await browser.newContext(options)).newPage();
+    page.on('pageerror', e => problem(`script error: ${e.message}`));
+    page.on('response', r => { if (r.status() >= 400) problem(`${r.status()} ${r.url()}`); });
+    await page.goto(base);
+    await page.click('.enter-btn');
+    await page.waitForTimeout(1000);
+    const eggs = await page.evaluate(() => { EGGS.forEach(egg => { egg.seconds = 0.8; }); return EGGS; });
+    for (const { id, map } of eggs) {
+      // Brings it to the middle of the screen.
+      const at = await page.evaluate(async ({ id, map }) => {
+        // (For reduced motion every style change takes effect a frame late.)
+        const settle = () => new Promise(done => setTimeout(done, prefersReducedMotion() ? 350 : 50));
+        if (map === 'village') { if (!isPanelOpen('village')) openVillage(); }
+        else if (getActiveMapKey() !== map) openWickermoor();
+        await settle();
+        const spot = document.querySelector(`[data-egg="${id}"]`);
+        const centre = () => { const r = spot.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+        if (map === 'village') spot.scrollIntoView({ block: 'center', inline: 'center' });
+        else { zoomAtPoint(map, 3, innerWidth / 2, innerHeight / 2); await settle(); zoomState[map].tx += innerWidth / 2 - centre().x; zoomState[map].ty += innerHeight / 2 - centre().y; clampPan(map); applyZoomTransform(map); }
+        await settle();
+        const to = centre();
+        const hit = document.elementFromPoint(to.x, to.y);
+        return { ...to, hit: hit?.dataset.egg ?? hit?.className?.baseVal ?? hit?.id };
+      }, { id, map });
+      if (at.hit !== id) { problem(`${id}: "${at.hit}" is in the way`); continue; }
+      await (options.hasTouch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+      await page.waitForTimeout(250);
+      const seen = await page.evaluate(id => ({
+        note: document.querySelector('#egg-note.show p')?.textContent === EGGS.find(egg => egg.id === id).words,
+        parts: document.querySelectorAll('.egg > *').length,
+        panel: isPanelOpen('lore-panel'),
+      }), id);
+      if (!seen.note) problem(`${id}: its line doesn't show`);
+      if (!!seen.parts === (options.reducedMotion === 'reduce')) problem(`${id}: ${seen.parts} moving parts`);
+      if (seen.panel) problem(`${id}: opened a place as well`);
+      if (process.env.SHOTS && (id === 'jester' || id === 'gate')) await page.screenshot({ path: path.join(process.env.SHOTS, `eggs-${id}-${size}.png`) });
+    }
+    await page.waitForTimeout(1200);
+    const after = await page.evaluate(() => ({
+      left: document.querySelectorAll('.egg').length,
+      lights: Object.values(MAP_LAYERS).flatMap(l => l.lights).filter(l => l.glow).length,
+      playing: document.querySelectorAll('.egg-playing').length,
+      count: document.querySelector('#egg-note span')?.textContent,
+    }));
+    if (after.left || after.lights || after.playing) problem(`left behind: ${JSON.stringify(after)}`);
+    if (after.count !== `All ${eggs.length} secrets found`) problem(`counts "${after.count}"`);
+    await page.close();
+  }
+  return problems;
+}
+
 // The antique bookstore: only through the unlocked village, every page of
 // every book shows, books reopen where they were left, and Back and Escape
 // close one layer at a time.
@@ -824,6 +887,7 @@ function checkResume() {
   if (wanted('party')) failures.push(...await checkParty(browser, base));
   if (wanted('books')) failures.push(...await checkBooks(browser, base));
   if (wanted('village')) failures.push(...await checkVillage(browser, base));
+  if (wanted('eggs')) failures.push(...await checkEggs(browser, base));
   if (wanted('links')) failures.push(...await checkLinks(browser, base, names));
 
   await browser.close();
