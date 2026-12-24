@@ -73,6 +73,7 @@ build.js          Combines src/* into docs/index.html — run after any edit
 extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
                    whenever the map's lights/outlines are edited in GIMP:
                    `python extract_xcf.py` (dry run) or `--apply` to write
+                   (outlines marked `handTraced` are left alone)
 ```
 
 ## Using the site
@@ -194,6 +195,11 @@ an optional `label` written on the map `at` a point, and the `people` found
 there, who are only shown to visitors whose party has met them. The texts are
 the same for everyone who has reached the village, so keep the secrets in the
 book out of them.
+
+The map opens with all of it in view; names that wouldn't fit beside each
+other at that size show once it's enlarged. On a wide screen a place's card is
+on the right and a person's panel on the left, so visitors can go from one
+person to the next.
 
 Its lights are in `src/data/village-lights.json`: for each house, `lit` (when
 its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
