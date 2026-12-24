@@ -377,6 +377,47 @@ const COVERS = {
       pictures: [picture('monastery-notes/01', null, [44, 40, 512, 820]), picture('monastery-notes/02', null, [44, 40, 512, 820])],
     };
   },
+  // The hunters' warning: black leather, the hammer of their order in silver,
+  // and round it a sign for each of the six kinds of hag.
+  'of-hags'() {
+    const b = board('#2b2a2c', 'leather', { scuffs: 1 });
+    const [cx, cy] = [CX, 486];
+    const line = d => `<path d="${d}" fill="none" stroke="url(#silver)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const signs = [
+      `<g transform="translate(-24 14) rotate(-32)"><path d="${leaf(56, 17)}"/></g>`, // green: a leaf
+      `<path d="M-9,-14 C-30,0 -28,26 0,26 C28,26 30,0 9,-14Z"/>${line('M-13,-26 L-7,-16 H7 L13,-26 M-13,-26 Q0,-18 13,-26')}`, // night: the bag
+      line('M-28,-8 q9,-14 18,0 t18,0 t18,0 M-28,8 q9,-14 18,0 t18,0 t18,0 M-28,24 q9,-14 18,0 t18,0 t18,0'), // sea: waves
+      `<path fill-rule="evenodd" d="M0,-8 a17,17 0 1 1 -.1,0Z M0,3 a6,6 0 1 0 .1,0Z"/>${line('M-5,-8 Q-22,-22 -12,-30 M5,-8 Q22,-22 12,-30')}`, // iron: the bead
+      line(range(6).map(i => { const p = (r, a) => polar(0, 0, r, i * 60 + a).join(','); return `M0,0 L${p(29, 0)} M${p(17, 0)} L${p(26, 20)} M${p(17, 0)} L${p(26, -20)}`; }).join(' ')), // winter: frost
+      `<ellipse cx="0" cy="6" rx="7" ry="17"/><circle cx="0" cy="-17" r="7"/><path d="M-3,-6 C-30,-8 -32,20 -20,24 C-10,20 -5,6 -3,-6Z M3,-6 C30,-8 32,20 20,24 C10,20 5,6 3,-6Z" opacity=".8"/>`, // vermin: a fly
+    ].map((s, i) => { const [x, y] = polar(cx, cy, 180, i * 60 - 60); return `<circle cx="${x}" cy="${y}" r="42" fill="#1a191b" stroke="url(#silver)" stroke-width="4"/><g transform="translate(${x} ${y})">${s}</g>`; }).join('');
+    const hammer = `<path d="M${cx - 9},${cy - 62} H${cx + 9} L${cx + 11},${cy + 122} H${cx - 11}Z"/><path d="M${cx - 13},${cy + 122} H${cx + 13} L${cx + 9},${cy + 138} H${cx - 9}Z"/>
+      <path d="M${cx - 74},${cy - 122} L${cx - 54},${cy - 112} H${cx + 54} L${cx + 74},${cy - 122} V${cy - 46} L${cx + 54},${cy - 56} H${cx - 54} L${cx - 74},${cy - 46}Z"/>
+      <path d="M${cx - 54},${cy - 112} V${cy - 56} M${cx + 54},${cy - 112} V${cy - 56}" stroke="#1a191b" stroke-width="4"/>
+      <path d="M${cx},${cy - 103} l6,13 l13,6 l-13,6 l-6,13 l-6,-13 l-13,-6 l13,-6z" fill="#1a191b"/>`
+      + range(6).map(i => `<path d="M${cx - 10},${cy + 28 + i * 15} l20,-8" stroke="#1a191b" stroke-width="3.5"/>`).join('');
+    const rect = (i, w) => `<rect x="${i + 28}" y="${i}" width="${W - i * 2 - 28}" height="${H - i * 2}" fill="none" stroke="url(#silver)" stroke-width="${w}"/>`;
+    return b.under + `<g filter="url(#foil)" fill="url(#silver)">${rect(36, 5)}${rect(48, 1.5)}<circle cx="${cx}" cy="${cy}" r="180" fill="none" stroke="url(#silver)" stroke-width="3"/>${signs}<g transform="translate(${cx} ${cy}) scale(.84) translate(${-cx} ${-cy})">${hammer}</g>
+      ${text('Of Hags', CX, 186, 104, 'Pirata One')}${lines([['Their Kinds, the Signs of them, and', 25, 0], ['the Manner of their Destruction', 25, 32]], CX, 762, FELLI)}${text('O. Scovell &amp; M. Reeves', CX, 834, 25, FELL)}</g>` + b.over;
+  },
+
+  // A manual for the household: blue cloth printed in cream, with the author's
+  // own dingpot floating at the height of the table.
+  'familiars-companion'() {
+    const b = board('#3f5f73', 'cloth', { scuffs: .5 });
+    const [cream, ink] = ['#eadcb4', '#16181a'];
+    const steam = [[-52, .9], [0, 1.15], [50, .95]].map(([x, k]) => `<path transform="translate(${CX + x} 424) scale(${k})" d="M0,0 C-26,-26 24,-44 0,-74 C-18,-98 12,-112 4,-132" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round" opacity=".75"/>`).join('');
+    const pot = `<path d="M${CX - 112},462 C${CX - 150},530 ${CX - 116},618 ${CX},620 C${CX + 116},618 ${CX + 150},530 ${CX + 112},462Z"/><rect x="${CX - 128}" y="440" width="256" height="26" rx="13"/>
+      <path d="M${CX - 78},600 l-20,46 h24 l22,-34Z M${CX + 78},600 l20,46 h-24 l-22,-34Z M${CX - 12},614 l2,38 h20 l2,-38Z"/>
+      <path d="M${CX - 128},486 q-34,8 -20,44 q8,16 22,8 M${CX + 128},486 q34,8 20,44 q-8,16 -22,8" fill="none" stroke="${ink}" stroke-width="9"/>`;
+    const shine = `<path d="M${CX - 96},496 Q${CX - 108},552 ${CX - 70},588" fill="none" stroke="${cream}" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
+    const rect = (i, w, r) => `<rect x="${i + 28}" y="${i}" width="${W - i * 2 - 28}" height="${H - i * 2}" rx="${r}" fill="none" stroke="${cream}" stroke-width="${w}"/>`;
+    return b.under + `<g filter="url(#ink)">${rect(34, 5, 4)}${rect(46, 1.8, 2)}
+        <ellipse cx="${CX}" cy="478" rx="206" ry="214" fill="${cream}"/><ellipse cx="${CX}" cy="478" rx="194" ry="202" fill="none" stroke="${ink}" stroke-width="2.5"/>
+        ${steam}<ellipse cx="${CX}" cy="668" rx="84" ry="7" fill="${ink}" opacity=".35"/><g fill="${ink}">${pot}</g>${shine}
+        <g fill="${cream}">${lines([['THE FAMILIAR’S', 45, 0], ['COMPANION', 58, 62]], CX, 134, 'Special Elite')}
+        ${lines([['A Manual for the Private Household', 25, 0], ['Barnabus T. Finch', 31, 48], ['Third Printing, Corrected', 21, 32]], CX, 744, FELLI)}</g></g>` + b.over;
+  },
 };
 
 // Cuts places out of the village map along their outlines (village.json) and

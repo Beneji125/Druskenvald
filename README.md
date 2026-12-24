@@ -64,6 +64,7 @@ source-assets/    Large working files, not part of the published site
   crooked_moon_reference.md     full lore/rules reference document
   easter-eggs/     cut.py, which cuts the easter eggs out of the maps
   book-covers/     covers.js, which draws the bookstore's covers
+  book-pages/      the text of the newer books, and pages.js, which draws their pages
   originals/       full-quality masters of everything optimize_assets.py
                    has compressed (same folder layout as docs/)
   crooked-house/   maps 12.1-12.4 (clean and gridded) and the Lockwood
@@ -187,7 +188,9 @@ picture (2:3, with the title lettered on it; the current ones are drawn by
 `source-assets/book-covers/covers.js`) and `pages`, shown in the order listed. A page is either a picture
 (`"books/gambling/01.webp"`, under `docs/`) or text
 (`{ "heading": "…", "html": "<p>…</p>" }`). Page pictures are WebP at quality
-80, made from the originals in Google Drive, which aren't kept here.
+80, made from the originals in Google Drive, which aren't kept here. *Of Hags*
+and *The Familiar's Companion* are drawn from their text by
+`source-assets/book-pages/pages.js`.
 
 Everyone can read a book unless it has `groups` (e.g. `"groups": ["1", "3"]`):
 then only those parties and the GM find it on the shelf. That doesn't keep it
