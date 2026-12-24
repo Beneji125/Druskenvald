@@ -209,10 +209,11 @@ function validate(data, hotspots) {
     (p.people || []).forEach(id => { if (!data.NPCS?.[id]) errors.push(`VILLAGE_PLACES.${p.id}.people: unknown person "${id}"`); });
   }
 
-  // Its lights need a kind (VILLAGE_LIT in js/villagenight.js) and numbers.
+  // Its lights need a kind (VILLAGE_LIT in js/villagenight.js) and outlines.
+  const windowOutline = /^[\d.]+,[\d.]+( [\d.]+,[\d.]+){2,}( \/ [\d.]+,[\d.]+( [\d.]+,[\d.]+){2,})*$/;
   (data.VILLAGE_LIGHTS || []).forEach((l, i) => {
-    if (!l.lit || !l.windows?.every(w => w.length === 5) || (l.candles || []).some(p => p.length !== 2)) {
-      errors.push(`VILLAGE_LIGHTS[${i}] (${l.of}): needs "lit", "windows" like [x, y, width, height, slope] and any "candles" like [x, y]`);
+    if (!l.lit || !l.windows?.every(w => windowOutline.test(w)) || (l.candles || []).some(p => p.length !== 2)) {
+      errors.push(`VILLAGE_LIGHTS[${i}] (${l.of}): needs "lit", "windows" like "x,y x,y x,y" (" / " between panes) and any "candles" like [x, y]`);
     }
   });
 

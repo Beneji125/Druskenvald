@@ -1985,8 +1985,7 @@
      written in light instead of ink. */
   .village-night { pointer-events: none; }
   [data-lighting="day"] .village-night { display: none; }
-  .village-windows { opacity: 0; fill: #ffd27a; }
-  .village-bars { fill: none; stroke: #5a3208; stroke-width: 1; }
+  .village-windows { opacity: 0; fill: #ffd27a; fill-opacity: 0.88; }
   .village-places { z-index: 4; }
   body:not([data-lighting="day"]) .village-place text { fill: #ecdcb0; stroke: #120d08; stroke-opacity: 0.72; stroke-width: 6px; }
   @media (hover: hover) { body:not([data-lighting="day"]) .village-place:hover text { fill: #ffe9a8; stroke-opacity: 0.95; } }

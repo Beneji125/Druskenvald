@@ -727,10 +727,12 @@ async function checkVillage(browser, base) {
         const wrong = villageGroups.filter(g => !g.el || +g.el.style.opacity !== (g.lit.includes(hour) ? 1 : 0));
         if (wrong.length) bad.push(`${wrong.length} houses are wrong at ${hour}`);
         if (!villageGroups.some(g => g.on)) bad.push(`nothing is lit at ${hour}`);
-        if (hour !== 'witching' && VILLAGE_LIGHTS.find(h => h.lit === 'attic').group.on) bad.push(`the attic is lit at ${hour}`);
+        const nightOwls = VILLAGE_LIGHTS.filter(h => ['attic', 'pyemether'].includes(h.lit)).map(h => h.group);
+        if (hour !== 'witching' && nightOwls.some(g => g.on)) bad.push(`the attic or the Pyemether House is lit at ${hour}`);
+        if (hour === 'midnight' && villageGroups.some(g => !g.on && !nightOwls.includes(g))) bad.push('a house is dark at midnight');
         if (hour === 'witching') {
-          const awake = VILLAGE_LIGHTS.filter(h => ['attic', 'bakery'].includes(h.lit)).map(h => h.group);
-          if (villageGroups.filter(g => g.on).some(g => !awake.includes(g)) || !awake.every(g => g.on)) bad.push('the witching hour has other lights than the attic and the bakery');
+          const awake = VILLAGE_LIGHTS.filter(h => ['attic', 'bakery', 'pyemether'].includes(h.lit)).map(h => h.group);
+          if (villageGroups.filter(g => g.on).some(g => !awake.includes(g)) || !awake.every(g => g.on)) bad.push('the witching hour has other lights than the attic, the bakery and the Pyemether House');
         }
       });
       return bad;
