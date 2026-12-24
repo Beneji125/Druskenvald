@@ -18,12 +18,14 @@
 //     that tells another party anything,
 //   - the Chronicle's chapter bar or text size not keeping up,
 //   - the Party tab showing without a linked sheet, or another party's cards,
+//   - a book in the bookstore missing a page, opening at the wrong one, or
+//     not fitting a phone,
 //   - a night effect (wind, headlight, lightning, eyes, the
 //     Fallen noticing the mouse) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
-//   node tests/smoke.js 2 links    only these parts (a group, "links" or "party"),
-//                                  so they can be run side by side
+//   node tests/smoke.js 2 links    only these parts (a group, "links", "party" or
+//                                  "books"), so they can be run side by side
 //
 // Needs Playwright (npm install --no-save playwright && npx playwright
 // install chromium). Run by .github/workflows/check-build.yml on every push.
@@ -224,7 +226,7 @@ function walkGroup() {
 // no entry behind for Back to stumble over.
 async function checkBack(page, group) {
   const problems = [];
-  const layers = () => page.evaluate(() => ['lightbox', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex']
+  const layers = () => page.evaluate(() => ['lightbox', 'book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex']
     .filter(isPanelOpen).join(' + ') || 'map');
   const settle = () => page.waitForTimeout(150);
   const expect = async (where, want) => {
@@ -536,6 +538,97 @@ async function checkParty(browser, base) {
   return problems;
 }
 
+// The antique bookstore: only through the unlocked village, every page of
+// every book shows, books reopen where they were left, and Back and Escape
+// close one layer at a time.
+async function checkBooks(browser, base) {
+  const problems = [];
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 })).newPage();
+  page.on('pageerror', e => problems.push(`books: script error: ${e.message}`));
+  page.on('response', r => { if (r.status() >= 400) problems.push(`books: ${r.status()} ${r.url()}`); });
+  const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `books-${name}.png`) }); };
+  const expect = async (what, fn, arg) => { await page.waitForTimeout(200); if (!await page.evaluate(fn, arg)) problems.push(`books: ${what}`); };
+  await page.goto(base);
+  await page.click('.enter-btn');
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => { openWickermoor(); openPanel('wm_village', 'Wickermoor Village'); });
+  await expect('the way in shows while the village is locked', () => !document.querySelector('.bookshop-door'));
+  await page.evaluate(() => { setRecognizedIdentity({ groupId: '1', name: 'x' }); openPanel('wm_village', 'Wickermoor Village'); });
+  await page.waitForTimeout(600);
+  await shot('village-phone');
+  await page.click('.bookshop-door button');
+  await expect('the shelf is empty', () => document.querySelectorAll('.book-cover').length > 0);
+  // Books only some parties have found stay off everyone else's shelf.
+  const shelves = await page.evaluate(() => {
+    const bad = [];
+    for (const who of [{ groupId: '1', name: 'x' }, { groupId: '2', name: 'x' }, { groupId: '3', name: 'x' }, { admin: true }]) {
+      setRecognizedIdentity(who);
+      openBookshop();
+      const shown = [...document.querySelectorAll('.book-cover')].map(c => c.dataset.book).sort().join();
+      const want = Object.keys(BOOKS).filter(id => who.admin || !BOOKS[id].groups || BOOKS[id].groups.includes(who.groupId)).sort().join();
+      if (shown !== want) bad.push(`${who.groupId ? `group ${who.groupId}` : 'the GM'} sees ${shown}`);
+      Object.keys(BOOKS).filter(id => !want.split(',').includes(id)).forEach(id => {
+        openBook(id);
+        if (isPanelOpen('book-reader')) bad.push(`group ${who.groupId} can open ${id}`);
+      });
+    }
+    setRecognizedIdentity({ groupId: '1', name: 'x' });
+    openBookshop();
+    return bad;
+  });
+  shelves.forEach(b => problems.push(`books: ${b}`));
+  await page.waitForTimeout(400);
+  await shot('shelf-phone');
+  for (const id of await page.evaluate(() => Object.keys(BOOKS))) {
+    const bad = await page.evaluate(async id => {
+      openBook(id);
+      const bad = [];
+      for (let i = 0; i < BOOKS[id].pages.length; i++) {
+        if (reader.at !== i) bad.push(`page ${i + 1} opened as ${reader.at + 1}`);
+        const holder = document.getElementById('book-page');
+        const img = holder.querySelector('img');
+        if (img) await img.decode().catch(() => bad.push(`page ${i + 1} doesn't show`));
+        else if (!holder.textContent.trim()) bad.push(`page ${i + 1} is empty`);
+        if (holder.scrollWidth > innerWidth) bad.push(`page ${i + 1} is wider than the screen`);
+        turnPage(1);
+      }
+      closeBook();
+      return bad;
+    }, id);
+    bad.forEach(b => problems.push(`books: ${id}: ${b}`));
+  }
+  await page.evaluate(() => { openBook('golden-bough'); turnPage(-20); turnPage(2); closeBook(); });
+  await page.click('[data-book="golden-bough"]');
+  await expect('a book lost its place', () => reader.at === 2 && document.getElementById('book-count').textContent === '3 / 21');
+  await shot('page-phone');
+  await page.click('#book-page img');
+  await expect("tapping a page doesn't enlarge it", () => reader.zoom === 2 && document.querySelector('.book-leaf').offsetWidth > 900);
+  await shot('zoomed-phone');
+  await page.click('#book-page img');
+  await page.keyboard.press('ArrowRight');
+  await expect('the arrow keys turn no page', () => reader.at === 3 && reader.zoom === 0);
+  const open = () => page.evaluate(() => ['book-reader', 'bookshop', 'lore-panel'].filter(isPanelOpen).join());
+  await page.evaluate(() => history.back());
+  await expect('Back from a book', () => !isPanelOpen('book-reader') && isPanelOpen('bookshop'));
+  await page.evaluate(() => { openBook('childlore'); turnPage(-9); });
+  await page.waitForTimeout(400);
+  await shot('text-phone');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  if (await open() !== 'bookshop,lore-panel') problems.push(`books: Escape from a book left ${await open()}`);
+  await page.evaluate(() => history.back()); await page.waitForTimeout(200);
+  if (await open() !== 'lore-panel') problems.push(`books: Back from the bookstore left ${await open()}`);
+  if (process.env.SHOTS) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => openBookshop()); await page.waitForTimeout(500); await shot('shelf-desktop');
+    await page.evaluate(() => { document.getElementById('bookshop-content').scrollTop = 9999; }); await shot('found-desktop');
+    await page.evaluate(() => { openBook('monastery-notes'); }); await page.waitForTimeout(500); await shot('notes-desktop');
+    await page.evaluate(() => { openBook('hazardous-fauna'); turnPage(-9); }); await page.waitForTimeout(900); await shot('page-desktop');
+    await page.evaluate(() => { openBook('golden-bough'); turnPage(-30); turnPage(11); }); await page.waitForTimeout(500); await shot('text-desktop');
+  }
+  await page.context().close();
+  return problems;
+}
+
 // "Continue reading" offers the earliest unread step; saves from when only
 // the furthest step was kept still count everything up to it as read.
 function checkResume() {
@@ -619,6 +712,7 @@ function checkResume() {
 
   const names = Object.fromEntries(Object.entries(DATA.GROUPS).map(([g, n]) => [g, n[0]]));
   if (wanted('party')) failures.push(...await checkParty(browser, base));
+  if (wanted('books')) failures.push(...await checkBooks(browser, base));
   if (wanted('links')) failures.push(...await checkLinks(browser, base, names));
 
   await browser.close();

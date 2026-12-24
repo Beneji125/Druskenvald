@@ -34,6 +34,7 @@ src/              Source files that get combined into docs/index.html
     codex.js         the Codex: Bestiary, Faces of the Hollow, Chronicle
     party.js         the Codex's Party tab: links to the characters' sheets
     reading.js       the Chronicle's chapter bar, and the text size setting
+    bookshop.js      the village's antique bookstore: the shelf and reader
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
                      the crow on the maps, the mist into the Hollow
@@ -47,6 +48,7 @@ src/              Source files that get combined into docs/index.html
     descriptions.json   lore text, species, NPCs, groups/unlocks, image
                          and track references, chapters, locked teasers
     bestiary.json        the Codex's creatures (text, images, who's met them)
+    books.json           the books in the village's antique bookstore
     hotspots.json        map hotspot shapes + settlement light positions
 
 source-assets/    Large working files, not part of the published site
@@ -127,6 +129,9 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   to reduce motion.
 - **Pictures:** click (or focus and press Enter) any picture in a panel or
   the Chronicle to see it full size.
+- **The antique bookstore:** Wickermoor Village's panel opens a shelf of
+  books to read. Swipe, ‹ › or the arrow keys turn the page; tap a page (or
+  − / +) to enlarge it. Each book reopens at the page it was left on.
 - **Printing:** printing (Ctrl/Cmd+P) prints just the panel or Codex tab on
   top, as plain dark-on-white pages; the Chronicle has its own "Print / PDF"
   button for a session recap. With nothing open, the browser's usual
@@ -156,6 +161,19 @@ The site only links to the sheets. It copies nothing from them, because D&D
 Beyond's terms (5.2) prohibit scripts and extraction tools without their
 permission. The names reach the page encoded, so they can't be read at a
 glance, but this repository and the links in it are public.
+
+## Adding a book to the bookstore
+
+Books are `BOOKS` in `src/data/books.json`: a `title`, an `author`, a `cover`
+colour and `pages`, shown in the order listed. A page is either a picture
+(`"books/gambling/01.webp"`, under `docs/`) or text
+(`{ "heading": "…", "html": "<p>…</p>" }`). Page pictures are WebP at quality
+80, made from the originals in Google Drive, which aren't kept here.
+
+Everyone can read a book unless it has `groups` (e.g. `"groups": ["1", "3"]`):
+then only those parties and the GM find it on the shelf. That doesn't keep it
+from someone who reads the page's source or this public repository, so leave
+out any book that gives the story away.
 
 ## Keeping the Codex up to date
 

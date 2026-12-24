@@ -74,6 +74,14 @@ const ACTIONS = {
   copyStepLink: el => copyCodexLink(el, 'chronicle', 'Copied ✓'),
   textSmaller: () => changeTextSize(-1),
   textLarger: () => changeTextSize(1),
+  openBookshop: () => openBookshop(),
+  closeBookshop: () => closeBookshop(),
+  openBook: el => openBook(el.dataset.book),
+  closeBook: () => closeBook(),
+  pageBack: () => turnPage(-1),
+  pageOn: () => turnPage(1),
+  bookSmaller: () => zoomBook(-1),
+  bookLarger: () => zoomBook(1),
   closePanel: () => closePanel(),
   closeSpeciesPanel: () => closeSpeciesPanel(),
   closeNpcPanel: () => closeNpcPanel(),
@@ -123,7 +131,8 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: a secondary
+// Escape unwinds one layer at a time, top-most first: a book, the
+// bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
 // the lore panel; the Chronicle's chapter list; the Codex; the walk along
@@ -131,7 +140,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
-  if (isOpen('creature-panel')) {
+  if (isOpen('book-reader')) {
+    closeBook();
+  } else if (isOpen('bookshop')) {
+    closeBookshop();
+  } else if (isOpen('creature-panel')) {
     closeCreaturePanel();
   } else if (isOpen('npc-panel')) {
     closeNpcPanel();
@@ -180,7 +193,7 @@ document.addEventListener('pointerdown', e => {
 // top-most open panel or the Codex, laid out as plain pages — see the
 // PRINTING section of styles.css, keyed off body[data-print]. With
 // nothing open, the browser's default printout is left alone.
-const PRINT_LAYERS = ['creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
+const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
 
 // Marks what to print, and switches its lazy-loaded pictures to load now —
 // otherwise any the reader never scrolled to would print as blanks.

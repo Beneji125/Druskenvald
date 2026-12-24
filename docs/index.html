@@ -1813,6 +1813,124 @@
     100% { background: transparent; box-shadow: none; }
   }
 
+  /* ─── THE ANTIQUE BOOKSTORE (js/bookshop.js) ─────────────────── */
+  .bookshop-door { margin: 0.8rem 0; }
+  #bookshop, #book-reader {
+    position: fixed; inset: 0;
+    z-index: 55;
+    display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at top, #241a10 0%, #120d08 55%, #0a0806 100%);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #book-reader { z-index: 56; background: #0d0a07; }
+  #bookshop.open, #book-reader.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  .book-close {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right));
+    width: 44px; height: 44px;
+    background: none; border: none;
+    font-family: 'Cinzel', serif; font-size: 1.2rem;
+    color: var(--gold-dim);
+    cursor: pointer; z-index: 2;
+  }
+  .book-close:hover { color: var(--cream); }
+  #bookshop-content {
+    flex: 1; overflow-y: auto;
+    text-align: center;
+    padding: max(1.8rem, env(safe-area-inset-top)) max(1.2rem, calc((100% - 1040px) / 2)) max(2.5rem, env(safe-area-inset-bottom));
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  #bookshop-content:focus, #book-page:focus { outline: none; }
+  #bookshop-content .panel-title { padding: 0; }
+  #bookshop-content .codex-section-title { margin-top: 3rem; }
+  .book-shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(165px, 42%), 1fr));
+    gap: 2.2rem 1.4rem;
+    margin-top: 1.8rem;
+  }
+  .book-cover {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    aspect-ratio: 2 / 3;
+    padding: 1.6rem 1.1rem 1.1rem 1.5rem;
+    border: none; border-radius: 3px 6px 6px 3px;
+    color: var(--gold);
+    /* Leather: a darker spine, and light falling from the top left. */
+    background:
+      linear-gradient(to right, rgba(0,0,0,0.5) 0, rgba(0,0,0,0.12) 9px, rgba(255,255,255,0.08) 11px, rgba(0,0,0,0.25) 14px, transparent 20px),
+      radial-gradient(ellipse at 35% 15%, rgba(255,235,200,0.14), rgba(0,0,0,0.38)),
+      var(--cover);
+    box-shadow: 4px 5px 0 -1px #b89f73, 5px 6px 0 0 #2a1c10, 8px 14px 20px rgba(0,0,0,0.6);
+    cursor: pointer;
+    transition: transform 0.25s ease;
+  }
+  .book-cover::after {
+    content: ''; position: absolute; inset: 0.7rem 0.7rem 0.7rem 1.4rem;
+    border: 1px solid var(--gold-dim); outline: 1px solid var(--gold-dim); outline-offset: -4px;
+    opacity: 0.6; pointer-events: none;
+  }
+  .book-cover:hover, .book-cover:focus-visible { transform: translateY(-6px); }
+  .book-cover:focus-visible { outline: 1px dashed var(--gold); outline-offset: 6px; }
+  .book-cover-title {
+    margin: auto 0; padding: 0 0.2rem;
+    font-family: 'Cinzel', serif; font-size: 0.92rem; line-height: 1.4;
+    color: var(--cream); overflow-wrap: anywhere;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+  }
+  .book-cover-author { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.88rem; line-height: 1.25; }
+  .book-cover-place { margin-top: 0.5rem; padding-bottom: 0.4rem; font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.06em; }
+
+  .book-bar {
+    position: relative; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+    min-height: 56px;
+    padding: env(safe-area-inset-top) 3.6rem 0;
+    background: #17110a;
+  }
+  .book-controls { padding: 0 0.5rem env(safe-area-inset-bottom); border-top: 1px solid var(--oak); }
+  .book-controls .zoom-btn { width: 44px; height: 44px; }
+  .book-controls .zoom-btn[aria-disabled="true"] { opacity: 0.3; cursor: default; }
+  #book-title {
+    font-family: 'Cinzel', serif; font-size: 0.85rem; line-height: 1.3; letter-spacing: 0.06em; text-align: center;
+    color: var(--gold);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  #book-count { min-width: 4.2rem; text-align: center; font-family: 'Cinzel', serif; font-size: 0.85rem; color: var(--cream); }
+  #book-page {
+    flex: 1; min-height: 0;
+    overflow: auto; overscroll-behavior: contain;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  .book-leaf {
+    width: calc(min(100%, 860px) * var(--book-zoom, 1));
+    margin: 0 auto;
+    animation: book-turn 0.3s ease;
+  }
+  @keyframes book-turn { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .book-leaf { animation: none; }
+    .book-cover { transition: none; }
+  }
+  .book-leaf img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  #book-page[style*="2.4"] .book-leaf img { cursor: zoom-out; }
+  .book-text {
+    box-sizing: border-box;
+    min-height: calc(100dvh - 113px);
+    padding: clamp(2rem, 7vw, 4.5rem) clamp(1.5rem, 9vw, 6rem);
+    color: #2a1c10;
+    background: radial-gradient(ellipse at center, #dfc999 45%, #c9a767 85%, #a57a3c 100%);
+    font-family: 'IM Fell English', serif;
+    font-size: calc(1.15rem * var(--text-scale)); line-height: 1.6;
+  }
+  .book-text h3 { margin: 0 0 1.2rem; text-align: center; font-size: 1.8em; font-weight: 400; font-style: italic; line-height: 1.2; }
+  .book-text p { margin: 0 0 1.1em; }
+  .book-text .book-note { text-align: center; font-style: italic; }
+  .book-text .book-sign { text-align: right; font-style: italic; }
+  .book-text .book-verse { width: fit-content; margin: 1.6em auto; font-style: italic; }
+
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
   .wm-track-btn {
@@ -2072,6 +2190,8 @@
     body[data-print="lore-panel"] #lore-panel,
     body[data-print="species-panel"] #species-panel,
     body[data-print="npc-panel"] #npc-panel,
+    body[data-print="book-reader"] #book-reader,
+    body[data-print="bookshop"] #bookshop,
     body[data-print="creature-panel"] #creature-panel {
       display: block !important;
       position: static; inset: auto;
@@ -2082,10 +2202,11 @@
     }
     body[data-print] #codex-content, body[data-print] #panel-content,
     body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
-    body[data-print] #creature-panel-content {
+    body[data-print] #creature-panel-content,
+    body[data-print] #book-page, body[data-print] #bookshop-content {
       overflow: visible; height: auto; max-height: none; padding: 0;
     }
-    body[data-print] button:not(.codex-card, .met-link),
+    body[data-print] button:not(.codex-card, .met-link, .book-cover),
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,
@@ -2096,6 +2217,7 @@
     body[data-print] .codex-link-note,
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
+    body[data-print] .book-bar,
     body[data-print] .wm-track-player { display: none !important; }
     /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
     body[data-print] button.chronicle-figure { display: block !important; border: none; padding: 0; background: none; }
@@ -2344,6 +2466,28 @@
       </div>
     </div>
     <div id="codex-content" role="tabpanel" tabindex="-1"></div>
+  </div>
+
+  <!-- The antique bookstore, opened from Wickermoor Village's panel, and the
+       book being read, on top of it. See js/bookshop.js. -->
+  <div id="bookshop" role="dialog" aria-modal="true" inert>
+    <div class="panel-border-top"></div>
+    <button class="book-close" data-action="closeBookshop" title="Close" aria-label="Leave the bookstore">✕</button>
+    <div id="bookshop-content" tabindex="-1"></div>
+  </div>
+  <div id="book-reader" role="dialog" aria-modal="true" inert>
+    <div class="book-bar">
+      <div id="book-title"></div>
+      <button class="book-close" data-action="closeBook" title="Close" aria-label="Close the book">✕</button>
+    </div>
+    <div id="book-page" tabindex="-1"></div>
+    <div class="book-bar book-controls">
+      <button class="zoom-btn" id="book-smaller" data-action="bookSmaller" title="Smaller" aria-label="Smaller">−</button>
+      <button class="zoom-btn" id="book-back" data-action="pageBack" title="Previous page" aria-label="Previous page">‹</button>
+      <span id="book-count" aria-live="polite"></span>
+      <button class="zoom-btn" id="book-on" data-action="pageOn" title="Next page" aria-label="Next page">›</button>
+      <button class="zoom-btn" id="book-larger" data-action="bookLarger" title="Larger" aria-label="Larger">+</button>
+    </div>
   </div>
 
   <!-- Creature panel — a Bestiary entry, opened from the Codex or from a
@@ -5686,6 +5830,244 @@ const BESTIARY = {
   }
 };
 
+const BOOKS = {
+  "history": {
+    "title": "A History and Account of Wickermoor Hollow",
+    "author": "Wendel Aldous Crane, Mayor",
+    "cover": "#3f2a1a",
+    "pages": [
+      "books/history/01.webp",
+      "books/history/02.webp",
+      "books/history/03.webp",
+      "books/history/04.webp",
+      "books/history/05.webp"
+    ]
+  },
+  "childlore": {
+    "title": "Childlore of Druskenvald",
+    "author": "Caleb Wolcott",
+    "cover": "#27382a",
+    "pages": [
+      {
+        "heading": "Childlore of Druskenvald",
+        "html": "<p class=\"book-note\">by Caleb Wolcott</p><p>Childlore is that which is forgotten by adults and remembered by children. While often ignored by historians, the rhymes and stories that children pass on can be an invaluable insight into the past.</p><p>The following is a rhyme heard in the farming province of Enoch:</p><div class=\"book-verse\"><p>Green Queen, Green Queen<br>Oh, what have you seen?<br>I’ve seen the owl and spotted deer,<br>The hawk and fox and hare.<br>But the good children of Druskenvald<br>I call most passing fair.</p></div>"
+      },
+      {
+        "heading": "",
+        "html": "<p>What is unusual here is that worship of the Green Queen is not common in Enoch, but is widespread in its neighbouring province of Wickermoor Hollow. During my research in Wickermoor, I found an older version of the rhyme:</p><div class=\"book-verse\"><p>Dead Queen, dead Queen<br>Oh, where have you been?<br>Under the earth, under a tree,<br>Deep in deathly slumber,<br>Waiting for my horn’ed King<br>To lift me from the umber.</p><p>Dead Queen, dead Queen<br>Oh, what have you seen?<br>I’ve seen the owl and spotted doe,<br>The hawk and fox and hare.<br>But tis he with crown of horns<br>I call most passing fair.</p><p>Dead Queen, dead Queen<br>Oh, what have you et’?<br>I’ve eaten flesh and blackened blood,<br>Tasty fat and marrow,<br>Waiting for my cloven King<br>To raise me from my barrow</p><p>Dead Queen, dead Queen<br>Oh, who’s in your court?<br>A bloody Fool, three Sisters wise,<br>Herald of crooked smile.<br>But my consort is the King of all,<br>And great in strength and guile.</p><p>Dead Queen, dead Queen<br>Oh, what shall we do?<br>Burn the Fallen, burn the Fool,<br>The Bride in her despair.<br>But leave the bleating goat for me<br>And bring him to my lair.</p></div>"
+      },
+      {
+        "heading": "",
+        "html": "<p>You may note the older rhyme is darker in tone. This is common with childlore, as children are fascinated by the morbid, and use songs and stories to make sense of a dangerous world. The oldest of rhymes are often the darkest, with newer versions becoming softer and more suitable for modern times.</p><p>Wickermoor Hollow is an isolated and less-advanced community compared to the rest of Druskenvald, and so it is a fertile ground for research into the origins of some of the grimmest tales and traditions.</p><p>Here is a rhyme popularly used for skipping and clapping games, overheard in several communities in Wickermoor Hollow:</p><div class=\"book-verse\"><p>Pip got split.<br>One half black and one half blue.<br>One half old and one half new.<br>One half wicked, one half nice.<br>One half virtue, one half vice.</p><p>Pip got split.<br>Half for riches, silver, gold.<br>Half to bring back ways of old.<br>One half rips up all that’s green.<br>One half serves the ancient queen.</p><p>Pip got split.<br>One half forest, one half steel.<br>One will rule while one will kneel.<br>One half gives your heart’s desire.<br>One half’s for the ritual pyre.</p></div>"
+      },
+      {
+        "heading": "",
+        "html": "<p>A common theme in the childlore of Wickermoor Hollow is a reigning queen and ritualistic sacrifice. The worshippers of the Green Queen still practice sacrifice of livestock even to this day. I theorize that children of old created these songs to cope with the bloody practices they witnessed.</p><p>No collection of childlore would be complete without tales of children being snatched away to be eaten. The following is a common rhyme from Wickermoor Village:</p><div class=\"book-verse\"><p>Oh sister, dear sister,<br>A sweet kid I’ve caught.<br>He’s well-formed and clean,<br>Not one little blot.</p><p>O sister, dear sister,<br>Let’s cook him up right.<br>But to make sure he’s tasty,<br>I’ll give him a fright.</p><p>With nightmares and hauntings,<br>And crooked dreams too.<br>To make sure his soul’s ripe<br>And ready for stew.</p><p>O sister, dear sister,<br>Not ready, he’s not.<br>To make sure he’s tasty,<br>His flesh I shall rot.</p><p>With poison and sickness,<br>And crooked bones too,<br>So his body is ripe<br>And ready for stew.</p><p>O sister, dear sister,<br>I’ll finish our prize.<br>To make sure he’s tasty,<br>I’ll feed him sweet lies.</p><p>With deceit and delusion,<br>And crooked truths too,<br>To make sure his mind’s ripe<br>And ready for stew</p></div>"
+      },
+      {
+        "heading": "The Tale of Rowan’s Rise",
+        "html": "<p>Not all childlore comes in the form of rhyme and verse, though those survive the longest unchanged. Some are passed down as stories, but without rhyme and meter to make the words easy for children to remember, details may drift and become lost over time. Below is my attempt to reconstruct the Tale of Rowan’s Rise:</p><p>Once there lived two sisters in Wickermoor Village, Holly and Rowan, named after the sacred trees. Holly was fair-haired and Rowan was raven-haired, and they loved each other dearly. Holly fell sick of the pale plague and died, and Rowan’s heart was broken. She refused to leave her room, spending all hours at her window gazing up at the crooked moon.</p><p>In time she became enchanted by its face and gentle light, and ran away from home. She traveled through the moors to a sacred hill, crowned by a ring of ancient standing stones. She sang at the sky and began to rise above the hill, flying higher until she sat upon the crooked moon to watch over the people of Wickermoor Hollow forever.</p><p>When the village looked for her, all they found was her precious silver locket in the center of the standing stones, the portrait of her beloved sister Holly replaced by the image of an antlered hare. The hill became known as Rowan’s Rise forever after, to remember the girl who flew all the way to the moon.</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>Another variation of the ending goes as follows:</p><p>When Rowan reached the hill of standing stones, she met the spirit of her sister, Holly. The ghostly girl told her that if Rowan spills her blood on the stones, Holly will return to life. Out of love for her sister, Rowan did not hesitate to cut open her throat and bleed upon the stones.</p><p>As Rowan died, the ghost revealed that she was not her sister at all, but an ancient crone who needed Rowan’s youthful blood to regain her strength. Rowan’s body was never found, but sometimes on a dark night you may see a maiden in a white nightdress with black hair wandering the lands of Wickermoor, crying for her sister.</p><p>Other versions involve Rowan being murdered by bandits, or meeting the Green Queen herself and being accepted into her embrace. Whatever the truth is, the stones stand tall on the hill called Rowan’s Rise.</p>"
+      }
+    ]
+  },
+  "silver-path": {
+    "title": "A Record of the Silver Path in Wickermoor Hollow",
+    "author": "Brother Caelan",
+    "cover": "#343b45",
+    "pages": [
+      "books/silver-path/01.webp",
+      "books/silver-path/02.webp",
+      "books/silver-path/03.webp"
+    ]
+  },
+  "golden-bough": {
+    "title": "The Golden Bough",
+    "author": "James George Frazer, Fellow of Gandorhal",
+    "cover": "#4b3a12",
+    "pages": [
+      "books/golden-bough/01.webp",
+      "books/golden-bough/02.webp",
+      "books/golden-bough/03.webp",
+      "books/golden-bough/04.webp",
+      "books/golden-bough/05.webp",
+      "books/golden-bough/06.webp",
+      "books/golden-bough/07.webp",
+      "books/golden-bough/08.webp",
+      "books/golden-bough/09.webp",
+      "books/golden-bough/10.webp",
+      "books/golden-bough/11.webp",
+      {
+        "heading": "Ancestor Veneration and The River of Remembrance",
+        "number": "IV.",
+        "html": "<p class=\"book-note\">Primary location: Kalero. The spiritual tradition is inseparable from the culture of the province.</p><p>Kalero is a province that has organised its entire civic life around the celebration of death. This is not morbidity. The relicborn who emerge from the canyon tombs of Kalero carry the memory of their previous existence in their bones, and the culture around them has developed accordingly. To remember is sacred. To forget is the closest thing to sin that Kalero’s tradition recognises.</p><p>The River of Remembrance, which winds through the province’s deep canyons, is the spiritual centre of this tradition. It is understood as a living repository of everything that has ever been experienced within Kalero’s borders, every life, every loss, every moment of love and grief and ordinary afternoon. The river does not communicate this information directly. But those who sit beside it and pay attention report a quality of presence that the author found difficult to describe and impossible to dismiss.</p><p>The festival culture of Kalero, the fireworks, the marigold garlands, the beautifully intricate murals honoring the dead, serves a religious function that is also a social one. The dead are not gone. They are commemorated so completely and so regularly that their absence becomes a form of presence. The author attended three festivals during his time in the province and found himself moved in ways he did not anticipate.</p><p>The relicborn practice a form of ancestor communion that involves sitting with the memories of their previous existence until those memories become usable knowledge. This is not universally successful and the process can be disorienting. Spirit priests who specialise in this work are among the most respected figures in Kalero’s society.</p><p class=\"book-note\">❋ Symbol: The marigold. Painted skulls. Fireworks. The river itself. ❋</p>"
+      },
+      {
+        "heading": "The Elderwood Ways",
+        "number": "V.",
+        "html": "<p class=\"book-note\">Primary location: Ardengloom. The spiritual tradition is inseparable from the forest itself.</p><p>Ardengloom is the oldest forest in Druskenvald, and its people have organised their life around this fact without ever quite reducing it to theology. The gnarlborn who live within the Elderwood’s depths do not so much worship the forest as exist in a relationship with it.</p><p>It is said that the towering oak trees house the souls of long dead feyfolk which once inhabited Ardengloom. But during my visit I was unable to find more about the true relationship of the Gnarlborn with the forest of Ardengloom.</p><p>The forest punishes intrusion with absolute consistency. The author was accompanied throughout his time in Ardengloom by a gnarlborn guide and did not deviate from the paths indicated. He notes this not as timidity but as wisdom.</p><p class=\"book-note\">❋ Symbol: The treant. Ancient bark. Seasonal flowers worn in combination. ❋</p>"
+      },
+      "books/golden-bough/14.webp",
+      "books/golden-bough/15.webp",
+      "books/golden-bough/16.webp",
+      "books/golden-bough/17.webp",
+      "books/golden-bough/18.webp",
+      {
+        "heading": "Sin and the Devil’s Land",
+        "number": "XI.",
+        "html": "<p class=\"book-note\">Primary location: Chernabos. The province has no organised religion. The author includes it because the absence of organised religion in Chernabos is itself a theological condition.</p><p>Every inch of Chernabos is tethered to the otherworldly realms of the devils. This is not metaphor and it is not the claim of any particular religious tradition. It is simply how the province is. Sin suffuses the land, the air, the animals, and the people with a single ruling vice, greed, and the devils who move through Chernabos do so not as supernatural visitors but as something closer to local fixtures.</p><p>The absence of organised religion in Chernabos is consequently not the same as the absence of the supernatural. The province is saturated with it. What is absent is the community response to that saturation, the gathering of believers, the codification of practice, the development of clergy or ritual or symbol. The people of Chernabos deal with the devils individually, through bargain and guile and the management of personal risk, rather than collectively through any shared framework.</p><p>The author found this both liberating and alarming as a way of organising a society’s relationship with the divine. Liberating because the individual retains complete autonomy over what they are willing to offer and to whom. Alarming because the individual, in most bargains with devils, is at a structural disadvantage that no amount of personal cleverness fully compensates for.</p><p>The folk saying that the author heard most frequently in Chernabos was: the house always wins. This is understood simultaneously as a statement about gambling, a statement about dealings with devils, and a theological position. The author suspects these three meanings are not as distinct as they might appear.</p><p class=\"book-note\">❋ Symbol: None organised. Hell iron. The gambling table. The coin. The card. ❋</p>"
+      },
+      "books/golden-bough/20.webp",
+      "books/golden-bough/21.webp"
+    ]
+  },
+  "hazardous-fauna": {
+    "title": "On the Hazardous Fauna of Wickermoor Hollow",
+    "author": "A field naturalist",
+    "cover": "#2e3718",
+    "pages": [
+      "books/hazardous-fauna/01.webp",
+      "books/hazardous-fauna/02.webp",
+      "books/hazardous-fauna/03.webp"
+    ]
+  },
+  "folk-tales": {
+    "title": "Three Folk Tales",
+    "author": "An illuminator’s working copy",
+    "cover": "#4a2416",
+    "pages": [
+      "books/folk-tales/01.webp",
+      "books/folk-tales/02.webp",
+      "books/folk-tales/03.webp"
+    ]
+  },
+  "on-druskenvald": {
+    "title": "On Druskenvald",
+    "author": "Phillip Druskenvald",
+    "cover": "#2b2140",
+    "pages": [
+      "books/on-druskenvald/01.webp",
+      "books/on-druskenvald/02.webp"
+    ]
+  },
+  "gambling": {
+    "title": "Gambling and You",
+    "author": "Elias Greaves",
+    "cover": "#571a1a",
+    "pages": [
+      "books/gambling/01.webp",
+      "books/gambling/02.webp",
+      "books/gambling/03.webp"
+    ]
+  },
+  "bargains": {
+    "title": "Bargains with Higher Powers",
+    "author": "C. Mourne, Esq.",
+    "cover": "#1f1f24",
+    "pages": [
+      "books/bargains/01.webp",
+      "books/bargains/02.webp",
+      "books/bargains/03.webp",
+      "books/bargains/04.webp"
+    ]
+  },
+  "crookedness": {
+    "title": "On the Crookedness of the World",
+    "author": "Doctor Aldric Vorn",
+    "cover": "#1d3438",
+    "pages": [
+      "books/crookedness/01.webp",
+      "books/crookedness/02.webp",
+      "books/crookedness/03.webp",
+      "books/crookedness/04.webp"
+    ]
+  },
+  "renathyrs-journal": {
+    "title": "Renathyr’s Journal",
+    "author": "Marius Renathyr",
+    "cover": "#4a1216",
+    "pages": [
+      {
+        "heading": "",
+        "html": "<p>I am not the man I was. I say this not as lamentation but as gratitude. The man I was lay dying in the dark of Druskenvald, his convictions intact and his body destroyed, having given everything he had to the protection of people who did not know his name and would not remember it. The man I was would have died there and been forgotten and the evil he had spent his life fighting would have continued without interruption.</p><p>The Crimson Rose did not allow this.</p><p>She came to me in my lowest moment and she offered me power. Power to slay her enemies and help the people of Druskenvald.</p><p>I thank her for this every night. I will thank her every night for as long as I live.</p><p class=\"book-sign\">Knight Marius Renathyr</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>The monastery was exactly what she promised. A place already oriented toward devotion, already inhabited by people who understood the value of discipline and sacrifice. I walked through the gates and felt, for the first time since arriving in Druskenvald, that I was exactly where I was supposed to be.</p><p>The monks received me with some suspicion at first. This is understandable. I was a stranger with an unusual story. But the Crimson Rose’s truth is persuasive when spoken sincerely, and I speak nothing else. Within the first season the community had begun to reshape itself around the faith and within the second season I was no longer a visitor but the abbot.</p><p>The offering practice developed naturally, as the truest things tend to develop. The faithful understood instinctively that the impurity they carried was carried in the blood and that giving it was giving themselves toward something better. I did not design this. It emerged from the community’s own devotion meeting the truth of the faith. I receive these offerings as the Crimson Rose requires and I feel in them the weight of what is being given up and the lightness of what is being chosen instead.</p><p>This is holy work. I know this with a certainty I have never felt about anything before, including the knightly convictions I held for the first half of my life. Those convictions were genuine but they were mine. This certainty belongs to something larger than me and I am grateful every day to be part of it.</p><p class=\"book-sign\">Knight Marius Renathyr</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>She found me. I had known she would eventually and I had prepared what I would say and none of the preparation was adequate when I saw her face.</p><p>She is the same. Druskenvald has not changed her the way it changes most people, or if it has the change is invisible to me because I knew her too well before. She looked at me with the same eyes she always had and I felt the same thing I always felt when she looked at me and then I felt the hunger stir and I understood for the first time in a very clear way what I had become and what that meant for the two of us.</p><p>I told her everything. The transformation, the monastery, the faith, the offering practice. I told her the Crimson Rose had saved me and given me purpose and that the work I was doing was genuinely holy. I believed this completely as I said it. I believe it still.</p><p>She did not argue with me. She listened carefully and she asked a few questions and she looked at me for a long time without speaking. Then she said she was glad I had found something to believe in. She said this gently, the way she says things she does not fully mean but does not want to wound you with.</p><p>Then my hunger stirred, unnatural, deep within me, hunger for her blood and her alone. It took all my strength to resist, I isolated myself in the Bloody Sanctum to meditate for the rest of the night.</p><p>She left the next morning. I watched from the belfry. I know where she has gone. I choose to believe she will be well. The Crimson Rose’s grace extends even to those who do not yet know her name. I pray for Lethica every morning alongside my thanks. I will continue to do so.</p><p>The work here requires my full attention. I give it gladly.</p><p class=\"book-sign\">Abbot Marius Renathyr</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>The Bloodless are what the faith was always moving toward, I understand this now. The most devoted among the faithful, those who have given the most and continued longest, carry their devotion visibly. The impurity has left them in such quantities that what remains is almost entirely purified. They are quiet in a way that ordinary people are not quiet. They move differently. They are, in every observable way, closer to what the Crimson Rose intended sapient life to be before the impurity entered it.</p><p>I receive their offerings personally. The Crimson Rose requires this. The intimacy of the act is something I have come to understand as sacred rather than troubling, though in the early years I examined it more carefully than I do now. What I found when I examined it was that the hunger I carry serves the faith’s purposes in a way that I could not have designed and did not design. The faithful give. I receive. The Crimson Rose purifies. The cycle is complete and holy.</p><p>I go to the Holy Vein most nights now. The Bloody Sanctum at its heart is where the Crimson Rose’s presence is strongest, where the connection between what I am and what she is feels most direct. I do not describe this to the faithful in detail. Some things are for the abbot alone.</p><p>I am content. I have not been content in a very long time and I am aware of the value of it.</p><p class=\"book-sign\">Abbot Marius Renathyr</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>I can see Memory’s Rest from here on clear nights.</p><p>I have stood in this belfry more times than I can count. The faithful believe I come here to commune with the Crimson Rose. I allow them to believe this.</p><p>I come here because from here I can see where she is. I know she is there. I know what she does there. She tends to the broken. She uses her faith in the service of people whose minds have been damaged by Druskenvald in one way or another. This sounds exactly like her.</p><p>I have not gone to her. I will not go to her. The hunger is the practical reason. The shame is the real one. I have become something that would frighten her and I cannot undo this and I will not inflict it on her more than I already have.</p><p>The Crimson Rose’s grace is sufficient for everything I need. I believe this. I choose to believe this.</p><p>I go back inside. The faithful are waiting. The work continues.</p><p class=\"book-sign\">Abbot Marius Renathyr</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>I know what she is.</p><p>I have known for some time. The voice that came to me when I was dying was not a goddess. The Crimson Rose is a name given to something that is not what that name suggests and the sword I carry runs in a direction I did not choose and would not have chosen. I understand this now with a clarity I spent many years avoiding.</p><p>I built something real on a false foundation. The faithful gave themselves in good faith and I received them in good faith for most of it and what was built between us is genuine even if what I told them it was built for is not. I cannot undo this. I cannot give them back what they gave. I can only record that I know, at the end, that I should not have listened to her sweet lies.</p><p>The Holy Vein is real. What is in the Bloody Sanctum is real. It is not the Crimson Rose.</p><p>The Bloodless are what they are because I made them what they are, step by step, offering by offering, down a path I described as ascending and which I now understand runs in the opposite direction.</p><p>Lethica was right to leave. She saw something I could not see then and would not let myself see for a very long time. I hope she is well. I hope Memory’s Rest has given her the peace she was looking for. I hope she has forgotten me, which is perhaps the kindest thing I can wish for someone who works where she works.</p><p>I am going to descend from the belfry now and go to the Bloody Sanctum and do what I do every night and the work will continue as it always continues because I am too far in to find a way out and the faithful are waiting and I have nothing left that resembles a choice.</p><p>I was a good man once. I remember this clearly. I would like it noted somewhere, even if only here, even if no one reads it.</p><p class=\"book-sign\">Father Marius Renathyr</p>"
+      }
+    ],
+    "groups": [
+      "1",
+      "3"
+    ]
+  },
+  "crimson-writings": {
+    "title": "The Crimson Writings",
+    "author": "Collected by the faithful",
+    "cover": "#6b1a20",
+    "pages": [
+      {
+        "heading": "The Crimson Writings",
+        "html": "<p class=\"book-note\">Selected texts of Father Marius Renathyr, Abbot of the Crimson Monastery, collected by the faithful</p><p class=\"book-note\">Fragment I</p><p>The blood that moves through you is not clean. I tell you this not to diminish you but to explain you. You have felt it yourself, in your worst moments, in the impulses you do not speak aloud, in the distance between who you are and who you know you should be. That distance is not weakness. It is not failure. It is the impurity moving in you, carried in the blood from birth, as it was carried in your parents and their parents before them. You did not choose it. You cannot think your way past it. You cannot pray it away through ordinary devotion.</p><p>The Crimson Rose does not ask you to be pure. She asks you to give her your impurity. So she may purify it.</p><p>What the other faiths offer you is a standard you cannot meet and the shame of failing to meet it. What the Crimson Rose offers is a vessel for what you cannot carry alone. She is not a judge. She is a mercy. Come to her with the full weight of what you are and she will take from you what you cannot take from yourself.</p><p>This is what the blood is. This is why we give it.</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p class=\"book-note\">Fragment II</p><p>I have been asked, by those new to the faith, what it feels like to walk further along the path of devotion. To let more go. To carry less of what was given to us at birth without our consent.</p><p>I will tell you what I can.</p><p>It is quiet. That is the first thing. A quietness that has nothing to do with silence and everything to do with the removal of a noise you had lived with so long you stopped hearing it. The impurity is loud in ways we do not register because we have never known anything else. When it begins to leave you, the quiet is almost frightening at first. You reach for the familiar weight of it and find it lessened. This is the correct response to that discovery: gratitude.</p><p>The body reflects the work. Those who walk furthest along the path carry the evidence of their devotion in their skin, in their stillness, in their calm.</p><p>The Crimson Rose sees all of it. Every drop offered. Every step taken. She does not weigh these against each other. She receives them all.</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p class=\"book-note\">Fragment III</p><p>There is a place where the Crimson Rose’s presence is the strongest, it is the place I come to meditate each night. I call it the Holy Vein because that is what it is: the place where the faith runs deepest, where the connection between what we offer and her is most direct. Access to the Vein is not for all. It is for those who have demonstrated, through sustained devotion and the progressive work of purification, that they can bear the proximity of her.</p><p>Those who ask me what they will find there, I tell them: what you deserve to find. No more and no less. Bring your full devotion and your emptied blood and your willingness to receive what is given, and the Crimson Rose will not disappoint you.</p><p>She has never disappointed me.</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p class=\"book-note\">Fragment IV</p><p>You asked me how you will know when you are ready to go further. I have been asked this many times. The answer is always the same and it always surprises people.</p><p>You will know because you will stop being afraid of what you are giving up and start being curious about what you are becoming. Fear is the impurity speaking. It wants to stay. It will tell you many things to make you hesitate, and some of those things will sound reasonable, and none of them will be true. The impurity is not honest. It is only self-preserving.</p><p>When the curiosity is louder than the fear, come to me. We will speak about what comes next.</p><p>The Bloodless did not become what they are by accident or by extraordinary will. They became what they are by continuing. One offering at a time. One step further along the path. The skin you see on them is not the goal. It is the evidence of the goal. Do not pursue the appearance. Pursue the offering. The appearance will follow.</p><p>I look forward to continuing this conversation with you.</p><p>In the grace of the Crimson Rose,</p><p class=\"book-sign\">Father Marius Renathyr</p>"
+      }
+    ],
+    "groups": [
+      "1",
+      "3"
+    ]
+  },
+  "monastery-notes": {
+    "title": "Notes from the Monastery",
+    "author": "Unsigned",
+    "cover": "#4d4030",
+    "pages": [
+      {
+        "heading": "",
+        "html": "<p><b>Silver Path</b><br>divine will, no person behind it, five tenets. Not what she is.</p><p><b>Green Queen</b><br>old nature thing, in the land itself, Wickermoor. No champions, no blood deals. Not her.</p><p><b>Patient Lady</b><br>same, nature, no blood. No.</p><p><b>Brightsingers</b><br>inferred god, no direct contact with mortals. No.</p><p><b>Hungering Ones</b><br>sea monsters worshipped out of fear. Real but nothing like her.</p><p><b>The Grey</b><br>fog and curse and a two-headed dog. No.</p><p><b>Snake Eye Jack</b><br>crossroads spirit, deals and wagers. Not quite the same thing but worth noting, not everything divine is actually divine.</p><p><b>Ol’ Mister Scratch</b><br>doesn’t match her but he matters as a category. Powerful entity pretending to be something it is not. Offers power in exchange for service. Feeds on what his followers do. That pattern. That is the pattern I keep coming back to.</p><p><b>Fey</b><br>harder to categorize, but trying</p><p><b>Nebesi</b><br>trickster, watches adventuring parties for amusement. Harmless as far as anyone can tell. Laughs a lot apparently.</p><p><b>The Trickster</b><br>takes people’s most valuable things. Nobody knows why. No clear goal. I find this one more unsettling than the ones with obvious motivations. At least I understand greed. I do not understand this.</p><p><b>The Watcher</b><br>found this one in an old text in the back of the third shelf. Barely documented. Watches. That is it. Does not interfere, does not communicate, just watches. I do not know what to do with this. I do not like thinking about it.</p><p><b>The Ledger</b><br>god of death but not the way people usually mean. Counts deaths, does not cause them or prevent them. He gives power as well, you cannot die but you have to funnel the deaths of others to him as payment. You become the instrument he collects through. This one kept me up. I do not know why I find it so much worse than the others.</p><p><b>The Crimson Rose</b><br>She is not in any of this. I have looked. She does not match the nature gods, does not match the sea things, does not match the fey. The closest thing I can find is Scratch.</p><p>I do not know what she is. I am going to keep looking. I am going to be very careful about where I look.</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p><b>Sunlight</b><br>Every source agrees on this one. Cannot tolerate direct sunlight, skin burns, prolonged exposure kills. This is the most consistent thing I have found across every account. Probably true.</p><p><b>Running water</b><br>Most sources say cannot cross it, will not cross it, something about the purity of moving water repelling them. A few sources say this is nonsense and they have seen vampires wade through streams without issue. I do not know who to believe. Worth trying if near a river. But the closest river is still too far.</p><p><b>Garlic</b><br>Almost every folk account mentions this. Repels them, wards them off, some accounts say even touching it burns. A few accounts mock this entirely and call it peasant superstition. I genuinely cannot tell which camp is correct. Smells bad either way. Low cost to try.</p><p><b>Salt</b><br>Used in protective circles, thresholds, burial rites. Several accounts describe salt as a general ward against the unnatural rather than vampires specifically. May work. May do nothing. The accounts that mention it seem more confident about spirits than vampires specifically.</p><p><b>Silver</b><br>Burns on contact in most accounts. Silver weapons cause wounds that do not heal the way normal wounds heal. This one appears in enough independent sources that I am inclined to believe it.</p><p><b>Holy water</b><br>Burns like acid on contact according to most accounts. The question I cannot answer is whose holy water. The Silver Path’s? The Patient Lady’s? Does the faith of the water matter or just the blessing? The sources do not agree. Father Renathyr has blessed water in this very building. Is he immune to it?</p><p><b>Stake to the heart</b><br>Wood specifically, most accounts say. Kills them or paralyses them depending on the source, the second group of sources saying a stake holds them in place but removal revives them. So: stake and then something else, probably. Oak seems to be the most commonly cited wood. I do not know if this matters.</p><p><b>Decapitation</b><br>Almost everything dies if you remove its head. Every source agrees on this. The difficulty is getting close enough.</p><p><b>Silver mirror / no reflection</b><br>Not a weapon but useful information. Casts no reflection or a distorted one.</p><p><b>Invitation</b><br>Cannot enter a private dwelling without being invited. Several accounts are very specific about this, not a public building, not a place of worship, a home. This seems less useful given that the monastery is his home and he has presumably invited himself.</p><p><b>Roses</b><br>One account only, possibly unreliable, mentioned that wild roses repel vampires or create a barrier they cannot cross. I am noting it because of the obvious connection and because I do not feel I can afford to dismiss anything right now.</p><p><b>What I do not know:</b><br>Whether any of this applies to one that has been made rather than born into it.<br>Whether his particular arrangement with whatever she is changes the rules.<br>Whether the faith he carries offers him any protection beyond the usual.<br>Whether I am brave enough to find out firsthand.</p>"
+      }
+    ],
+    "groups": [
+      "1",
+      "3"
+    ]
+  }
+};
+
 const SETTLEMENT_LIGHTS = [
   {
     "name": "House_Light",
@@ -8571,7 +8953,11 @@ function updatePanelInertness() {
   const codex = isPanelOpen('codex');
   const secondary = SECONDARY_PANELS.some(kind => isPanelOpen(`${kind}-panel`));
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.inert = value; };
-  set('lore-panel', !lore || secondary);
+  const shop = isPanelOpen('bookshop');
+  const book = isPanelOpen('book-reader');
+  set('book-reader', !book);
+  set('bookshop', !shop || book);
+  set('lore-panel', !lore || secondary || shop);
   set('codex', !codex || lore || secondary);
   SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
   set('map-wrapper', lore || codex || secondary);
@@ -8630,6 +9016,8 @@ function closePanel() {
   document.getElementById('lore-panel').classList.remove('open');
   document.getElementById('overlay').classList.remove('show');
   hideProvinceReveal(getActiveMapKey());
+  closeBook();
+  closeBookshop();
   closeSpeciesPanel();
   closeNpcPanel();
   closeCreaturePanel();
@@ -8972,7 +9360,7 @@ function buildWMContent(id, label) {
     <div class="panel-title">${displayLabel}</div>
     ${topImagesHtml}
     <div class="panel-divider"></div>
-    ${locked ? '' : trackButtonHtml(id)}
+    ${locked ? '' : trackButtonHtml(id) + bookshopButtonHtml(id)}
     ${teaserHtml}
     ${passwordSection.html}
   `;
@@ -9432,7 +9820,8 @@ function submitReenterName() {
 // js/codex.js. They're for arriving by (🔗 copies them); once followed, the
 // address goes back to the Codex tab's own.
 //
-// A person, species or creature panel and an enlarged picture have no
+// A person, species or creature panel, the bookstore, a book in it and an
+// enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
 // with `depth` in its state saying how many of them are open), so Back
 // closes whatever is on top before it closes the page underneath.
@@ -9455,6 +9844,8 @@ let steppingBack = false;
 // order Escape closes them in too).
 const OVERLAYS = [
   { id: 'lightbox', close: () => closeLightbox() },
+  { id: 'book-reader', close: () => closeBook() },
+  { id: 'bookshop', close: () => closeBookshop() },
   ...['creature', 'npc', 'species'].map(kind => ({ id: `${kind}-panel`, close: () => closeSecondaryPanel(kind) })),
 ];
 
@@ -11086,6 +11477,199 @@ function jumpInChronicle(target) {
 
 applyTextSize();
 
+// ─── src/js/bookshop.js ─────────────────────────────────────────────
+// The antique bookstore in Wickermoor Village: a shelf of the books written
+// for the players (BOOKS in data/books.json), and the reader they open in.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// The way in, on Wickermoor Village's own panel once it's unlocked.
+function bookshopButtonHtml(id) {
+  if (id !== 'wm_village') return '';
+  return `<div class="bookshop-door"><button class="wm-track-btn" data-action="openBookshop">Browse the antique bookstore</button></div>`;
+}
+
+// The books this visitor may read: everyone's, and those only some parties
+// have found (`groups`, a list of group ids). The GM sees them all.
+function canReadBook(id) {
+  const { groups } = BOOKS[id] || { groups: [] };
+  return !groups || isAdminUnlocked() || groups.includes(getRecognizedGroup());
+}
+
+// ── The shelf ─────────────────────────────────────────────────────
+function openBookshop() {
+  const content = document.getElementById('bookshop-content');
+  const shelf = ids => `<div class="book-shelf">${ids.map(bookCoverHtml).join('')}</div>`;
+  const ids = Object.keys(BOOKS).filter(canReadBook);
+  const found = ids.filter(id => BOOKS[id].groups);
+  const wasOpen = isPanelOpen('bookshop');
+  content.innerHTML = `<div class="panel-eyebrow">Wickermoor Village</div>
+    <h2 class="panel-title">The Antique Bookstore</h2>
+    <p class="codex-intro">The air smells of old paper and ink. Take down whatever you like, and mind the bindings.</p>
+    ${shelf(ids.filter(id => !BOOKS[id].groups))}
+    ${found.length ? `<h3 class="codex-section-title">Found on your travels</h3>${shelf(found)}` : ''}`;
+  document.getElementById('bookshop').classList.add('open');
+  content.scrollTop = 0;
+  afterPanelOpened('bookshop', content, wasOpen);
+  syncUrl();
+}
+
+function closeBookshop() {
+  const wasOpen = isPanelOpen('bookshop');
+  document.getElementById('bookshop').classList.remove('open');
+  afterPanelClosed('bookshop', wasOpen);
+  if (wasOpen) syncUrl();
+}
+
+function bookCoverHtml(id) {
+  const book = BOOKS[id];
+  return `<button class="book-cover" data-action="openBook" data-book="${escAttr(id)}" style="--cover:${escAttr(book.cover)}">
+    <span class="book-cover-title">${escHtml(book.title)}</span>
+    <span class="book-cover-author">${escHtml(book.author)}</span>
+    <span class="book-cover-place">${bookPlaceText(id)}</span>
+  </button>`;
+}
+
+function bookPlaceText(id) {
+  const count = BOOKS[id].pages.length;
+  const at = bookmarkedPage(id);
+  return at ? `Page ${at + 1} of ${count}` : `${count} pages`;
+}
+
+// ── Bookmarks ─────────────────────────────────────────────────────
+// The page each book was left at, remembered in the visitor's browser.
+const BOOKMARKS_STORAGE_KEY = 'druskenvald_bookmarks';
+
+function loadBookmarks() {
+  try { return JSON.parse(store.get(BOOKMARKS_STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function bookmarkedPage(id) {
+  const at = loadBookmarks()[id];
+  return Number.isInteger(at) ? clampNum(at, 0, BOOKS[id].pages.length - 1) : 0;
+}
+
+// ── The reader ────────────────────────────────────────────────────
+const BOOK_ZOOMS = [1, 1.6, 2.4];
+const reader = { book: null, at: 0, zoom: 0 };
+
+function openBook(id) {
+  if (!canReadBook(id)) return;
+  const wasOpen = isPanelOpen('book-reader');
+  const panel = document.getElementById('book-reader');
+  Object.assign(reader, { book: id, at: bookmarkedPage(id), zoom: 0 });
+  panel.setAttribute('aria-label', BOOKS[id].title);
+  document.getElementById('book-title').textContent = BOOKS[id].title;
+  panel.classList.add('open');
+  renderBookPage();
+  afterPanelOpened('book-reader', document.getElementById('book-page'), wasOpen);
+  syncUrl();
+}
+
+function closeBook() {
+  const wasOpen = isPanelOpen('book-reader');
+  document.getElementById('book-reader').classList.remove('open');
+  // The shelf underneath shows where the book was left.
+  const place = document.querySelector(`.book-cover[data-book="${reader.book}"] .book-cover-place`);
+  if (place) place.textContent = bookPlaceText(reader.book);
+  afterPanelClosed('book-reader', wasOpen);
+  if (wasOpen) syncUrl();
+}
+
+// A page is either a picture (its path) or text: { heading, number, html }.
+function bookPageHtml(book, at) {
+  const page = book.pages[at];
+  if (typeof page === 'string') {
+    return `<img src="${escAttr(page)}" alt="${escAttr(`${book.title}, page ${at + 1}`)}" width="1024" height="1536">`;
+  }
+  return `<div class="book-text">
+    ${page.number ? `<p class="book-note">${escHtml(page.number)}</p>` : ''}
+    ${page.heading ? `<h3>${escHtml(page.heading)}</h3>` : ''}
+    ${page.html}
+  </div>`;
+}
+
+function renderBookPage() {
+  const book = BOOKS[reader.book];
+  const { at } = reader;
+  const holder = document.getElementById('book-page');
+  holder.innerHTML = `<div class="book-leaf">${bookPageHtml(book, at)}</div>`;
+  holder.scrollTo(0, 0);
+  document.getElementById('book-count').textContent = `${at + 1} / ${book.pages.length}`;
+  // aria-disabled rather than disabled, so the button pressed last keeps the
+  // keyboard's focus at either end.
+  document.getElementById('book-back').setAttribute('aria-disabled', String(at === 0));
+  document.getElementById('book-on').setAttribute('aria-disabled', String(at === book.pages.length - 1));
+  applyBookZoom();
+  store.set(BOOKMARKS_STORAGE_KEY, JSON.stringify({ ...loadBookmarks(), [reader.book]: at }));
+  // Have the next page ready for turning to.
+  const next = book.pages[at + 1];
+  if (typeof next === 'string') new Image().src = next;
+}
+
+function turnPage(by) {
+  const to = clampNum(reader.at + by, 0, BOOKS[reader.book].pages.length - 1);
+  if (to === reader.at) return;
+  reader.at = to;
+  renderBookPage();
+}
+
+// Text pages have no picture to enlarge: the zoom buttons change the site's
+// text size there instead (see js/reading.js).
+function bookPageIsText() {
+  return typeof BOOKS[reader.book].pages[reader.at] !== 'string';
+}
+
+function applyBookZoom() {
+  const text = bookPageIsText();
+  const step = text ? textSizeIndex() : reader.zoom;
+  const last = (text ? TEXT_SIZES : BOOK_ZOOMS).length - 1;
+  document.getElementById('book-page').style.setProperty('--book-zoom', text ? 1 : BOOK_ZOOMS[reader.zoom]);
+  document.getElementById('book-smaller').setAttribute('aria-disabled', String(step === 0));
+  document.getElementById('book-larger').setAttribute('aria-disabled', String(step === last));
+}
+
+// Keeps the given point of the page (by default the middle of what's in
+// view, or its top at first) under the same spot of the screen.
+function zoomBook(by, point) {
+  if (bookPageIsText()) { changeTextSize(by); applyBookZoom(); return; }
+  const to = clampNum(reader.zoom + by, 0, BOOK_ZOOMS.length - 1);
+  if (to === reader.zoom) return;
+  const holder = document.getElementById('book-page');
+  const leaf = holder.querySelector('.book-leaf');
+  const view = holder.getBoundingClientRect();
+  const before = leaf.getBoundingClientRect();
+  const x = point ? point.x : view.left + view.width / 2;
+  const y = point ? point.y : view.top + (holder.scrollTop ? view.height / 2 : 0);
+  const fx = (x - before.left) / before.width;
+  const fy = (y - before.top) / before.height;
+  reader.zoom = to;
+  applyBookZoom();
+  const after = leaf.getBoundingClientRect();
+  holder.scrollBy(after.left + fx * after.width - x, after.top + fy * after.height - y);
+}
+
+// Tapping a page picture enlarges it where it was tapped, and back again.
+document.getElementById('book-page').addEventListener('click', e => {
+  if (e.target.tagName !== 'IMG') return;
+  zoomBook(reader.zoom ? -reader.zoom : BOOK_ZOOMS.length - 1, { x: e.clientX, y: e.clientY });
+});
+
+document.addEventListener('keydown', e => {
+  if (!isPanelOpen('book-reader') || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Enlarged, the arrows look around the page as usual.
+  if (reader.zoom && !bookPageIsText()) return;
+  if (e.key === 'ArrowRight') turnPage(1);
+  else if (e.key === 'ArrowLeft') turnPage(-1);
+});
+
+// Swiping sideways turns the page, unless it's enlarged and so is being
+// moved around.
+enableSwipeToClose('book-page', -1, () => { if (!reader.zoom || bookPageIsText()) turnPage(1); });
+enableSwipeToClose('book-page', 1, () => { if (!reader.zoom || bookPageIsText()) turnPage(-1); });
+
 // ─── src/js/route.js ────────────────────────────────────────────────
 // The party's route (👣): the way the visitor's party travelled across
 // Wickermoor Hollow, drawn on the map in the order it happened — the
@@ -12677,6 +13261,14 @@ const ACTIONS = {
   copyStepLink: el => copyCodexLink(el, 'chronicle', 'Copied ✓'),
   textSmaller: () => changeTextSize(-1),
   textLarger: () => changeTextSize(1),
+  openBookshop: () => openBookshop(),
+  closeBookshop: () => closeBookshop(),
+  openBook: el => openBook(el.dataset.book),
+  closeBook: () => closeBook(),
+  pageBack: () => turnPage(-1),
+  pageOn: () => turnPage(1),
+  bookSmaller: () => zoomBook(-1),
+  bookLarger: () => zoomBook(1),
   closePanel: () => closePanel(),
   closeSpeciesPanel: () => closeSpeciesPanel(),
   closeNpcPanel: () => closeNpcPanel(),
@@ -12726,7 +13318,8 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: a secondary
+// Escape unwinds one layer at a time, top-most first: a book, the
+// bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
 // the lore panel; the Chronicle's chapter list; the Codex; the walk along
@@ -12734,7 +13327,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
-  if (isOpen('creature-panel')) {
+  if (isOpen('book-reader')) {
+    closeBook();
+  } else if (isOpen('bookshop')) {
+    closeBookshop();
+  } else if (isOpen('creature-panel')) {
     closeCreaturePanel();
   } else if (isOpen('npc-panel')) {
     closeNpcPanel();
@@ -12783,7 +13380,7 @@ document.addEventListener('pointerdown', e => {
 // top-most open panel or the Codex, laid out as plain pages — see the
 // PRINTING section of styles.css, keyed off body[data-print]. With
 // nothing open, the browser's default printout is left alone.
-const PRINT_LAYERS = ['creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
+const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
 
 // Marks what to print, and switches its lazy-loaded pictures to load now —
 // otherwise any the reader never scrolled to would print as blanks.

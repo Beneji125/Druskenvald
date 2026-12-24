@@ -1,5 +1,5 @@
 // Combines src/template.html + src/styles.css + src/js/*.js +
-// src/data/{descriptions,bestiary,hotspots}.json into the final,
+// src/data/{descriptions,bestiary,books,hotspots}.json into the final,
 // self-contained docs/index.html — the file GitHub Pages serves (repo
 // setting: Pages source = main branch, /docs folder).
 //
@@ -56,6 +56,7 @@ const SCRIPT_FILES = [
   'codex.js',
   'party.js',
   'reading.js',
+  'bookshop.js',
   'route.js',
   'ambient.js',
   'nightfall.js',
@@ -179,6 +180,19 @@ function validate(data, hotspots) {
       if (!(c.images || []).includes(src)) errors.push(`BESTIARY.${id}.imageGroups: "${src}" isn't in its images`);
       groups.forEach(g => { if (!GROUPS[g]) errors.push(`BESTIARY.${id}.imageGroups: unknown group "${g}"`); });
     }
+  }
+
+  // A book needs a title, an author and pages, each a picture or text.
+  for (const [id, b] of Object.entries(data.BOOKS || {})) {
+    if (!b.title || !b.author || !b.cover) errors.push(`BOOKS.${id}: needs a title, an author and a cover colour`);
+    if (b.groups !== undefined) {
+      if (!Array.isArray(b.groups)) errors.push(`BOOKS.${id}.groups: should be a list of group ids, like ["1", "3"]`);
+      else b.groups.filter(g => !GROUPS[g]).forEach(g => errors.push(`BOOKS.${id}.groups: "${g}" is not a group in GROUPS`));
+    }
+    if (!Array.isArray(b.pages) || !b.pages.length) errors.push(`BOOKS.${id}.pages: should be a list of at least one page`);
+    else b.pages.forEach((p, i) => {
+      if (typeof p === 'string' ? !MEDIA_RE.test(p) : !p?.html) errors.push(`BOOKS.${id}.pages[${i}]: should be a picture's path, or { "heading", "html" }`);
+    });
   }
 
   // An NPC's Faces of the Hollow location must be a real Wickermoor location.
@@ -341,9 +355,9 @@ function build() {
   const hotspots = readJson('data/hotspots.json');
 
   const expandErrors = [];
-  // bestiary.json is kept separate only for size; it's merged in here and
+  // bestiary.json and books.json are kept separate only for size; they're merged in here and
   // treated exactly like the rest of descriptions.json from now on.
-  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json') }, expandErrors);
+  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json') }, expandErrors);
   const result = validate(descriptions, hotspots);
   // Character names are validated in plain text above, then shipped to the
   // page only as hashes (see src/js/hash.js) so they can't be read from it.
