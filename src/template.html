@@ -247,6 +247,43 @@
     <div id="codex-content" role="tabpanel" tabindex="-1"></div>
   </div>
 
+  <!-- The map of Wickermoor Village, opened from the village's panel.
+       See js/village.js. -->
+  <div id="village" role="dialog" aria-modal="true" aria-label="Map of Wickermoor Village" inert>
+    <div class="book-bar">
+      <div id="village-title">Wickermoor Village</div>
+      <button class="book-close" data-action="closeVillage" title="Close" aria-label="Leave the village">✕</button>
+    </div>
+    <div id="village-view" tabindex="-1"></div>
+    <div id="village-zoom">
+      <button class="zoom-btn" id="village-larger" data-action="villageLarger" title="Larger" aria-label="Larger">+</button>
+      <button class="zoom-btn" id="village-smaller" data-action="villageSmaller" title="Smaller" aria-label="Smaller">−</button>
+    </div>
+    <div id="village-card" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </div>
+
+  <!-- The antique bookstore, opened from the village's panel or map, and the
+       book being read, on top of it. See js/bookshop.js. -->
+  <div id="bookshop" role="dialog" aria-modal="true" inert>
+    <div class="panel-border-top"></div>
+    <button class="book-close" data-action="closeBookshop" title="Close" aria-label="Leave the bookstore">✕</button>
+    <div id="bookshop-content" tabindex="-1"></div>
+  </div>
+  <div id="book-reader" role="dialog" aria-modal="true" inert>
+    <div class="book-bar">
+      <div id="book-title"></div>
+      <button class="book-close" data-action="closeBook" title="Close" aria-label="Close the book">✕</button>
+    </div>
+    <div id="book-page" tabindex="-1"></div>
+    <div class="book-bar book-controls">
+      <button class="zoom-btn" id="book-smaller" data-action="bookSmaller" title="Smaller" aria-label="Smaller">−</button>
+      <button class="zoom-btn" id="book-back" data-action="pageBack" title="Previous page" aria-label="Previous page">‹</button>
+      <span id="book-count" aria-live="polite"></span>
+      <button class="zoom-btn" id="book-on" data-action="pageOn" title="Next page" aria-label="Next page">›</button>
+      <button class="zoom-btn" id="book-larger" data-action="bookLarger" title="Larger" aria-label="Larger">+</button>
+    </div>
+  </div>
+
   <!-- Creature panel — a Bestiary entry, opened from the Codex or from a
        {{creature:id}} link in lore. Same pattern as the NPC panel. -->
   <div id="creature-overlay" data-action="closeCreaturePanel"></div>

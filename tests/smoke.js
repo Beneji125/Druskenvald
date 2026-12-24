@@ -18,12 +18,14 @@
 //     that tells another party anything,
 //   - the Chronicle's chapter bar or text size not keeping up,
 //   - the Party tab showing without a linked sheet, or another party's cards,
+//   - a book in the bookstore missing a page, opening at the wrong one, or
+//     not fitting a phone,
 //   - a night effect (wind, headlight, lightning, eyes, the
 //     Fallen noticing the mouse) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
-//   node tests/smoke.js 2 links    only these parts (a group, "links" or "party"),
-//                                  so they can be run side by side
+//   node tests/smoke.js 2 links    only these parts (a group, "links", "party",
+//                                  "village" or "books"), so they can be run side by side
 //
 // Needs Playwright (npm install --no-save playwright && npx playwright
 // install chromium). Run by .github/workflows/check-build.yml on every push.
@@ -224,7 +226,7 @@ function walkGroup() {
 // no entry behind for Back to stumble over.
 async function checkBack(page, group) {
   const problems = [];
-  const layers = () => page.evaluate(() => ['lightbox', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex']
+  const layers = () => page.evaluate(() => ['lightbox', 'book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex']
     .filter(isPanelOpen).join(' + ') || 'map');
   const settle = () => page.waitForTimeout(150);
   const expect = async (where, want) => {
@@ -536,6 +538,207 @@ async function checkParty(browser, base) {
   return problems;
 }
 
+// The map of Wickermoor Village: every place opens a card, showing only people
+// the visitor's group has met, and the bookstore and people open on top of it.
+async function checkVillage(browser, base) {
+  const problems = [];
+  const problem = text => problems.push(`village: ${text}`);
+  for (const [size, viewport] of [['phone', { width: 390, height: 780 }], ['desktop', { width: 1440, height: 900 }]]) {
+    const phone = size === 'phone';
+    const page = await (await browser.newContext({ viewport, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone })).newPage();
+    page.on('pageerror', e => problem(`${size}: script error: ${e.message}`));
+    page.on('response', r => { if (r.status() >= 400) problem(`${r.status()} ${r.url()}`); });
+    const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `village-${name}-${size}.png`) }); };
+    const layers = () => page.evaluate(() => ['book-reader', 'bookshop', 'npc-panel', 'village', 'lore-panel'].filter(isPanelOpen).join());
+    const expectLayers = async (what, want) => {
+      await page.waitForTimeout(500);
+      const got = await layers();
+      if (got !== want) problem(`${size}: ${what}: "${got}" open, not "${want}"`);
+    };
+    const press = target => (phone ? page.tap(target) : page.click(target));
+    await page.goto(base);
+    await page.click('.enter-btn');
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => { setRecognizedIdentity({ groupId: '3', name: 'x' }); openWickermoor(); openPanel('wm_village', 'Wickermoor Village'); });
+    await page.waitForTimeout(600);
+    await shot('door');
+    await press('[data-action="openVillage"]');
+    await page.evaluate(() => document.querySelector('.village-map img').decode());
+    await expectLayers('the map', 'village,lore-panel');
+    await shot('map');
+
+    // The middle of every place's name or outline belongs to that place.
+    const covered = await page.evaluate(() => {
+      const bad = [];
+      const view = document.getElementById('village-view');
+      document.querySelectorAll('.village-place').forEach(g => {
+        const label = g.querySelector('text');
+        if (!label) return;
+        label.scrollIntoView({ block: 'center', inline: 'center' });
+        const r = label.getBoundingClientRect();
+        const v = view.getBoundingClientRect();
+        if (r.left < v.left || r.right > v.right) bad.push(`${g.dataset.place}'s name runs off the map`);
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.village-place');
+        if (hit !== g) bad.push(`${g.dataset.place}'s name is covered by ${hit?.dataset.place}`);
+        document.querySelectorAll('.village-place text').forEach(o => {
+          const q = o.getBoundingClientRect();
+          if (o !== label && q.left < r.right && r.left < q.right && q.top + 3 < r.bottom && r.top + 3 < q.bottom) bad.push(`${g.dataset.place}'s name overlaps ${o.textContent}`);
+        });
+      });
+      return bad;
+    });
+    covered.forEach(b => problem(`${size}: ${b}`));
+
+    const cards = await page.evaluate(() => {
+      const bad = [];
+      for (const who of [{ groupId: '1', name: 'x' }, { groupId: '2', name: 'x' }, { groupId: '3', name: 'x' }]) {
+        setRecognizedIdentity(who);
+        const met = metCodexIds('npc');
+        for (const p of VILLAGE_PLACES) {
+          openVillagePlace(p.id);
+          const card = document.getElementById('village-card');
+          if (card.hidden || !card.textContent.includes(p.name)) bad.push(`${p.id}'s card doesn't show`);
+          card.querySelectorAll('[data-npc]').forEach(b => { if (!met.includes(b.dataset.npc)) bad.push(`group ${who.groupId} is shown ${b.dataset.npc}`); });
+        }
+      }
+      return bad;
+    });
+    cards.forEach(b => problem(`${size}: ${b}`));
+
+    await page.evaluate(() => { closeVillagePlace(); centreVillageOn(845, 1050); });
+    await press('[data-place="bookstore"] text');
+    await page.waitForTimeout(300);
+    await shot('bookstore');
+    const overlap = await page.evaluate(() => {
+      const a = document.querySelector('.village-place.current path').getBoundingClientRect();
+      const b = document.getElementById('village-card').getBoundingClientRect();
+      return a.left < b.right && b.left < a.right && a.bottom > b.top;
+    });
+    if (overlap) problem(`${size}: the card covers its own place`);
+    await press('#village-card [data-npc="eleanor"]');
+    await expectLayers('a person', 'npc-panel,village,lore-panel');
+    await shot('person');
+    await page.evaluate(() => history.back());
+    await expectLayers('Back from a person', 'village,lore-panel');
+    await press('#village-card [data-action="openBookshop"]');
+    await expectLayers('the bookstore', 'bookshop,village,lore-panel');
+    await page.keyboard.press('Escape');
+    await expectLayers('Escape from the bookstore', 'village,lore-panel');
+    await page.keyboard.press('Escape');
+    await expectLayers('Escape from a card', 'village,lore-panel');
+    if (!await page.evaluate(() => document.getElementById('village-card').hidden)) problem(`${size}: Escape leaves the card open`);
+    if (!phone) {
+      const [left, top] = await page.evaluate(() => { zoomVillage(9); const v = document.getElementById('village-view'); return [v.scrollLeft, v.scrollTop]; });
+      await page.mouse.move(700, 500); await page.mouse.down(); await page.mouse.move(600, 380, { steps: 4 }); await page.mouse.up();
+      const moved = await page.evaluate(() => { const v = document.getElementById('village-view'); return [v.scrollLeft, v.scrollTop, document.getElementById('village-card').hidden]; });
+      if (moved[0] - left < 90 || moved[1] - top < 110) problem('dragging doesn\'t move the map');
+      if (!moved[2]) problem('a drag opens a place');
+      await page.focus('[data-place="smithy"]'); await page.keyboard.press('Enter');
+      if (await page.evaluate(() => document.querySelector('#village-card h2').textContent) !== 'The Smithy') problem('Enter doesn\'t open a place');
+    }
+    // Following "where you met them" leaves the map for the story.
+    await page.evaluate(() => { openVillagePlace('constable'); openNpcPanel('doris'); });
+    await page.click('#npc-panel-content .met-link');
+    await expectLayers('where you met someone', 'lore-panel');
+    await page.evaluate(() => openVillage()); await page.waitForTimeout(300);
+    await page.evaluate(() => history.back());
+    await expectLayers('Back from the map', 'lore-panel');
+    await page.close();
+  }
+  return problems;
+}
+
+// The antique bookstore: only through the unlocked village, every page of
+// every book shows, books reopen where they were left, and Back and Escape
+// close one layer at a time.
+async function checkBooks(browser, base) {
+  const problems = [];
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 })).newPage();
+  page.on('pageerror', e => problems.push(`books: script error: ${e.message}`));
+  page.on('response', r => { if (r.status() >= 400) problems.push(`books: ${r.status()} ${r.url()}`); });
+  const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `books-${name}.png`) }); };
+  const expect = async (what, fn, arg) => { await page.waitForTimeout(200); if (!await page.evaluate(fn, arg)) problems.push(`books: ${what}`); };
+  await page.goto(base);
+  await page.click('.enter-btn');
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => { openWickermoor(); openPanel('wm_village', 'Wickermoor Village'); });
+  await expect('the way in shows while the village is locked', () => !document.querySelector('.village-doors'));
+  await page.evaluate(() => { setRecognizedIdentity({ groupId: '1', name: 'x' }); openPanel('wm_village', 'Wickermoor Village'); });
+  await page.waitForTimeout(600);
+  await shot('village-phone');
+  await page.click('.village-doors [data-action="openBookshop"]');
+  await expect('the shelf is empty', () => document.querySelectorAll('.book-cover').length > 0);
+  // Books only some parties have found stay off everyone else's shelf.
+  const shelves = await page.evaluate(() => {
+    const bad = [];
+    for (const who of [{ groupId: '1', name: 'x' }, { groupId: '2', name: 'x' }, { groupId: '3', name: 'x' }, { admin: true }]) {
+      setRecognizedIdentity(who);
+      openBookshop();
+      const shown = [...document.querySelectorAll('.book-cover')].map(c => c.dataset.book).sort().join();
+      const want = Object.keys(BOOKS).filter(id => who.admin || !BOOKS[id].groups || BOOKS[id].groups.includes(who.groupId)).sort().join();
+      if (shown !== want) bad.push(`${who.groupId ? `group ${who.groupId}` : 'the GM'} sees ${shown}`);
+      Object.keys(BOOKS).filter(id => !want.split(',').includes(id)).forEach(id => {
+        openBook(id);
+        if (isPanelOpen('book-reader')) bad.push(`group ${who.groupId} can open ${id}`);
+      });
+    }
+    setRecognizedIdentity({ groupId: '1', name: 'x' });
+    openBookshop();
+    return bad;
+  });
+  shelves.forEach(b => problems.push(`books: ${b}`));
+  await page.waitForTimeout(400);
+  await shot('shelf-phone');
+  for (const id of await page.evaluate(() => Object.keys(BOOKS))) {
+    const bad = await page.evaluate(async id => {
+      openBook(id);
+      const bad = [];
+      for (let i = 0; i < BOOKS[id].pages.length; i++) {
+        if (reader.at !== i) bad.push(`page ${i + 1} opened as ${reader.at + 1}`);
+        const holder = document.getElementById('book-page');
+        const img = holder.querySelector('img');
+        if (img) await img.decode().catch(() => bad.push(`page ${i + 1} doesn't show`));
+        else if (!holder.textContent.trim()) bad.push(`page ${i + 1} is empty`);
+        if (holder.scrollWidth > innerWidth) bad.push(`page ${i + 1} is wider than the screen`);
+        turnPage(1);
+      }
+      closeBook();
+      return bad;
+    }, id);
+    bad.forEach(b => problems.push(`books: ${id}: ${b}`));
+  }
+  await page.evaluate(() => { openBook('golden-bough'); turnPage(-20); turnPage(2); closeBook(); });
+  await page.click('[data-book="golden-bough"]');
+  await expect('a book lost its place', () => reader.at === 2 && document.getElementById('book-count').textContent === '3 / 21');
+  await shot('page-phone');
+  await page.click('#book-page img');
+  await expect("tapping a page doesn't enlarge it", () => reader.zoom === 2 && document.querySelector('.book-leaf').offsetWidth > 900);
+  await shot('zoomed-phone');
+  await page.click('#book-page img');
+  await page.keyboard.press('ArrowRight');
+  await expect('the arrow keys turn no page', () => reader.at === 3 && reader.zoom === 0);
+  const open = () => page.evaluate(() => ['book-reader', 'bookshop', 'lore-panel'].filter(isPanelOpen).join());
+  await page.evaluate(() => history.back());
+  await expect('Back from a book', () => !isPanelOpen('book-reader') && isPanelOpen('bookshop'));
+  await page.evaluate(() => { openBook('childlore'); turnPage(-9); });
+  await page.waitForTimeout(400);
+  await shot('text-phone');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  if (await open() !== 'bookshop,lore-panel') problems.push(`books: Escape from a book left ${await open()}`);
+  await page.evaluate(() => history.back()); await page.waitForTimeout(200);
+  if (await open() !== 'lore-panel') problems.push(`books: Back from the bookstore left ${await open()}`);
+  if (process.env.SHOTS) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => openBookshop()); await page.waitForTimeout(500); await shot('shelf-desktop');
+    await page.evaluate(() => { document.getElementById('bookshop-content').scrollTop = 9999; }); await shot('found-desktop');
+    await page.evaluate(() => { openBook('monastery-notes'); }); await page.waitForTimeout(500); await shot('notes-desktop');
+    await page.evaluate(() => { openBook('hazardous-fauna'); turnPage(-9); }); await page.waitForTimeout(900); await shot('page-desktop');
+    await page.evaluate(() => { openBook('golden-bough'); turnPage(-30); turnPage(11); }); await page.waitForTimeout(500); await shot('text-desktop');
+  }
+  await page.context().close();
+  return problems;
+}
+
 // "Continue reading" offers the earliest unread step; saves from when only
 // the furthest step was kept still count everything up to it as read.
 function checkResume() {
@@ -619,6 +822,8 @@ function checkResume() {
 
   const names = Object.fromEntries(Object.entries(DATA.GROUPS).map(([g, n]) => [g, n[0]]));
   if (wanted('party')) failures.push(...await checkParty(browser, base));
+  if (wanted('books')) failures.push(...await checkBooks(browser, base));
+  if (wanted('village')) failures.push(...await checkVillage(browser, base));
   if (wanted('links')) failures.push(...await checkLinks(browser, base, names));
 
   await browser.close();

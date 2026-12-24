@@ -1783,6 +1783,196 @@
     100% { background: transparent; box-shadow: none; }
   }
 
+  /* ─── THE ANTIQUE BOOKSTORE (js/bookshop.js) ─────────────────── */
+  #bookshop, #book-reader {
+    position: fixed; inset: 0;
+    z-index: 55;
+    display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at top, #241a10 0%, #120d08 55%, #0a0806 100%);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #book-reader { z-index: 56; background: #0d0a07; }
+  #bookshop.open, #book-reader.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  .book-close {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right));
+    width: 44px; height: 44px;
+    background: none; border: none;
+    font-family: 'Cinzel', serif; font-size: 1.2rem;
+    color: var(--gold-dim);
+    cursor: pointer; z-index: 2;
+  }
+  .book-close:hover { color: var(--cream); }
+  #bookshop-content {
+    flex: 1; overflow-y: auto;
+    text-align: center;
+    padding: max(1.8rem, env(safe-area-inset-top)) max(1.2rem, calc((100% - 1040px) / 2)) max(2.5rem, env(safe-area-inset-bottom));
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  #bookshop-content:focus, #book-page:focus { outline: none; }
+  #bookshop-content .panel-title { padding: 0; }
+  #bookshop-content .codex-section-title { margin-top: 3rem; }
+  .book-shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(165px, 42%), 1fr));
+    gap: 2.2rem 1.4rem;
+    margin-top: 1.8rem;
+  }
+  .book-cover {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    aspect-ratio: 2 / 3;
+    padding: 1.6rem 1.1rem 1.1rem 1.5rem;
+    border: none; border-radius: 3px 6px 6px 3px;
+    color: var(--gold);
+    /* Leather: a darker spine, and light falling from the top left. */
+    background:
+      linear-gradient(to right, rgba(0,0,0,0.5) 0, rgba(0,0,0,0.12) 9px, rgba(255,255,255,0.08) 11px, rgba(0,0,0,0.25) 14px, transparent 20px),
+      radial-gradient(ellipse at 35% 15%, rgba(255,235,200,0.14), rgba(0,0,0,0.38)),
+      var(--cover);
+    box-shadow: 4px 5px 0 -1px #b89f73, 5px 6px 0 0 #2a1c10, 8px 14px 20px rgba(0,0,0,0.6);
+    cursor: pointer;
+    transition: transform 0.25s ease;
+  }
+  .book-cover::after {
+    content: ''; position: absolute; inset: 0.7rem 0.7rem 0.7rem 1.4rem;
+    border: 1px solid var(--gold-dim); outline: 1px solid var(--gold-dim); outline-offset: -4px;
+    opacity: 0.6; pointer-events: none;
+  }
+  .book-cover:hover, .book-cover:focus-visible { transform: translateY(-6px); }
+  .book-cover:focus-visible { outline: 1px dashed var(--gold); outline-offset: 6px; }
+  .book-cover-title {
+    margin: auto 0; padding: 0 0.2rem;
+    font-family: 'Cinzel', serif; font-size: 0.92rem; line-height: 1.4;
+    color: var(--cream); overflow-wrap: anywhere;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+  }
+  .book-cover-author { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.88rem; line-height: 1.25; }
+  .book-cover-place { margin-top: 0.5rem; padding-bottom: 0.4rem; font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.06em; }
+
+  .book-bar {
+    position: relative; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+    min-height: 56px;
+    padding: env(safe-area-inset-top) 3.6rem 0;
+    background: #17110a;
+  }
+  .book-controls { padding: 0 0.5rem env(safe-area-inset-bottom); border-top: 1px solid var(--oak); }
+  .book-controls .zoom-btn { width: 44px; height: 44px; }
+  .book-controls .zoom-btn[aria-disabled="true"] { opacity: 0.3; cursor: default; }
+  #book-title {
+    font-family: 'Cinzel', serif; font-size: 0.85rem; line-height: 1.3; letter-spacing: 0.06em; text-align: center;
+    color: var(--gold);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  #book-count { min-width: 4.2rem; text-align: center; font-family: 'Cinzel', serif; font-size: 0.85rem; color: var(--cream); }
+  #book-page {
+    flex: 1; min-height: 0;
+    overflow: auto; overscroll-behavior: contain;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  .book-leaf {
+    width: calc(min(100%, 860px) * var(--book-zoom, 1));
+    margin: 0 auto;
+    animation: book-turn 0.3s ease;
+  }
+  @keyframes book-turn { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .book-leaf { animation: none; }
+    .book-cover { transition: none; }
+  }
+  .book-leaf img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  #book-page[style*="2.4"] .book-leaf img { cursor: zoom-out; }
+  .book-text {
+    box-sizing: border-box;
+    min-height: calc(100dvh - 113px);
+    padding: clamp(2rem, 7vw, 4.5rem) clamp(1.5rem, 9vw, 6rem);
+    color: #2a1c10;
+    background: radial-gradient(ellipse at center, #dfc999 45%, #c9a767 85%, #a57a3c 100%);
+    font-family: 'IM Fell English', serif;
+    font-size: calc(1.15rem * var(--text-scale)); line-height: 1.6;
+  }
+  .book-text h3 { margin: 0 0 1.2rem; text-align: center; font-size: 1.8em; font-weight: 400; font-style: italic; line-height: 1.2; }
+  .book-text p { margin: 0 0 1.1em; }
+  .book-text .book-note { text-align: center; font-style: italic; }
+  .book-text .book-verse { width: fit-content; margin: 1.6em auto; font-style: italic; }
+
+  /* ─── THE VILLAGE MAP (js/village.js) ────────────────────────── */
+  .village-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
+  #village {
+    position: fixed; inset: 0;
+    z-index: 50; /* over the lore panel, under a person's */
+    display: flex; flex-direction: column;
+    background: #0d0a07;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #village.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  #village-title { font-family: 'Cinzel', serif; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--gold); }
+  #village-view {
+    flex: 1; min-height: 0;
+    overflow: auto; overscroll-behavior: contain;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+    cursor: grab;
+  }
+  #village-view:focus { outline: none; }
+  #village-view.dragging { cursor: grabbing; user-select: none; }
+  .village-map { position: relative; margin: 0 auto; }
+  .village-map img { display: block; width: 100%; height: auto; }
+  .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .village-place { cursor: pointer; outline: none; }
+  .village-place path {
+    fill: transparent; stroke: transparent; stroke-width: 4; stroke-linejoin: round;
+    transition: fill 0.2s, stroke 0.2s;
+  }
+  .village-place text {
+    font-family: 'Cinzel', serif; font-size: 23px; font-weight: 600; text-anchor: middle;
+    fill: #f3e6c8; stroke: #140d06; stroke-width: 6px; stroke-linejoin: round; paint-order: stroke;
+  }
+  @media (hover: hover) {
+    .village-place:hover path { fill: rgba(255,214,130,0.25); stroke: var(--gold); }
+    .village-place:hover text { fill: #ffd98a; }
+  }
+  .village-place:focus-visible path, .village-place.current path { fill: rgba(255,214,130,0.3); stroke: #ffd98a; }
+  .village-place:focus-visible text, .village-place.current text { fill: #ffd98a; }
+  #village-zoom {
+    position: absolute; z-index: 1;
+    top: calc(max(0px, env(safe-area-inset-top)) + 68px); right: max(1rem, env(safe-area-inset-right));
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  #village-zoom .zoom-btn { width: 44px; height: 44px; }
+  #village-zoom .zoom-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+  #village-card {
+    position: absolute; z-index: 2;
+    left: max(1.5rem, env(safe-area-inset-left)); bottom: 1.5rem;
+    width: 370px; max-height: calc(100% - 110px); overflow-y: auto;
+    padding: 1.2rem 1.4rem 1.4rem;
+    background: linear-gradient(160deg, #1f160b, #100c07);
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.7);
+  }
+  #village-card:focus { outline: none; }
+  #village-card h2 { margin: 0 2.2rem 0.7rem 0; font-family: 'Cinzel', serif; font-weight: 600; font-size: 1.15rem; line-height: 1.3; color: var(--gold); }
+  #village-card p { margin: 0; font-family: 'IM Fell English', serif; font-size: calc(1.05rem * var(--text-scale)); line-height: 1.5; color: var(--cream); }
+  #village-card .book-close { top: 0.4rem; right: 0.4rem; }
+  .village-people { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .village-person {
+    display: flex; align-items: center; gap: 0.55rem;
+    min-height: 44px; padding: 0.2rem 0.8rem 0.2rem 0.25rem;
+    background: rgba(201,169,110,0.07); border: 1px solid var(--oak); cursor: pointer;
+    font-family: 'IM Fell English', serif; font-size: 1rem; color: var(--gold);
+  }
+  .village-person:hover { border-color: var(--gold-dim); color: var(--cream); }
+  .village-person img { width: 38px; height: 38px; object-fit: cover; object-position: top; }
+  .village-person:not(:has(img)) { padding-left: 0.8rem; }
+  #village-card .wm-track-btn { margin-top: 1rem; min-height: 44px; font-size: 0.72rem; }
+  @media (max-width: 640px) {
+    #village-card { left: 0; right: 0; bottom: 0; width: auto; max-height: 48%; border-width: 1px 0 0; padding-bottom: max(1.4rem, env(safe-area-inset-bottom)); }
+  }
+
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
   .wm-track-btn {
@@ -2042,6 +2232,9 @@
     body[data-print="lore-panel"] #lore-panel,
     body[data-print="species-panel"] #species-panel,
     body[data-print="npc-panel"] #npc-panel,
+    body[data-print="book-reader"] #book-reader,
+    body[data-print="bookshop"] #bookshop,
+    body[data-print="village"] #village,
     body[data-print="creature-panel"] #creature-panel {
       display: block !important;
       position: static; inset: auto;
@@ -2052,10 +2245,11 @@
     }
     body[data-print] #codex-content, body[data-print] #panel-content,
     body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
-    body[data-print] #creature-panel-content {
+    body[data-print] #creature-panel-content,
+    body[data-print] #book-page, body[data-print] #bookshop-content, body[data-print] #village-view {
       overflow: visible; height: auto; max-height: none; padding: 0;
     }
-    body[data-print] button:not(.codex-card, .met-link),
+    body[data-print] button:not(.codex-card, .met-link, .book-cover),
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,
@@ -2066,6 +2260,8 @@
     body[data-print] .codex-link-note,
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
+    body[data-print] .book-bar,
+    body[data-print] #village-zoom,
     body[data-print] .wm-track-player { display: none !important; }
     /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
     body[data-print] button.chronicle-figure { display: block !important; border: none; padding: 0; background: none; }

@@ -1,0 +1,189 @@
+{
+  "BOOKS": {
+    "history": {
+      "title": "A History and Account of Wickermoor Hollow",
+      "author": "Wendel Aldous Crane, Mayor",
+      "cover": "#3f2a1a",
+      "pages": [
+        "books/history/01.webp",
+        "books/history/02.webp",
+        "books/history/03.webp",
+        "books/history/04.webp",
+        "books/history/05.webp"
+      ]
+    },
+    "childlore": {
+      "title": "Childlore of Druskenvald",
+      "author": "Caleb Wolcott",
+      "cover": "#27382a",
+      "pages": [
+        {
+          "heading": "Childlore of Druskenvald",
+          "html": "<p class=\"book-note\">by Caleb Wolcott</p><p>Childlore is that which is forgotten by adults and remembered by children. While often ignored by historians, the rhymes and stories that children pass on can be an invaluable insight into the past.</p><p>The following is a rhyme heard in the farming province of Enoch:</p><div class=\"book-verse\"><p>Green Queen, Green Queen<br>Oh, what have you seen?<br>I’ve seen the owl and spotted deer,<br>The hawk and fox and hare.<br>But the good children of Druskenvald<br>I call most passing fair.</p></div>"
+        },
+        {
+          "heading": "",
+          "html": "<p>What is unusual here is that worship of the Green Queen is not common in Enoch, but is widespread in its neighbouring province of Wickermoor Hollow. During my research in Wickermoor, I found an older version of the rhyme:</p><div class=\"book-verse\"><p>Dead Queen, dead Queen<br>Oh, where have you been?<br>Under the earth, under a tree,<br>Deep in deathly slumber,<br>Waiting for my horn’ed King<br>To lift me from the umber.</p><p>Dead Queen, dead Queen<br>Oh, what have you seen?<br>I’ve seen the owl and spotted doe,<br>The hawk and fox and hare.<br>But tis he with crown of horns<br>I call most passing fair.</p><p>Dead Queen, dead Queen<br>Oh, what have you et’?<br>I’ve eaten flesh and blackened blood,<br>Tasty fat and marrow,<br>Waiting for my cloven King<br>To raise me from my barrow</p><p>Dead Queen, dead Queen<br>Oh, who’s in your court?<br>A bloody Fool, three Sisters wise,<br>Herald of crooked smile.<br>But my consort is the King of all,<br>And great in strength and guile.</p><p>Dead Queen, dead Queen<br>Oh, what shall we do?<br>Burn the Fallen, burn the Fool,<br>The Bride in her despair.<br>But leave the bleating goat for me<br>And bring him to my lair.</p></div>"
+        },
+        {
+          "heading": "",
+          "html": "<p>You may note the older rhyme is darker in tone. This is common with childlore, as children are fascinated by the morbid, and use songs and stories to make sense of a dangerous world. The oldest of rhymes are often the darkest, with newer versions becoming softer and more suitable for modern times.</p><p>Wickermoor Hollow is an isolated and less-advanced community compared to the rest of Druskenvald, and so it is a fertile ground for research into the origins of some of the grimmest tales and traditions.</p><p>Here is a rhyme popularly used for skipping and clapping games, overheard in several communities in Wickermoor Hollow:</p><div class=\"book-verse\"><p>Pip got split.<br>One half black and one half blue.<br>One half old and one half new.<br>One half wicked, one half nice.<br>One half virtue, one half vice.</p><p>Pip got split.<br>Half for riches, silver, gold.<br>Half to bring back ways of old.<br>One half rips up all that’s green.<br>One half serves the ancient queen.</p><p>Pip got split.<br>One half forest, one half steel.<br>One will rule while one will kneel.<br>One half gives your heart’s desire.<br>One half’s for the ritual pyre.</p></div>"
+        },
+        {
+          "heading": "",
+          "html": "<p>A common theme in the childlore of Wickermoor Hollow is a reigning queen and ritualistic sacrifice. The worshippers of the Green Queen still practice sacrifice of livestock even to this day. I theorize that children of old created these songs to cope with the bloody practices they witnessed.</p><p>No collection of childlore would be complete without tales of children being snatched away to be eaten. The following is a common rhyme from Wickermoor Village:</p><div class=\"book-verse\"><p>Oh sister, dear sister,<br>A sweet kid I’ve caught.<br>He’s well-formed and clean,<br>Not one little blot.</p><p>O sister, dear sister,<br>Let’s cook him up right.<br>But to make sure he’s tasty,<br>I’ll give him a fright.</p><p>With nightmares and hauntings,<br>And crooked dreams too.<br>To make sure his soul’s ripe<br>And ready for stew.</p><p>O sister, dear sister,<br>Not ready, he’s not.<br>To make sure he’s tasty,<br>His flesh I shall rot.</p><p>With poison and sickness,<br>And crooked bones too,<br>So his body is ripe<br>And ready for stew.</p><p>O sister, dear sister,<br>I’ll finish our prize.<br>To make sure he’s tasty,<br>I’ll feed him sweet lies.</p><p>With deceit and delusion,<br>And crooked truths too,<br>To make sure his mind’s ripe<br>And ready for stew</p></div>"
+        },
+        {
+          "heading": "The Tale of Rowan’s Rise",
+          "html": "<p>Not all childlore comes in the form of rhyme and verse, though those survive the longest unchanged. Some are passed down as stories, but without rhyme and meter to make the words easy for children to remember, details may drift and become lost over time. Below is my attempt to reconstruct the Tale of Rowan’s Rise:</p><p>Once there lived two sisters in Wickermoor Village, Holly and Rowan, named after the sacred trees. Holly was fair-haired and Rowan was raven-haired, and they loved each other dearly. Holly fell sick of the pale plague and died, and Rowan’s heart was broken. She refused to leave her room, spending all hours at her window gazing up at the crooked moon.</p><p>In time she became enchanted by its face and gentle light, and ran away from home. She traveled through the moors to a sacred hill, crowned by a ring of ancient standing stones. She sang at the sky and began to rise above the hill, flying higher until she sat upon the crooked moon to watch over the people of Wickermoor Hollow forever.</p><p>When the village looked for her, all they found was her precious silver locket in the center of the standing stones, the portrait of her beloved sister Holly replaced by the image of an antlered hare. The hill became known as Rowan’s Rise forever after, to remember the girl who flew all the way to the moon.</p>"
+        },
+        {
+          "heading": "",
+          "html": "<p>Another variation of the ending goes as follows:</p><p>When Rowan reached the hill of standing stones, she met the spirit of her sister, Holly. The ghostly girl told her that if Rowan spills her blood on the stones, Holly will return to life. Out of love for her sister, Rowan did not hesitate to cut open her throat and bleed upon the stones.</p><p>As Rowan died, the ghost revealed that she was not her sister at all, but an ancient crone who needed Rowan’s youthful blood to regain her strength. Rowan’s body was never found, but sometimes on a dark night you may see a maiden in a white nightdress with black hair wandering the lands of Wickermoor, crying for her sister.</p><p>Other versions involve Rowan being murdered by bandits, or meeting the Green Queen herself and being accepted into her embrace. Whatever the truth is, the stones stand tall on the hill called Rowan’s Rise.</p>"
+        }
+      ]
+    },
+    "silver-path": {
+      "title": "A Record of the Silver Path in Wickermoor Hollow",
+      "author": "Brother Caelan",
+      "cover": "#343b45",
+      "pages": [
+        "books/silver-path/01.webp",
+        "books/silver-path/02.webp",
+        "books/silver-path/03.webp"
+      ]
+    },
+    "golden-bough": {
+      "title": "The Golden Bough",
+      "author": "James George Frazer, Fellow of Gandorhal",
+      "cover": "#4b3a12",
+      "pages": [
+        "books/golden-bough/01.webp",
+        "books/golden-bough/02.webp",
+        "books/golden-bough/03.webp",
+        "books/golden-bough/04.webp",
+        "books/golden-bough/05.webp",
+        "books/golden-bough/06.webp",
+        "books/golden-bough/07.webp",
+        "books/golden-bough/08.webp",
+        "books/golden-bough/09.webp",
+        "books/golden-bough/10.webp",
+        "books/golden-bough/11.webp",
+        "books/golden-bough/12.webp",
+        "books/golden-bough/13.webp",
+        "books/golden-bough/14.webp",
+        "books/golden-bough/15.webp",
+        "books/golden-bough/16.webp",
+        "books/golden-bough/17.webp",
+        "books/golden-bough/18.webp",
+        "books/golden-bough/19.webp",
+        "books/golden-bough/20.webp",
+        "books/golden-bough/21.webp"
+      ]
+    },
+    "hazardous-fauna": {
+      "title": "On the Hazardous Fauna of Wickermoor Hollow",
+      "author": "A field naturalist",
+      "cover": "#2e3718",
+      "pages": [
+        "books/hazardous-fauna/01.webp",
+        "books/hazardous-fauna/02.webp",
+        "books/hazardous-fauna/03.webp"
+      ]
+    },
+    "folk-tales": {
+      "title": "Three Folk Tales",
+      "author": "An illuminator’s working copy",
+      "cover": "#4a2416",
+      "pages": [
+        "books/folk-tales/01.webp",
+        "books/folk-tales/02.webp",
+        "books/folk-tales/03.webp"
+      ]
+    },
+    "on-druskenvald": {
+      "title": "On Druskenvald",
+      "author": "Phillip Druskenvald",
+      "cover": "#2b2140",
+      "pages": [
+        "books/on-druskenvald/01.webp",
+        "books/on-druskenvald/02.webp"
+      ]
+    },
+    "gambling": {
+      "title": "Gambling and You",
+      "author": "Elias Greaves",
+      "cover": "#571a1a",
+      "pages": [
+        "books/gambling/01.webp",
+        "books/gambling/02.webp",
+        "books/gambling/03.webp"
+      ]
+    },
+    "bargains": {
+      "title": "Bargains with Higher Powers",
+      "author": "C. Mourne, Esq.",
+      "cover": "#1f1f24",
+      "pages": [
+        "books/bargains/01.webp",
+        "books/bargains/02.webp",
+        "books/bargains/03.webp",
+        "books/bargains/04.webp"
+      ]
+    },
+    "crookedness": {
+      "title": "On the Crookedness of the World",
+      "author": "Doctor Aldric Vorn",
+      "cover": "#1d3438",
+      "pages": [
+        "books/crookedness/01.webp",
+        "books/crookedness/02.webp",
+        "books/crookedness/03.webp",
+        "books/crookedness/04.webp"
+      ]
+    },
+    "renathyrs-journal": {
+      "title": "Renathyr’s Journal",
+      "author": "Marius Renathyr",
+      "cover": "#4a1216",
+      "pages": [
+        "books/renathyrs-journal/01.webp",
+        "books/renathyrs-journal/02.webp",
+        "books/renathyrs-journal/03.webp",
+        "books/renathyrs-journal/04.webp",
+        "books/renathyrs-journal/05.webp",
+        "books/renathyrs-journal/06.webp"
+      ],
+      "groups": [
+        "1",
+        "3"
+      ]
+    },
+    "crimson-writings": {
+      "title": "The Crimson Writings",
+      "author": "Collected by the faithful",
+      "cover": "#6b1a20",
+      "pages": [
+        "books/crimson-writings/01.webp",
+        "books/crimson-writings/02.webp"
+      ],
+      "groups": [
+        "1",
+        "3"
+      ]
+    },
+    "monastery-notes": {
+      "title": "Notes from the Monastery",
+      "author": "Unsigned",
+      "cover": "#4d4030",
+      "pages": [
+        "books/monastery-notes/01.webp",
+        "books/monastery-notes/02.webp"
+      ],
+      "groups": [
+        "1",
+        "3"
+      ]
+    }
+  }
+}

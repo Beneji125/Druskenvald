@@ -1813,6 +1813,196 @@
     100% { background: transparent; box-shadow: none; }
   }
 
+  /* ─── THE ANTIQUE BOOKSTORE (js/bookshop.js) ─────────────────── */
+  #bookshop, #book-reader {
+    position: fixed; inset: 0;
+    z-index: 55;
+    display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at top, #241a10 0%, #120d08 55%, #0a0806 100%);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #book-reader { z-index: 56; background: #0d0a07; }
+  #bookshop.open, #book-reader.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  .book-close {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right));
+    width: 44px; height: 44px;
+    background: none; border: none;
+    font-family: 'Cinzel', serif; font-size: 1.2rem;
+    color: var(--gold-dim);
+    cursor: pointer; z-index: 2;
+  }
+  .book-close:hover { color: var(--cream); }
+  #bookshop-content {
+    flex: 1; overflow-y: auto;
+    text-align: center;
+    padding: max(1.8rem, env(safe-area-inset-top)) max(1.2rem, calc((100% - 1040px) / 2)) max(2.5rem, env(safe-area-inset-bottom));
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  #bookshop-content:focus, #book-page:focus { outline: none; }
+  #bookshop-content .panel-title { padding: 0; }
+  #bookshop-content .codex-section-title { margin-top: 3rem; }
+  .book-shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(165px, 42%), 1fr));
+    gap: 2.2rem 1.4rem;
+    margin-top: 1.8rem;
+  }
+  .book-cover {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    aspect-ratio: 2 / 3;
+    padding: 1.6rem 1.1rem 1.1rem 1.5rem;
+    border: none; border-radius: 3px 6px 6px 3px;
+    color: var(--gold);
+    /* Leather: a darker spine, and light falling from the top left. */
+    background:
+      linear-gradient(to right, rgba(0,0,0,0.5) 0, rgba(0,0,0,0.12) 9px, rgba(255,255,255,0.08) 11px, rgba(0,0,0,0.25) 14px, transparent 20px),
+      radial-gradient(ellipse at 35% 15%, rgba(255,235,200,0.14), rgba(0,0,0,0.38)),
+      var(--cover);
+    box-shadow: 4px 5px 0 -1px #b89f73, 5px 6px 0 0 #2a1c10, 8px 14px 20px rgba(0,0,0,0.6);
+    cursor: pointer;
+    transition: transform 0.25s ease;
+  }
+  .book-cover::after {
+    content: ''; position: absolute; inset: 0.7rem 0.7rem 0.7rem 1.4rem;
+    border: 1px solid var(--gold-dim); outline: 1px solid var(--gold-dim); outline-offset: -4px;
+    opacity: 0.6; pointer-events: none;
+  }
+  .book-cover:hover, .book-cover:focus-visible { transform: translateY(-6px); }
+  .book-cover:focus-visible { outline: 1px dashed var(--gold); outline-offset: 6px; }
+  .book-cover-title {
+    margin: auto 0; padding: 0 0.2rem;
+    font-family: 'Cinzel', serif; font-size: 0.92rem; line-height: 1.4;
+    color: var(--cream); overflow-wrap: anywhere;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+  }
+  .book-cover-author { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.88rem; line-height: 1.25; }
+  .book-cover-place { margin-top: 0.5rem; padding-bottom: 0.4rem; font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.06em; }
+
+  .book-bar {
+    position: relative; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+    min-height: 56px;
+    padding: env(safe-area-inset-top) 3.6rem 0;
+    background: #17110a;
+  }
+  .book-controls { padding: 0 0.5rem env(safe-area-inset-bottom); border-top: 1px solid var(--oak); }
+  .book-controls .zoom-btn { width: 44px; height: 44px; }
+  .book-controls .zoom-btn[aria-disabled="true"] { opacity: 0.3; cursor: default; }
+  #book-title {
+    font-family: 'Cinzel', serif; font-size: 0.85rem; line-height: 1.3; letter-spacing: 0.06em; text-align: center;
+    color: var(--gold);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  #book-count { min-width: 4.2rem; text-align: center; font-family: 'Cinzel', serif; font-size: 0.85rem; color: var(--cream); }
+  #book-page {
+    flex: 1; min-height: 0;
+    overflow: auto; overscroll-behavior: contain;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  .book-leaf {
+    width: calc(min(100%, 860px) * var(--book-zoom, 1));
+    margin: 0 auto;
+    animation: book-turn 0.3s ease;
+  }
+  @keyframes book-turn { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .book-leaf { animation: none; }
+    .book-cover { transition: none; }
+  }
+  .book-leaf img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  #book-page[style*="2.4"] .book-leaf img { cursor: zoom-out; }
+  .book-text {
+    box-sizing: border-box;
+    min-height: calc(100dvh - 113px);
+    padding: clamp(2rem, 7vw, 4.5rem) clamp(1.5rem, 9vw, 6rem);
+    color: #2a1c10;
+    background: radial-gradient(ellipse at center, #dfc999 45%, #c9a767 85%, #a57a3c 100%);
+    font-family: 'IM Fell English', serif;
+    font-size: calc(1.15rem * var(--text-scale)); line-height: 1.6;
+  }
+  .book-text h3 { margin: 0 0 1.2rem; text-align: center; font-size: 1.8em; font-weight: 400; font-style: italic; line-height: 1.2; }
+  .book-text p { margin: 0 0 1.1em; }
+  .book-text .book-note { text-align: center; font-style: italic; }
+  .book-text .book-verse { width: fit-content; margin: 1.6em auto; font-style: italic; }
+
+  /* ─── THE VILLAGE MAP (js/village.js) ────────────────────────── */
+  .village-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
+  #village {
+    position: fixed; inset: 0;
+    z-index: 50; /* over the lore panel, under a person's */
+    display: flex; flex-direction: column;
+    background: #0d0a07;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #village.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  #village-title { font-family: 'Cinzel', serif; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--gold); }
+  #village-view {
+    flex: 1; min-height: 0;
+    overflow: auto; overscroll-behavior: contain;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+    cursor: grab;
+  }
+  #village-view:focus { outline: none; }
+  #village-view.dragging { cursor: grabbing; user-select: none; }
+  .village-map { position: relative; margin: 0 auto; }
+  .village-map img { display: block; width: 100%; height: auto; }
+  .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .village-place { cursor: pointer; outline: none; }
+  .village-place path {
+    fill: transparent; stroke: transparent; stroke-width: 4; stroke-linejoin: round;
+    transition: fill 0.2s, stroke 0.2s;
+  }
+  .village-place text {
+    font-family: 'Cinzel', serif; font-size: 23px; font-weight: 600; text-anchor: middle;
+    fill: #f3e6c8; stroke: #140d06; stroke-width: 6px; stroke-linejoin: round; paint-order: stroke;
+  }
+  @media (hover: hover) {
+    .village-place:hover path { fill: rgba(255,214,130,0.25); stroke: var(--gold); }
+    .village-place:hover text { fill: #ffd98a; }
+  }
+  .village-place:focus-visible path, .village-place.current path { fill: rgba(255,214,130,0.3); stroke: #ffd98a; }
+  .village-place:focus-visible text, .village-place.current text { fill: #ffd98a; }
+  #village-zoom {
+    position: absolute; z-index: 1;
+    top: calc(max(0px, env(safe-area-inset-top)) + 68px); right: max(1rem, env(safe-area-inset-right));
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  #village-zoom .zoom-btn { width: 44px; height: 44px; }
+  #village-zoom .zoom-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+  #village-card {
+    position: absolute; z-index: 2;
+    left: max(1.5rem, env(safe-area-inset-left)); bottom: 1.5rem;
+    width: 370px; max-height: calc(100% - 110px); overflow-y: auto;
+    padding: 1.2rem 1.4rem 1.4rem;
+    background: linear-gradient(160deg, #1f160b, #100c07);
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.7);
+  }
+  #village-card:focus { outline: none; }
+  #village-card h2 { margin: 0 2.2rem 0.7rem 0; font-family: 'Cinzel', serif; font-weight: 600; font-size: 1.15rem; line-height: 1.3; color: var(--gold); }
+  #village-card p { margin: 0; font-family: 'IM Fell English', serif; font-size: calc(1.05rem * var(--text-scale)); line-height: 1.5; color: var(--cream); }
+  #village-card .book-close { top: 0.4rem; right: 0.4rem; }
+  .village-people { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .village-person {
+    display: flex; align-items: center; gap: 0.55rem;
+    min-height: 44px; padding: 0.2rem 0.8rem 0.2rem 0.25rem;
+    background: rgba(201,169,110,0.07); border: 1px solid var(--oak); cursor: pointer;
+    font-family: 'IM Fell English', serif; font-size: 1rem; color: var(--gold);
+  }
+  .village-person:hover { border-color: var(--gold-dim); color: var(--cream); }
+  .village-person img { width: 38px; height: 38px; object-fit: cover; object-position: top; }
+  .village-person:not(:has(img)) { padding-left: 0.8rem; }
+  #village-card .wm-track-btn { margin-top: 1rem; min-height: 44px; font-size: 0.72rem; }
+  @media (max-width: 640px) {
+    #village-card { left: 0; right: 0; bottom: 0; width: auto; max-height: 48%; border-width: 1px 0 0; padding-bottom: max(1.4rem, env(safe-area-inset-bottom)); }
+  }
+
   /* ─── WICKERMOOR AMBIENCE TRACK PLAYER ────────────────────────── */
   .wm-track-player { margin: 0.8rem 0; }
   .wm-track-btn {
@@ -2072,6 +2262,9 @@
     body[data-print="lore-panel"] #lore-panel,
     body[data-print="species-panel"] #species-panel,
     body[data-print="npc-panel"] #npc-panel,
+    body[data-print="book-reader"] #book-reader,
+    body[data-print="bookshop"] #bookshop,
+    body[data-print="village"] #village,
     body[data-print="creature-panel"] #creature-panel {
       display: block !important;
       position: static; inset: auto;
@@ -2082,10 +2275,11 @@
     }
     body[data-print] #codex-content, body[data-print] #panel-content,
     body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
-    body[data-print] #creature-panel-content {
+    body[data-print] #creature-panel-content,
+    body[data-print] #book-page, body[data-print] #bookshop-content, body[data-print] #village-view {
       overflow: visible; height: auto; max-height: none; padding: 0;
     }
-    body[data-print] button:not(.codex-card, .met-link),
+    body[data-print] button:not(.codex-card, .met-link, .book-cover),
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,
@@ -2096,6 +2290,8 @@
     body[data-print] .codex-link-note,
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
+    body[data-print] .book-bar,
+    body[data-print] #village-zoom,
     body[data-print] .wm-track-player { display: none !important; }
     /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
     body[data-print] button.chronicle-figure { display: block !important; border: none; padding: 0; background: none; }
@@ -2344,6 +2540,43 @@
       </div>
     </div>
     <div id="codex-content" role="tabpanel" tabindex="-1"></div>
+  </div>
+
+  <!-- The map of Wickermoor Village, opened from the village's panel.
+       See js/village.js. -->
+  <div id="village" role="dialog" aria-modal="true" aria-label="Map of Wickermoor Village" inert>
+    <div class="book-bar">
+      <div id="village-title">Wickermoor Village</div>
+      <button class="book-close" data-action="closeVillage" title="Close" aria-label="Leave the village">✕</button>
+    </div>
+    <div id="village-view" tabindex="-1"></div>
+    <div id="village-zoom">
+      <button class="zoom-btn" id="village-larger" data-action="villageLarger" title="Larger" aria-label="Larger">+</button>
+      <button class="zoom-btn" id="village-smaller" data-action="villageSmaller" title="Smaller" aria-label="Smaller">−</button>
+    </div>
+    <div id="village-card" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </div>
+
+  <!-- The antique bookstore, opened from the village's panel or map, and the
+       book being read, on top of it. See js/bookshop.js. -->
+  <div id="bookshop" role="dialog" aria-modal="true" inert>
+    <div class="panel-border-top"></div>
+    <button class="book-close" data-action="closeBookshop" title="Close" aria-label="Leave the bookstore">✕</button>
+    <div id="bookshop-content" tabindex="-1"></div>
+  </div>
+  <div id="book-reader" role="dialog" aria-modal="true" inert>
+    <div class="book-bar">
+      <div id="book-title"></div>
+      <button class="book-close" data-action="closeBook" title="Close" aria-label="Close the book">✕</button>
+    </div>
+    <div id="book-page" tabindex="-1"></div>
+    <div class="book-bar book-controls">
+      <button class="zoom-btn" id="book-smaller" data-action="bookSmaller" title="Smaller" aria-label="Smaller">−</button>
+      <button class="zoom-btn" id="book-back" data-action="pageBack" title="Previous page" aria-label="Previous page">‹</button>
+      <span id="book-count" aria-live="polite"></span>
+      <button class="zoom-btn" id="book-on" data-action="pageOn" title="Next page" aria-label="Next page">›</button>
+      <button class="zoom-btn" id="book-larger" data-action="bookLarger" title="Larger" aria-label="Larger">+</button>
+    </div>
   </div>
 
   <!-- Creature panel — a Bestiary entry, opened from the Codex or from a
@@ -5686,6 +5919,589 @@ const BESTIARY = {
   }
 };
 
+const BOOKS = {
+  "history": {
+    "title": "A History and Account of Wickermoor Hollow",
+    "author": "Wendel Aldous Crane, Mayor",
+    "cover": "#3f2a1a",
+    "pages": [
+      "books/history/01.webp",
+      "books/history/02.webp",
+      "books/history/03.webp",
+      "books/history/04.webp",
+      "books/history/05.webp"
+    ]
+  },
+  "childlore": {
+    "title": "Childlore of Druskenvald",
+    "author": "Caleb Wolcott",
+    "cover": "#27382a",
+    "pages": [
+      {
+        "heading": "Childlore of Druskenvald",
+        "html": "<p class=\"book-note\">by Caleb Wolcott</p><p>Childlore is that which is forgotten by adults and remembered by children. While often ignored by historians, the rhymes and stories that children pass on can be an invaluable insight into the past.</p><p>The following is a rhyme heard in the farming province of Enoch:</p><div class=\"book-verse\"><p>Green Queen, Green Queen<br>Oh, what have you seen?<br>I’ve seen the owl and spotted deer,<br>The hawk and fox and hare.<br>But the good children of Druskenvald<br>I call most passing fair.</p></div>"
+      },
+      {
+        "heading": "",
+        "html": "<p>What is unusual here is that worship of the Green Queen is not common in Enoch, but is widespread in its neighbouring province of Wickermoor Hollow. During my research in Wickermoor, I found an older version of the rhyme:</p><div class=\"book-verse\"><p>Dead Queen, dead Queen<br>Oh, where have you been?<br>Under the earth, under a tree,<br>Deep in deathly slumber,<br>Waiting for my horn’ed King<br>To lift me from the umber.</p><p>Dead Queen, dead Queen<br>Oh, what have you seen?<br>I’ve seen the owl and spotted doe,<br>The hawk and fox and hare.<br>But tis he with crown of horns<br>I call most passing fair.</p><p>Dead Queen, dead Queen<br>Oh, what have you et’?<br>I’ve eaten flesh and blackened blood,<br>Tasty fat and marrow,<br>Waiting for my cloven King<br>To raise me from my barrow</p><p>Dead Queen, dead Queen<br>Oh, who’s in your court?<br>A bloody Fool, three Sisters wise,<br>Herald of crooked smile.<br>But my consort is the King of all,<br>And great in strength and guile.</p><p>Dead Queen, dead Queen<br>Oh, what shall we do?<br>Burn the Fallen, burn the Fool,<br>The Bride in her despair.<br>But leave the bleating goat for me<br>And bring him to my lair.</p></div>"
+      },
+      {
+        "heading": "",
+        "html": "<p>You may note the older rhyme is darker in tone. This is common with childlore, as children are fascinated by the morbid, and use songs and stories to make sense of a dangerous world. The oldest of rhymes are often the darkest, with newer versions becoming softer and more suitable for modern times.</p><p>Wickermoor Hollow is an isolated and less-advanced community compared to the rest of Druskenvald, and so it is a fertile ground for research into the origins of some of the grimmest tales and traditions.</p><p>Here is a rhyme popularly used for skipping and clapping games, overheard in several communities in Wickermoor Hollow:</p><div class=\"book-verse\"><p>Pip got split.<br>One half black and one half blue.<br>One half old and one half new.<br>One half wicked, one half nice.<br>One half virtue, one half vice.</p><p>Pip got split.<br>Half for riches, silver, gold.<br>Half to bring back ways of old.<br>One half rips up all that’s green.<br>One half serves the ancient queen.</p><p>Pip got split.<br>One half forest, one half steel.<br>One will rule while one will kneel.<br>One half gives your heart’s desire.<br>One half’s for the ritual pyre.</p></div>"
+      },
+      {
+        "heading": "",
+        "html": "<p>A common theme in the childlore of Wickermoor Hollow is a reigning queen and ritualistic sacrifice. The worshippers of the Green Queen still practice sacrifice of livestock even to this day. I theorize that children of old created these songs to cope with the bloody practices they witnessed.</p><p>No collection of childlore would be complete without tales of children being snatched away to be eaten. The following is a common rhyme from Wickermoor Village:</p><div class=\"book-verse\"><p>Oh sister, dear sister,<br>A sweet kid I’ve caught.<br>He’s well-formed and clean,<br>Not one little blot.</p><p>O sister, dear sister,<br>Let’s cook him up right.<br>But to make sure he’s tasty,<br>I’ll give him a fright.</p><p>With nightmares and hauntings,<br>And crooked dreams too.<br>To make sure his soul’s ripe<br>And ready for stew.</p><p>O sister, dear sister,<br>Not ready, he’s not.<br>To make sure he’s tasty,<br>His flesh I shall rot.</p><p>With poison and sickness,<br>And crooked bones too,<br>So his body is ripe<br>And ready for stew.</p><p>O sister, dear sister,<br>I’ll finish our prize.<br>To make sure he’s tasty,<br>I’ll feed him sweet lies.</p><p>With deceit and delusion,<br>And crooked truths too,<br>To make sure his mind’s ripe<br>And ready for stew</p></div>"
+      },
+      {
+        "heading": "The Tale of Rowan’s Rise",
+        "html": "<p>Not all childlore comes in the form of rhyme and verse, though those survive the longest unchanged. Some are passed down as stories, but without rhyme and meter to make the words easy for children to remember, details may drift and become lost over time. Below is my attempt to reconstruct the Tale of Rowan’s Rise:</p><p>Once there lived two sisters in Wickermoor Village, Holly and Rowan, named after the sacred trees. Holly was fair-haired and Rowan was raven-haired, and they loved each other dearly. Holly fell sick of the pale plague and died, and Rowan’s heart was broken. She refused to leave her room, spending all hours at her window gazing up at the crooked moon.</p><p>In time she became enchanted by its face and gentle light, and ran away from home. She traveled through the moors to a sacred hill, crowned by a ring of ancient standing stones. She sang at the sky and began to rise above the hill, flying higher until she sat upon the crooked moon to watch over the people of Wickermoor Hollow forever.</p><p>When the village looked for her, all they found was her precious silver locket in the center of the standing stones, the portrait of her beloved sister Holly replaced by the image of an antlered hare. The hill became known as Rowan’s Rise forever after, to remember the girl who flew all the way to the moon.</p>"
+      },
+      {
+        "heading": "",
+        "html": "<p>Another variation of the ending goes as follows:</p><p>When Rowan reached the hill of standing stones, she met the spirit of her sister, Holly. The ghostly girl told her that if Rowan spills her blood on the stones, Holly will return to life. Out of love for her sister, Rowan did not hesitate to cut open her throat and bleed upon the stones.</p><p>As Rowan died, the ghost revealed that she was not her sister at all, but an ancient crone who needed Rowan’s youthful blood to regain her strength. Rowan’s body was never found, but sometimes on a dark night you may see a maiden in a white nightdress with black hair wandering the lands of Wickermoor, crying for her sister.</p><p>Other versions involve Rowan being murdered by bandits, or meeting the Green Queen herself and being accepted into her embrace. Whatever the truth is, the stones stand tall on the hill called Rowan’s Rise.</p>"
+      }
+    ]
+  },
+  "silver-path": {
+    "title": "A Record of the Silver Path in Wickermoor Hollow",
+    "author": "Brother Caelan",
+    "cover": "#343b45",
+    "pages": [
+      "books/silver-path/01.webp",
+      "books/silver-path/02.webp",
+      "books/silver-path/03.webp"
+    ]
+  },
+  "golden-bough": {
+    "title": "The Golden Bough",
+    "author": "James George Frazer, Fellow of Gandorhal",
+    "cover": "#4b3a12",
+    "pages": [
+      "books/golden-bough/01.webp",
+      "books/golden-bough/02.webp",
+      "books/golden-bough/03.webp",
+      "books/golden-bough/04.webp",
+      "books/golden-bough/05.webp",
+      "books/golden-bough/06.webp",
+      "books/golden-bough/07.webp",
+      "books/golden-bough/08.webp",
+      "books/golden-bough/09.webp",
+      "books/golden-bough/10.webp",
+      "books/golden-bough/11.webp",
+      "books/golden-bough/12.webp",
+      "books/golden-bough/13.webp",
+      "books/golden-bough/14.webp",
+      "books/golden-bough/15.webp",
+      "books/golden-bough/16.webp",
+      "books/golden-bough/17.webp",
+      "books/golden-bough/18.webp",
+      "books/golden-bough/19.webp",
+      "books/golden-bough/20.webp",
+      "books/golden-bough/21.webp"
+    ]
+  },
+  "hazardous-fauna": {
+    "title": "On the Hazardous Fauna of Wickermoor Hollow",
+    "author": "A field naturalist",
+    "cover": "#2e3718",
+    "pages": [
+      "books/hazardous-fauna/01.webp",
+      "books/hazardous-fauna/02.webp",
+      "books/hazardous-fauna/03.webp"
+    ]
+  },
+  "folk-tales": {
+    "title": "Three Folk Tales",
+    "author": "An illuminator’s working copy",
+    "cover": "#4a2416",
+    "pages": [
+      "books/folk-tales/01.webp",
+      "books/folk-tales/02.webp",
+      "books/folk-tales/03.webp"
+    ]
+  },
+  "on-druskenvald": {
+    "title": "On Druskenvald",
+    "author": "Phillip Druskenvald",
+    "cover": "#2b2140",
+    "pages": [
+      "books/on-druskenvald/01.webp",
+      "books/on-druskenvald/02.webp"
+    ]
+  },
+  "gambling": {
+    "title": "Gambling and You",
+    "author": "Elias Greaves",
+    "cover": "#571a1a",
+    "pages": [
+      "books/gambling/01.webp",
+      "books/gambling/02.webp",
+      "books/gambling/03.webp"
+    ]
+  },
+  "bargains": {
+    "title": "Bargains with Higher Powers",
+    "author": "C. Mourne, Esq.",
+    "cover": "#1f1f24",
+    "pages": [
+      "books/bargains/01.webp",
+      "books/bargains/02.webp",
+      "books/bargains/03.webp",
+      "books/bargains/04.webp"
+    ]
+  },
+  "crookedness": {
+    "title": "On the Crookedness of the World",
+    "author": "Doctor Aldric Vorn",
+    "cover": "#1d3438",
+    "pages": [
+      "books/crookedness/01.webp",
+      "books/crookedness/02.webp",
+      "books/crookedness/03.webp",
+      "books/crookedness/04.webp"
+    ]
+  },
+  "renathyrs-journal": {
+    "title": "Renathyr’s Journal",
+    "author": "Marius Renathyr",
+    "cover": "#4a1216",
+    "pages": [
+      "books/renathyrs-journal/01.webp",
+      "books/renathyrs-journal/02.webp",
+      "books/renathyrs-journal/03.webp",
+      "books/renathyrs-journal/04.webp",
+      "books/renathyrs-journal/05.webp",
+      "books/renathyrs-journal/06.webp"
+    ],
+    "groups": [
+      "1",
+      "3"
+    ]
+  },
+  "crimson-writings": {
+    "title": "The Crimson Writings",
+    "author": "Collected by the faithful",
+    "cover": "#6b1a20",
+    "pages": [
+      "books/crimson-writings/01.webp",
+      "books/crimson-writings/02.webp"
+    ],
+    "groups": [
+      "1",
+      "3"
+    ]
+  },
+  "monastery-notes": {
+    "title": "Notes from the Monastery",
+    "author": "Unsigned",
+    "cover": "#4d4030",
+    "pages": [
+      "books/monastery-notes/01.webp",
+      "books/monastery-notes/02.webp"
+    ],
+    "groups": [
+      "1",
+      "3"
+    ]
+  }
+};
+
+const VILLAGE_MAP = {
+  "image": "MAP_Wickermoor_Village.webp",
+  "width": 1500,
+  "height": 2000
+};
+
+const VILLAGE_PLACES = [
+  {
+    "id": "founders_round",
+    "name": "The Founder’s Round",
+    "label": "Founder’s Round",
+    "at": [
+      800,
+      1158
+    ],
+    "people": [
+      "rusty",
+      "sister_rain"
+    ],
+    "shape": "M600,1200 L690,1090 L790,1080 L880,1190 L850,1250 L850,1330 L760,1350 L640,1290 L540,1250 Z",
+    "text": "The village’s square is a circle: a park of trodden grass and flower beds where everyone’s path crosses sooner or later. Old Rusty keeps it tidy and mutters to himself while he does."
+  },
+  {
+    "id": "homes",
+    "name": "Homes",
+    "people": [],
+    "shape": "M610,1690 L660,1650 L735,1670 L730,1745 L690,1750 Z M490,1740 L520,1715 L560,1730 L555,1785 L530,1790 Z M825,1710 L900,1690 L965,1745 L925,1785 L825,1765 Z M905,1880 L945,1860 L965,1925 L930,1935 L905,1915 Z M750,1600 L790,1565 L800,1620 L765,1640 Z M835,1600 L890,1560 L915,1620 L870,1665 L835,1640 Z M975,1660 L1000,1585 L1040,1610 L1045,1660 L985,1680 Z M1000,1490 L1050,1460 L1065,1520 L1010,1545 Z M1185,1490 L1230,1475 L1250,1505 L1215,1555 L1185,1535 Z M1280,1460 L1340,1415 L1360,1470 L1335,1540 L1290,1540 Z",
+    "text": "Farmhands, herders, miners, quarry workers, hunters and craftsfolk live in the crooked rows around the square. Smoke in the chimney means someone’s home. A twitch of the shutters means they’ve seen you too."
+  },
+  {
+    "id": "inn",
+    "name": "The Green Queen Inn",
+    "label": "Green Queen Inn",
+    "at": [
+      572,
+      1266
+    ],
+    "people": [
+      "alda"
+    ],
+    "shape": "M515,1295 L625,1270 L660,1330 L680,1285 L695,1350 L735,1410 L740,1450 L690,1480 L570,1430 L540,1385 Z",
+    "text": "Among the largest buildings in the village: rooms, a tavern, a kitchen and a small stage for any travelling act that finds its way here. Most evenings end at the Green Queen, and most news starts there. A room comes with a hot bath and a hot breakfast."
+  },
+  {
+    "id": "stables",
+    "name": "The Stables",
+    "label": "Stables",
+    "at": [
+      628,
+      1616
+    ],
+    "people": [
+      "mariana"
+    ],
+    "shape": "M565,1510 L655,1475 L655,1515 L685,1550 L685,1585 L665,1590 L600,1550 Z",
+    "text": "Wooden stalls for the horses and mules of the inn’s guests, with a few animals for hire. Marianna Grey lives in the room above and prefers their company to most people’s."
+  },
+  {
+    "id": "constable",
+    "name": "Constable’s Station and Jail",
+    "label": "Constable",
+    "at": [
+      706,
+      884
+    ],
+    "people": [
+      "doris",
+      "howie"
+    ],
+    "shape": "M660,965 L710,895 L750,920 L755,980 L725,1000 L720,1070 L680,1065 L665,1010 Z",
+    "text": "Offices and three sturdy cells below, and rooms for the constable and the deputy above. Doris Squire uses as few words as she can. Howie Butterman makes up for it. A cell is usually taken by someone sleeping off a long night."
+  },
+  {
+    "id": "mayor",
+    "name": "Mayor’s Home and Office",
+    "label": "Mayor",
+    "at": [
+      940,
+      1482
+    ],
+    "people": [
+      "wendel",
+      "rose"
+    ],
+    "shape": "M840,1310 L865,1265 L920,1240 L965,1280 L1005,1290 L1035,1335 L1025,1420 L945,1455 L910,1430 L850,1395 Z",
+    "text": "The mayor’s family lives in one half and the village’s paperwork in the other. Mayor Somerton has a form for everything, and if there isn’t one yet, there will be by the time you’ve explained yourself."
+  },
+  {
+    "id": "clocktower",
+    "name": "The Haunted Clocktower",
+    "label": "Clocktower",
+    "at": [
+      930,
+      1232
+    ],
+    "people": [],
+    "shape": "M960,1250 L985,1190 L1010,1250 L1002,1315 L968,1310 Z",
+    "text": "The tower on the mayor’s house has always kept perfect time. Its bell is another matter: some nights it strikes when it shouldn’t, and the villagers say that something strange always follows."
+  },
+  {
+    "id": "trading_post",
+    "name": "Tolliver’s Trading Post",
+    "label": "Trading Post",
+    "at": [
+      962,
+      1024
+    ],
+    "people": [
+      "tolliver"
+    ],
+    "shape": "M890,1055 L970,1030 L1005,1110 L1005,1165 L970,1180 L890,1165 Z",
+    "text": "From flour and lamp oil to things nobody in the village can name: either Baltus Tolliver has it, or he knows how to get it. The best of it stands out front to catch your eye. The price rarely moves."
+  },
+  {
+    "id": "apothecary",
+    "name": "Morgan’s Apothecary Shop",
+    "label": "Apothecary",
+    "at": [
+      385,
+      1326
+    ],
+    "people": [
+      "morgan"
+    ],
+    "shape": "M340,1375 L405,1335 L430,1390 L420,1445 L375,1450 L345,1425 Z",
+    "text": "A small counter in front and a large workshop behind it, full of reagents, ointments and salves. The village swears by Morgan’s concoctions. Now and then, the same pot is also making supper."
+  },
+  {
+    "id": "barber",
+    "name": "Randall’s Barber Shop",
+    "label": "Barber",
+    "at": [
+      642,
+      1031
+    ],
+    "people": [
+      "randall"
+    ],
+    "shape": "M610,1065 L660,1035 L680,1090 L695,1115 L640,1135 L615,1110 Z",
+    "text": "Two chairs, clean floors, and a barber who can also pull a tooth or stitch a wound. Randall Graham’s home-made moonshine works as an antiseptic and as company, so people tend to stay after the haircut."
+  },
+  {
+    "id": "school",
+    "name": "Wickermoor Schoolhouse",
+    "label": "Schoolhouse",
+    "at": [
+      488,
+      1045
+    ],
+    "people": [
+      "finneas"
+    ],
+    "shape": "M430,1100 L500,1095 L530,1055 L580,1110 L610,1165 L595,1230 L545,1210 L520,1165 L460,1170 Z",
+    "text": "One room of desks, books and maps, where Finneas Trout teaches letters, numbers and anything stranger the parents will pay for. The playground beside it looks more dangerous than fun."
+  },
+  {
+    "id": "oak",
+    "name": "The Oak of Many Faces",
+    "label": "The Oak",
+    "at": [
+      805,
+      1352
+    ],
+    "people": [],
+    "shape": "M755,1240 L830,1200 L870,1240 L840,1290 L805,1320 L760,1325 Z",
+    "text": "Ancient, gnarled, and as old as the village itself. The faces of the condemned are carved into its bark, one for every soul put to death before it. Followers of the Old Ways hold it sacred to the Green Queen."
+  },
+  {
+    "id": "statue",
+    "name": "The Founder’s Statue",
+    "label": "Statue",
+    "at": [
+      730,
+      1242
+    ],
+    "people": [],
+    "shape": "M715,1140 L745,1140 L755,1215 L725,1225 L705,1205 Z",
+    "text": "Ten feet of granite with its face worn smooth. The plaque says “Our Village Founder” and gives no name. Nobody living can add one."
+  },
+  {
+    "id": "masonry",
+    "name": "Roderick Masonry",
+    "label": "Masonry",
+    "at": [
+      1200,
+      870
+    ],
+    "people": [
+      "solomon",
+      "sofia"
+    ],
+    "shape": "M1130,950 L1175,880 L1275,940 L1300,1000 L1345,1010 L1310,1055 L1250,1050 L1165,1000 Z",
+    "text": "A rough building of wood and stone beside its own pit, strewn with tools and pieces of granite and marble. Solomon Roderick keeps the hollow’s walls standing. His daughter Sofia helps after school."
+  },
+  {
+    "id": "carpentry",
+    "name": "Carpentry Workshop",
+    "label": "Carpentry",
+    "at": [
+      1235,
+      1262
+    ],
+    "people": [
+      "beatrice"
+    ],
+    "shape": "M1195,1155 L1250,1120 L1300,1185 L1305,1220 L1275,1240 L1210,1200 Z",
+    "text": "Stumps and stacked timber lead to Beatrice Wells’s workshop. Wagons, furniture or a whole roof, she builds it sturdy and makes it beautiful. The family sings while it works."
+  },
+  {
+    "id": "bakery",
+    "name": "Bread by Holly",
+    "label": "Bakery",
+    "at": [
+      1110,
+      1180
+    ],
+    "people": [
+      "holly",
+      "lavender"
+    ],
+    "shape": "M1025,1040 L1105,1020 L1155,1085 L1150,1155 L1050,1140 L1035,1090 Z",
+    "text": "The smell of bread and sweet things drifts from Holly Aster’s four ovens all through the day. Her daughters mind the counter when they aren’t at school."
+  },
+  {
+    "id": "butcher",
+    "name": "Harga’s Meats",
+    "label": "Butcher",
+    "at": [
+      372,
+      1604
+    ],
+    "people": [
+      "siv"
+    ],
+    "shape": "M315,1530 L410,1470 L445,1510 L435,1550 L365,1580 L325,1560 Z",
+    "text": "Siv Harga grew up among the hollow’s herders and knows animals better than anyone in the village. She allows no cruelty in her pens and says a prayer of thanks over each one."
+  },
+  {
+    "id": "smithy",
+    "name": "The Smithy",
+    "label": "Smithy",
+    "at": [
+      165,
+      1436
+    ],
+    "people": [
+      "jean"
+    ],
+    "shape": "M80,1370 L120,1280 L200,1330 L245,1375 L235,1410 L170,1415 L85,1405 Z",
+    "text": "Horseshoes, ploughs and simple weapons, but also fine gold and silver work. Jean Myriel came from Dawn’s Gate, where people found his designs too strange. Wickermoor doesn’t mind."
+  },
+  {
+    "id": "wickery",
+    "name": "The Wickery",
+    "label": "The Wickery",
+    "at": [
+      290,
+      1124
+    ],
+    "people": [
+      "oswick"
+    ],
+    "shape": "M250,1150 L280,1135 L345,1135 L345,1230 L295,1245 L252,1215 Z",
+    "text": "Most of the village’s candles come from Oswick Frey, “Wick” to everyone. The house has ramps instead of stairs, and a lookout on the roof with one of the best views in Wickermoor. He gives candles to the faithful for free."
+  },
+  {
+    "id": "tailor",
+    "name": "A Stitch in Time",
+    "label": "Tailor",
+    "at": [
+      414,
+      1250
+    ],
+    "people": [
+      "thomasin"
+    ],
+    "shape": "M380,1180 L400,1100 L435,1175 L445,1220 L390,1228 Z",
+    "text": "The window is full of colour and imagination. The orders are for plain, sturdy clothes. Thomasin Ardor sews both, and mends shoes on the side."
+  },
+  {
+    "id": "church",
+    "name": "The Abandoned Church",
+    "label": "Abandoned Church",
+    "at": [
+      262,
+      1030
+    ],
+    "people": [
+      "weston",
+      "charlotte"
+    ],
+    "shape": "M160,1000 L165,935 L270,880 L305,850 L340,915 L320,955 L215,1005 Z",
+    "text": "Nobody remembers who the church was built for. The walls are half down, but there are new beams, new shutters, and songbirds in the rafters: Weston Murdoch and his family are making it a place for the Brightsinger. By the altar stands a praying knight in stone, eight feet tall and frowning. The village calls him the Man in Marble."
+  },
+  {
+    "id": "post_office",
+    "name": "Post Office",
+    "label": "Post Office",
+    "at": [
+      925,
+      856
+    ],
+    "people": [
+      "theodora",
+      "geneva"
+    ],
+    "shape": "M870,955 L900,865 L970,895 L980,925 L960,970 L910,990 Z",
+    "text": "Letters, tiny scrolls and small parcels in cheerful disorder. Heavier things go by wagon, and the rest by Theodora Mayville’s carrier pigeons, to the valley’s other towns and beyond."
+  },
+  {
+    "id": "dovecote",
+    "name": "The Dovecote",
+    "label": "Dovecote",
+    "at": [
+      982,
+      636
+    ],
+    "people": [],
+    "shape": "M945,535 L980,465 L1020,535 L1005,610 L955,610 Z",
+    "text": "The tower on the hill where the post’s pigeons live. It’s a big one for a village this size."
+  },
+  {
+    "id": "funeral_home",
+    "name": "Shade Funeral Home",
+    "label": "Funeral Home",
+    "at": [
+      1125,
+      1418
+    ],
+    "people": [
+      "mori"
+    ],
+    "shape": "M1070,1325 L1100,1275 L1175,1285 L1180,1340 L1130,1395 L1080,1370 Z",
+    "text": "Black marble, cold and spotless. Mori Shade prepares the village’s dead for their last journey to Maidenmist Cemetery and treats every one of them with respect. Ask about the hollow’s beliefs, and she’ll have a tale."
+  },
+  {
+    "id": "bookstore",
+    "name": "Antique Bookstore",
+    "label": "Bookstore",
+    "at": [
+      826,
+      990
+    ],
+    "people": [
+      "eleanor"
+    ],
+    "action": {
+      "do": "openBookshop",
+      "label": "Browse the books"
+    },
+    "shape": "M805,1050 L865,1000 L890,1050 L885,1090 L835,1110 L805,1095 Z",
+    "text": "Books of every shape, age and subject, with paper and ink for anyone who’d rather write one. Eleanor Heyling won’t sell a book before she has read it, but she doesn’t mind you reading here."
+  },
+  {
+    "id": "estate",
+    "name": "The Druskenvald Estate",
+    "label": "The Crooked House",
+    "at": [
+      300,
+      480
+    ],
+    "people": [
+      "gilly",
+      "walter",
+      "dani"
+    ],
+    "shape": "M170,270 L320,155 L440,230 L440,370 L380,410 L280,455 L195,395 Z",
+    "text": "Once the Lockwood Estate, long empty, and lately given to Phillip Druskenvald by the mayor. Not one of its walls stands straight, so the village has another name for it: the Crooked House."
+  },
+  {
+    "id": "old_house",
+    "name": "The Old Pyemether House",
+    "label": "Pyemether House",
+    "at": [
+      1385,
+      1234
+    ],
+    "people": [],
+    "shape": "M1330,1300 L1350,1250 L1400,1245 L1440,1310 L1495,1370 L1365,1405 Z",
+    "text": "The last house on a lane of empty houses, and the most rotten of them. The children say it’s haunted by whoever lived there, and dare each other to go up to the door."
+  },
+  {
+    "id": "pavilion",
+    "name": "The Pavilion",
+    "label": "Pavilion",
+    "at": [
+      557,
+      920
+    ],
+    "people": [],
+    "shape": "M520,850 L557,805 L598,840 L590,895 L530,895 Z",
+    "text": "A roof, some benches and no walls. The village meets here, trades here, and eats its supper here when the weather allows."
+  }
+];
+
 const SETTLEMENT_LIGHTS = [
   {
     "name": "House_Light",
@@ -8571,7 +9387,13 @@ function updatePanelInertness() {
   const codex = isPanelOpen('codex');
   const secondary = SECONDARY_PANELS.some(kind => isPanelOpen(`${kind}-panel`));
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.inert = value; };
-  set('lore-panel', !lore || secondary);
+  const shop = isPanelOpen('bookshop');
+  const book = isPanelOpen('book-reader');
+  const village = isPanelOpen('village');
+  set('book-reader', !book);
+  set('bookshop', !shop || book);
+  set('village', !village || secondary || shop);
+  set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
   SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
   set('map-wrapper', lore || codex || secondary);
@@ -8630,6 +9452,9 @@ function closePanel() {
   document.getElementById('lore-panel').classList.remove('open');
   document.getElementById('overlay').classList.remove('show');
   hideProvinceReveal(getActiveMapKey());
+  closeBook();
+  closeBookshop();
+  closeVillage();
   closeSpeciesPanel();
   closeNpcPanel();
   closeCreaturePanel();
@@ -8972,7 +9797,7 @@ function buildWMContent(id, label) {
     <div class="panel-title">${displayLabel}</div>
     ${topImagesHtml}
     <div class="panel-divider"></div>
-    ${locked ? '' : trackButtonHtml(id)}
+    ${locked ? '' : trackButtonHtml(id) + villageButtonsHtml(id)}
     ${teaserHtml}
     ${passwordSection.html}
   `;
@@ -9432,7 +10257,8 @@ function submitReenterName() {
 // js/codex.js. They're for arriving by (🔗 copies them); once followed, the
 // address goes back to the Codex tab's own.
 //
-// A person, species or creature panel and an enlarged picture have no
+// A person, species or creature panel, the bookstore, a book in it and an
+// enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
 // with `depth` in its state saying how many of them are open), so Back
 // closes whatever is on top before it closes the page underneath.
@@ -9455,7 +10281,10 @@ let steppingBack = false;
 // order Escape closes them in too).
 const OVERLAYS = [
   { id: 'lightbox', close: () => closeLightbox() },
+  { id: 'book-reader', close: () => closeBook() },
+  { id: 'bookshop', close: () => closeBookshop() },
   ...['creature', 'npc', 'species'].map(kind => ({ id: `${kind}-panel`, close: () => closeSecondaryPanel(kind) })),
+  { id: 'village', close: () => closeVillage() },
 ];
 
 function openOverlays() {
@@ -10802,6 +11631,7 @@ function npcMeetingsHtml(id) {
 // of the group they're reading.
 function openMeeting({ person, place, beat, step }) {
   closeNpcPanel();
+  closeVillage();
   let link;
   if (step && isAdminUnlocked()) {
     if (currentOpenPanelId) closePanel();
@@ -11085,6 +11915,358 @@ function jumpInChronicle(target) {
 }
 
 applyTextSize();
+
+// ─── src/js/bookshop.js ─────────────────────────────────────────────
+// The antique bookstore in Wickermoor Village: a shelf of the books written
+// for the players (BOOKS in data/books.json), and the reader they open in.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// The books this visitor may read: everyone's, and those only some parties
+// have found (`groups`, a list of group ids). The GM sees them all.
+function canReadBook(id) {
+  const { groups } = BOOKS[id] || { groups: [] };
+  return !groups || isAdminUnlocked() || groups.includes(getRecognizedGroup());
+}
+
+// ── The shelf ─────────────────────────────────────────────────────
+function openBookshop() {
+  const content = document.getElementById('bookshop-content');
+  const shelf = ids => `<div class="book-shelf">${ids.map(bookCoverHtml).join('')}</div>`;
+  const ids = Object.keys(BOOKS).filter(canReadBook);
+  const found = ids.filter(id => BOOKS[id].groups);
+  const wasOpen = isPanelOpen('bookshop');
+  content.innerHTML = `<div class="panel-eyebrow">Wickermoor Village</div>
+    <h2 class="panel-title">The Antique Bookstore</h2>
+    <p class="codex-intro">The air smells of old paper and ink. Take down whatever you like, and mind the bindings.</p>
+    ${shelf(ids.filter(id => !BOOKS[id].groups))}
+    ${found.length ? `<h3 class="codex-section-title">Found on your travels</h3>${shelf(found)}` : ''}`;
+  document.getElementById('bookshop').classList.add('open');
+  content.scrollTop = 0;
+  afterPanelOpened('bookshop', content, wasOpen);
+  syncUrl();
+}
+
+function closeBookshop() {
+  const wasOpen = isPanelOpen('bookshop');
+  document.getElementById('bookshop').classList.remove('open');
+  afterPanelClosed('bookshop', wasOpen);
+  if (wasOpen) syncUrl();
+}
+
+function bookCoverHtml(id) {
+  const book = BOOKS[id];
+  return `<button class="book-cover" data-action="openBook" data-book="${escAttr(id)}" style="--cover:${escAttr(book.cover)}">
+    <span class="book-cover-title">${escHtml(book.title)}</span>
+    <span class="book-cover-author">${escHtml(book.author)}</span>
+    <span class="book-cover-place">${bookPlaceText(id)}</span>
+  </button>`;
+}
+
+function bookPlaceText(id) {
+  const count = BOOKS[id].pages.length;
+  const at = bookmarkedPage(id);
+  return at ? `Page ${at + 1} of ${count}` : `${count} pages`;
+}
+
+// ── Bookmarks ─────────────────────────────────────────────────────
+// The page each book was left at, remembered in the visitor's browser.
+const BOOKMARKS_STORAGE_KEY = 'druskenvald_bookmarks';
+
+function loadBookmarks() {
+  try { return JSON.parse(store.get(BOOKMARKS_STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function bookmarkedPage(id) {
+  const at = loadBookmarks()[id];
+  return Number.isInteger(at) ? clampNum(at, 0, BOOKS[id].pages.length - 1) : 0;
+}
+
+// ── The reader ────────────────────────────────────────────────────
+const BOOK_ZOOMS = [1, 1.6, 2.4];
+const reader = { book: null, at: 0, zoom: 0 };
+
+function openBook(id) {
+  if (!canReadBook(id)) return;
+  const wasOpen = isPanelOpen('book-reader');
+  const panel = document.getElementById('book-reader');
+  Object.assign(reader, { book: id, at: bookmarkedPage(id), zoom: 0 });
+  panel.setAttribute('aria-label', BOOKS[id].title);
+  document.getElementById('book-title').textContent = BOOKS[id].title;
+  panel.classList.add('open');
+  renderBookPage();
+  afterPanelOpened('book-reader', document.getElementById('book-page'), wasOpen);
+  syncUrl();
+}
+
+function closeBook() {
+  const wasOpen = isPanelOpen('book-reader');
+  document.getElementById('book-reader').classList.remove('open');
+  // The shelf underneath shows where the book was left.
+  const place = document.querySelector(`.book-cover[data-book="${reader.book}"] .book-cover-place`);
+  if (place) place.textContent = bookPlaceText(reader.book);
+  afterPanelClosed('book-reader', wasOpen);
+  if (wasOpen) syncUrl();
+}
+
+// A page is either a picture (its path) or text: { heading, number, html }.
+function bookPageHtml(book, at) {
+  const page = book.pages[at];
+  if (typeof page === 'string') {
+    return `<img src="${escAttr(page)}" alt="${escAttr(`${book.title}, page ${at + 1}`)}" width="1024" height="1536">`;
+  }
+  return `<div class="book-text">
+    ${page.number ? `<p class="book-note">${escHtml(page.number)}</p>` : ''}
+    ${page.heading ? `<h3>${escHtml(page.heading)}</h3>` : ''}
+    ${page.html}
+  </div>`;
+}
+
+function renderBookPage() {
+  const book = BOOKS[reader.book];
+  const { at } = reader;
+  const holder = document.getElementById('book-page');
+  holder.innerHTML = `<div class="book-leaf">${bookPageHtml(book, at)}</div>`;
+  holder.scrollTo(0, 0);
+  document.getElementById('book-count').textContent = `${at + 1} / ${book.pages.length}`;
+  // aria-disabled rather than disabled, so the button pressed last keeps the
+  // keyboard's focus at either end.
+  document.getElementById('book-back').setAttribute('aria-disabled', String(at === 0));
+  document.getElementById('book-on').setAttribute('aria-disabled', String(at === book.pages.length - 1));
+  applyBookZoom();
+  store.set(BOOKMARKS_STORAGE_KEY, JSON.stringify({ ...loadBookmarks(), [reader.book]: at }));
+  // Have the next page ready for turning to.
+  const next = book.pages[at + 1];
+  if (typeof next === 'string') new Image().src = next;
+}
+
+function turnPage(by) {
+  const to = clampNum(reader.at + by, 0, BOOKS[reader.book].pages.length - 1);
+  if (to === reader.at) return;
+  reader.at = to;
+  renderBookPage();
+}
+
+// Text pages have no picture to enlarge: the zoom buttons change the site's
+// text size there instead (see js/reading.js).
+function bookPageIsText() {
+  return typeof BOOKS[reader.book].pages[reader.at] !== 'string';
+}
+
+function applyBookZoom() {
+  const text = bookPageIsText();
+  const step = text ? textSizeIndex() : reader.zoom;
+  const last = (text ? TEXT_SIZES : BOOK_ZOOMS).length - 1;
+  document.getElementById('book-page').style.setProperty('--book-zoom', text ? 1 : BOOK_ZOOMS[reader.zoom]);
+  document.getElementById('book-smaller').setAttribute('aria-disabled', String(step === 0));
+  document.getElementById('book-larger').setAttribute('aria-disabled', String(step === last));
+}
+
+// Keeps the given point of the page (by default the middle of what's in
+// view, or its top at first) under the same spot of the screen.
+function zoomBook(by, point) {
+  if (bookPageIsText()) { changeTextSize(by); applyBookZoom(); return; }
+  const to = clampNum(reader.zoom + by, 0, BOOK_ZOOMS.length - 1);
+  if (to === reader.zoom) return;
+  const holder = document.getElementById('book-page');
+  const leaf = holder.querySelector('.book-leaf');
+  const view = holder.getBoundingClientRect();
+  const before = leaf.getBoundingClientRect();
+  const x = point ? point.x : view.left + view.width / 2;
+  const y = point ? point.y : view.top + (holder.scrollTop ? view.height / 2 : 0);
+  const fx = (x - before.left) / before.width;
+  const fy = (y - before.top) / before.height;
+  reader.zoom = to;
+  applyBookZoom();
+  const after = leaf.getBoundingClientRect();
+  holder.scrollBy(after.left + fx * after.width - x, after.top + fy * after.height - y);
+}
+
+// Tapping a page picture enlarges it where it was tapped, and back again.
+document.getElementById('book-page').addEventListener('click', e => {
+  if (e.target.tagName !== 'IMG') return;
+  zoomBook(reader.zoom ? -reader.zoom : BOOK_ZOOMS.length - 1, { x: e.clientX, y: e.clientY });
+});
+
+document.addEventListener('keydown', e => {
+  if (!isPanelOpen('book-reader') || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Enlarged, the arrows look around the page as usual.
+  if (reader.zoom && !bookPageIsText()) return;
+  if (e.key === 'ArrowRight') turnPage(1);
+  else if (e.key === 'ArrowLeft') turnPage(-1);
+});
+
+// Swiping sideways turns the page, unless it's enlarged and so is being
+// moved around.
+enableSwipeToClose('book-page', -1, () => { if (!reader.zoom || bookPageIsText()) turnPage(1); });
+enableSwipeToClose('book-page', 1, () => { if (!reader.zoom || bookPageIsText()) turnPage(-1); });
+
+// ─── src/js/village.js ──────────────────────────────────────────────
+// The clickable map of Wickermoor Village: its places (VILLAGE_PLACES in
+// data/village.json) with a card about each, and the way into the bookstore.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// The ways in, on Wickermoor Village's own panel once it's unlocked.
+function villageButtonsHtml(id) {
+  if (id !== 'wm_village') return '';
+  return `<div class="village-doors">
+    <button class="wm-track-btn" data-action="openVillage">Walk the village map</button>
+    <button class="wm-track-btn" data-action="openBookshop">Browse the antique bookstore</button>
+  </div>`;
+}
+
+// ── The map ───────────────────────────────────────────────────────
+// How wide the map can be drawn, in pixels. The first is the least that
+// keeps the names readable; it starts there, or as wide as the screen up
+// to the picture's own size.
+const VILLAGE_WIDTHS = [900, 1200, 1500, 2100];
+let villageZoom = 0;
+
+function openVillage() {
+  const view = document.getElementById('village-view');
+  const wasOpen = isPanelOpen('village');
+  if (!view.firstElementChild) view.innerHTML = villageMapHtml();
+  closeVillagePlace();
+  document.getElementById('village').classList.add('open');
+  villageZoom = Math.max(0, VILLAGE_WIDTHS.findLastIndex(w => w <= Math.min(view.clientWidth, VILLAGE_MAP.width)));
+  sizeVillage();
+  centreVillageOn(760, 1200);
+  afterPanelOpened('village', view, wasOpen);
+  syncUrl();
+}
+
+function closeVillage() {
+  const wasOpen = isPanelOpen('village');
+  document.getElementById('village').classList.remove('open');
+  afterPanelClosed('village', wasOpen);
+  if (wasOpen) syncUrl();
+}
+
+function villageMapHtml() {
+  const { image, width, height } = VILLAGE_MAP;
+  const place = p => `<g class="village-place" role="button" tabindex="0" aria-label="${escAttr(p.name)}" data-action="openVillagePlace" data-place="${escAttr(p.id)}">
+    <path d="${escAttr(p.shape)}"/>
+    ${p.label ? `<text x="${p.at[0]}" y="${p.at[1]}">${escHtml(p.label)}</text>` : ''}
+  </g>`;
+  return `<div class="village-map">
+    <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
+    <svg viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
+  </div>`;
+}
+
+function sizeVillage() {
+  document.querySelector('.village-map').style.width = `${VILLAGE_WIDTHS[villageZoom]}px`;
+  document.getElementById('village-smaller').setAttribute('aria-disabled', villageZoom === 0);
+  document.getElementById('village-larger').setAttribute('aria-disabled', villageZoom === VILLAGE_WIDTHS.length - 1);
+}
+
+// Scrolls a point of the picture to the middle of the view, or of the part
+// `below` leaves uncovered (a card along the bottom of a phone).
+function centreVillageOn(x, y, below = 0) {
+  const view = document.getElementById('village-view');
+  const scale = VILLAGE_WIDTHS[villageZoom] / VILLAGE_MAP.width;
+  view.scrollLeft = x * scale - view.clientWidth / 2;
+  view.scrollTop = y * scale - (view.clientHeight - below) / 2;
+}
+
+function zoomVillage(by) {
+  const view = document.getElementById('village-view');
+  const scale = VILLAGE_WIDTHS[villageZoom] / VILLAGE_MAP.width;
+  const x = (view.scrollLeft + view.clientWidth / 2) / scale;
+  const y = (view.scrollTop + view.clientHeight / 2) / scale;
+  villageZoom = clampNum(villageZoom + by, 0, VILLAGE_WIDTHS.length - 1);
+  sizeVillage();
+  centreVillageOn(x, y);
+}
+
+// ── A place's card ────────────────────────────────────────────────
+function openVillagePlace(id) {
+  const place = VILLAGE_PLACES.find(p => p.id === id);
+  if (!place) return;
+  const card = document.getElementById('village-card');
+  // Only the people this visitor's party has met.
+  const met = metCodexIds('npc');
+  const people = (place.people || []).filter(p => met.includes(p));
+  const { action } = place;
+  card.innerHTML = `<button class="book-close" data-action="closeVillagePlace" title="Close" aria-label="Close">✕</button>
+    <h2>${escHtml(place.name)}</h2>
+    <p>${escHtml(place.text)}</p>
+    ${action ? `<button class="wm-track-btn" data-action="${escAttr(action.do)}">${escHtml(action.label)}</button>` : ''}
+    ${people.length ? `<div class="village-people">${people.map(villagePersonHtml).join('')}</div>` : ''}`;
+  card.hidden = false;
+  card.scrollTop = 0;
+  card.setAttribute('aria-label', place.name);
+  markVillagePlace(id);
+  card.focus({ preventScroll: true });
+  // On a phone the card covers the bottom of the map: keep the place above it.
+  const spot = document.querySelector('.village-place.current path').getBoundingClientRect();
+  if (card.getBoundingClientRect().left === 0 && spot.bottom > card.getBoundingClientRect().top) {
+    const view = document.getElementById('village-view').getBoundingClientRect();
+    document.getElementById('village-view').scrollTop += spot.top + spot.height / 2 - (view.top + card.getBoundingClientRect().top) / 2;
+  }
+}
+
+function villagePersonHtml(id) {
+  const image = visiblePortrait(NPCS[id]);
+  return `<button class="village-person" data-npc="${escAttr(id)}">${image ? `<img src="${escAttr(image)}" alt="">` : ''}${escHtml(NPCS[id].name)}</button>`;
+}
+
+// Whether there was a card to close.
+function closeVillagePlace() {
+  const card = document.getElementById('village-card');
+  if (card.hidden) return false;
+  const place = document.querySelector('.village-place.current');
+  card.hidden = true;
+  markVillagePlace(null);
+  place?.focus({ preventScroll: true });
+  return true;
+}
+
+function markVillagePlace(id) {
+  document.querySelectorAll('.village-place').forEach(g => g.classList.toggle('current', g.dataset.place === id));
+}
+
+// ── Mouse and keyboard ────────────────────────────────────────────
+// Touch scrolls the map by itself; a mouse drags it. A drag that ends on a
+// place isn't a click on it.
+(() => {
+  const view = document.getElementById('village-view');
+  let drag = null;
+  let dragged = false;
+  view.addEventListener('pointerdown', e => {
+    dragged = false;
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!dragged && Math.hypot(dx, dy) < 5) return;
+    dragged = true;
+    view.classList.add('dragging');
+    view.scrollLeft = drag.left - dx;
+    view.scrollTop = drag.top - dy;
+  });
+  const drop = () => { drag = null; view.classList.remove('dragging'); };
+  window.addEventListener('pointerup', drop);
+  window.addEventListener('pointercancel', drop);
+  view.addEventListener('click', e => {
+    if (dragged) { dragged = false; e.stopPropagation(); }
+    else if (!e.target.closest('.village-place')) closeVillagePlace();
+  });
+  // The places aren't real buttons, so Enter and Space need a hand.
+  view.addEventListener('keydown', e => {
+    const place = e.target.closest?.('.village-place');
+    if (!place || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    openVillagePlace(place.dataset.place);
+  });
+})();
 
 // ─── src/js/route.js ────────────────────────────────────────────────
 // The party's route (👣): the way the visitor's party travelled across
@@ -12677,6 +13859,20 @@ const ACTIONS = {
   copyStepLink: el => copyCodexLink(el, 'chronicle', 'Copied ✓'),
   textSmaller: () => changeTextSize(-1),
   textLarger: () => changeTextSize(1),
+  openBookshop: () => openBookshop(),
+  closeBookshop: () => closeBookshop(),
+  openVillage: () => openVillage(),
+  closeVillage: () => closeVillage(),
+  openVillagePlace: el => openVillagePlace(el.dataset.place),
+  closeVillagePlace: () => closeVillagePlace(),
+  villageSmaller: () => zoomVillage(-1),
+  villageLarger: () => zoomVillage(1),
+  openBook: el => openBook(el.dataset.book),
+  closeBook: () => closeBook(),
+  pageBack: () => turnPage(-1),
+  pageOn: () => turnPage(1),
+  bookSmaller: () => zoomBook(-1),
+  bookLarger: () => zoomBook(1),
   closePanel: () => closePanel(),
   closeSpeciesPanel: () => closeSpeciesPanel(),
   closeNpcPanel: () => closeNpcPanel(),
@@ -12726,7 +13922,8 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: a secondary
+// Escape unwinds one layer at a time, top-most first: a book, the
+// bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
 // the lore panel; the Chronicle's chapter list; the Codex; the walk along
@@ -12734,12 +13931,18 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
-  if (isOpen('creature-panel')) {
+  if (isOpen('book-reader')) {
+    closeBook();
+  } else if (isOpen('bookshop')) {
+    closeBookshop();
+  } else if (isOpen('creature-panel')) {
     closeCreaturePanel();
   } else if (isOpen('npc-panel')) {
     closeNpcPanel();
   } else if (isOpen('species-panel')) {
     closeSpeciesPanel();
+  } else if (isOpen('village')) {
+    if (!closeVillagePlace()) closeVillage();
   } else if (isOpen('index-popover')) {
     closeIndex();
     focusIndexOrigin();
@@ -12783,7 +13986,7 @@ document.addEventListener('pointerdown', e => {
 // top-most open panel or the Codex, laid out as plain pages — see the
 // PRINTING section of styles.css, keyed off body[data-print]. With
 // nothing open, the browser's default printout is left alone.
-const PRINT_LAYERS = ['creature-panel', 'npc-panel', 'species-panel', 'lore-panel', 'codex'];
+const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'village', 'lore-panel', 'codex'];
 
 // Marks what to print, and switches its lazy-loaded pictures to load now —
 // otherwise any the reader never scrolled to would print as blanks.

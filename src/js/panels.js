@@ -44,7 +44,13 @@ function updatePanelInertness() {
   const codex = isPanelOpen('codex');
   const secondary = SECONDARY_PANELS.some(kind => isPanelOpen(`${kind}-panel`));
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.inert = value; };
-  set('lore-panel', !lore || secondary);
+  const shop = isPanelOpen('bookshop');
+  const book = isPanelOpen('book-reader');
+  const village = isPanelOpen('village');
+  set('book-reader', !book);
+  set('bookshop', !shop || book);
+  set('village', !village || secondary || shop);
+  set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
   SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
   set('map-wrapper', lore || codex || secondary);
@@ -103,6 +109,9 @@ function closePanel() {
   document.getElementById('lore-panel').classList.remove('open');
   document.getElementById('overlay').classList.remove('show');
   hideProvinceReveal(getActiveMapKey());
+  closeBook();
+  closeBookshop();
+  closeVillage();
   closeSpeciesPanel();
   closeNpcPanel();
   closeCreaturePanel();
@@ -445,7 +454,7 @@ function buildWMContent(id, label) {
     <div class="panel-title">${displayLabel}</div>
     ${topImagesHtml}
     <div class="panel-divider"></div>
-    ${locked ? '' : trackButtonHtml(id)}
+    ${locked ? '' : trackButtonHtml(id) + villageButtonsHtml(id)}
     ${teaserHtml}
     ${passwordSection.html}
   `;
