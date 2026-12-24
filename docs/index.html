@@ -2004,14 +2004,12 @@
   }
   .village-place:focus-visible path, .village-place.current path { fill: rgba(255,206,110,0.35); stroke: #ffe2a0; }
   .village-place:focus-visible text, .village-place.current text { fill: #7a120c; stroke: #f0dca8; stroke-opacity: 1; }
-  /* The village at night (js/villagenight.js): panes, lanterns, and names
+  /* The village at night (js/villagenight.js): panes, candles, and names
      written in light instead of ink. */
   .village-night { pointer-events: none; }
   [data-lighting="day"] .village-night { display: none; }
   .village-windows { opacity: 0; fill: #ffd27a; }
   .village-bars { fill: none; stroke: #5a3208; stroke-width: 1; }
-  .village-post { fill: #0c0906; stroke: #0c0906; stroke-width: 2.2; stroke-linecap: round; }
-  .village-flame { opacity: 0; fill: #ffe6a6; }
   .village-places { z-index: 4; }
   body:not([data-lighting="day"]) .village-place text { fill: #ecdcb0; stroke: #120d08; stroke-opacity: 0.72; stroke-width: 6px; }
   @media (hover: hover) { body:not([data-lighting="day"]) .village-place:hover text { fill: #ffe9a8; stroke-opacity: 0.95; } }
@@ -6971,24 +6969,6 @@ const VILLAGE_LIGHTS = [
         10,
         0
       ]
-    ],
-    "lamps": [
-      [
-        377,
-        612
-      ],
-      [
-        427,
-        588
-      ],
-      [
-        368,
-        418
-      ],
-      [
-        410,
-        408
-      ]
     ]
   },
   {
@@ -7003,18 +6983,12 @@ const VILLAGE_LIGHTS = [
         0
       ]
     ],
-    "lamps": []
+    "color": "#ff2a1a"
   },
   {
     "of": "The Abandoned Church",
     "lit": "church",
     "windows": [],
-    "lamps": [
-      [
-        196,
-        1018
-      ]
-    ],
     "candles": [
       [
         213,
@@ -7135,20 +7109,6 @@ const VILLAGE_LIGHTS = [
         8,
         -3
       ]
-    ],
-    "lamps": [
-      [
-        745,
-        1378
-      ],
-      [
-        596,
-        1462
-      ],
-      [
-        742,
-        1470
-      ]
     ]
   },
   {
@@ -7176,12 +7136,6 @@ const VILLAGE_LIGHTS = [
         5,
         -2
       ]
-    ],
-    "lamps": [
-      [
-        556,
-        1398
-      ]
     ]
   },
   {
@@ -7208,12 +7162,6 @@ const VILLAGE_LIGHTS = [
         6,
         6,
         2
-      ]
-    ],
-    "lamps": [
-      [
-        706,
-        1570
       ]
     ]
   },
@@ -7248,12 +7196,6 @@ const VILLAGE_LIGHTS = [
         7,
         7,
         -3
-      ]
-    ],
-    "lamps": [
-      [
-        884,
-        1176
       ]
     ]
   },
@@ -7324,16 +7266,6 @@ const VILLAGE_LIGHTS = [
         9,
         -2
       ]
-    ],
-    "lamps": [
-      [
-        905,
-        1432
-      ],
-      [
-        1000,
-        1430
-      ]
     ]
   },
   {
@@ -7354,8 +7286,7 @@ const VILLAGE_LIGHTS = [
         13,
         -2
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "Morgan's Apothecary Shop",
@@ -7389,12 +7320,6 @@ const VILLAGE_LIGHTS = [
         5,
         -1
       ]
-    ],
-    "lamps": [
-      [
-        338,
-        1454
-      ]
     ]
   },
   {
@@ -7421,12 +7346,6 @@ const VILLAGE_LIGHTS = [
         7,
         8,
         -3
-      ]
-    ],
-    "lamps": [
-      [
-        690,
-        1122
       ]
     ]
   },
@@ -7462,12 +7381,6 @@ const VILLAGE_LIGHTS = [
         5,
         0
       ]
-    ],
-    "lamps": [
-      [
-        612,
-        1236
-      ]
     ]
   },
   {
@@ -7495,12 +7408,6 @@ const VILLAGE_LIGHTS = [
         16,
         -1
       ]
-    ],
-    "lamps": [
-      [
-        1170,
-        1010
-      ]
     ]
   },
   {
@@ -7527,12 +7434,6 @@ const VILLAGE_LIGHTS = [
         6,
         7,
         -3
-      ]
-    ],
-    "lamps": [
-      [
-        1186,
-        1228
       ]
     ]
   },
@@ -7568,12 +7469,6 @@ const VILLAGE_LIGHTS = [
         6,
         -4
       ]
-    ],
-    "lamps": [
-      [
-        800,
-        1118
-      ]
     ]
   },
   {
@@ -7601,12 +7496,6 @@ const VILLAGE_LIGHTS = [
         5,
         3
       ]
-    ],
-    "lamps": [
-      [
-        442,
-        1562
-      ]
     ]
   },
   {
@@ -7626,12 +7515,6 @@ const VILLAGE_LIGHTS = [
         7,
         8,
         3
-      ]
-    ],
-    "lamps": [
-      [
-        252,
-        1416
       ]
     ]
   },
@@ -7674,12 +7557,6 @@ const VILLAGE_LIGHTS = [
         10,
         0
       ]
-    ],
-    "lamps": [
-      [
-        255,
-        1242
-      ]
     ]
   },
   {
@@ -7707,12 +7584,6 @@ const VILLAGE_LIGHTS = [
         8,
         -2
       ]
-    ],
-    "lamps": [
-      [
-        740,
-        1068
-      ]
     ]
   },
   {
@@ -7739,12 +7610,6 @@ const VILLAGE_LIGHTS = [
         4,
         9,
         -2
-      ]
-    ],
-    "lamps": [
-      [
-        990,
-        978
       ]
     ]
   },
@@ -7780,12 +7645,6 @@ const VILLAGE_LIGHTS = [
         6,
         -5
       ]
-    ],
-    "lamps": [
-      [
-        1134,
-        1762
-      ]
     ]
   },
   {
@@ -7820,12 +7679,6 @@ const VILLAGE_LIGHTS = [
         6,
         0
       ]
-    ],
-    "lamps": [
-      [
-        376,
-        1228
-      ]
     ]
   },
   {
@@ -7846,8 +7699,7 @@ const VILLAGE_LIGHTS = [
         6,
         -2
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -7873,12 +7725,6 @@ const VILLAGE_LIGHTS = [
         5,
         7,
         -2
-      ]
-    ],
-    "lamps": [
-      [
-        1092,
-        1012
       ]
     ]
   },
@@ -7921,12 +7767,6 @@ const VILLAGE_LIGHTS = [
         7,
         -4
       ]
-    ],
-    "lamps": [
-      [
-        1166,
-        1148
-      ]
     ]
   },
   {
@@ -7947,8 +7787,7 @@ const VILLAGE_LIGHTS = [
         7,
         -4
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -7967,12 +7806,6 @@ const VILLAGE_LIGHTS = [
         4,
         7,
         -2
-      ]
-    ],
-    "lamps": [
-      [
-        1108,
-        812
       ]
     ]
   },
@@ -8015,12 +7848,6 @@ const VILLAGE_LIGHTS = [
         6,
         -4
       ]
-    ],
-    "lamps": [
-      [
-        1066,
-        1378
-      ]
     ]
   },
   {
@@ -8047,12 +7874,6 @@ const VILLAGE_LIGHTS = [
         4,
         7,
         0
-      ]
-    ],
-    "lamps": [
-      [
-        1194,
-        1370
       ]
     ]
   },
@@ -8081,8 +7902,7 @@ const VILLAGE_LIGHTS = [
         8,
         0
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8109,12 +7929,6 @@ const VILLAGE_LIGHTS = [
         8,
         -1
       ]
-    ],
-    "lamps": [
-      [
-        1172,
-        1474
-      ]
     ]
   },
   {
@@ -8135,8 +7949,7 @@ const VILLAGE_LIGHTS = [
         8,
         -4
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8155,12 +7968,6 @@ const VILLAGE_LIGHTS = [
         6,
         7,
         -3
-      ]
-    ],
-    "lamps": [
-      [
-        1284,
-        1552
       ]
     ]
   },
@@ -8181,12 +7988,6 @@ const VILLAGE_LIGHTS = [
         7,
         7,
         -3
-      ]
-    ],
-    "lamps": [
-      [
-        1178,
-        1532
       ]
     ]
   },
@@ -8222,12 +8023,6 @@ const VILLAGE_LIGHTS = [
         7,
         -3
       ]
-    ],
-    "lamps": [
-      [
-        1222,
-        1606
-      ]
     ]
   },
   {
@@ -8241,8 +8036,7 @@ const VILLAGE_LIGHTS = [
         6,
         3
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8262,8 +8056,7 @@ const VILLAGE_LIGHTS = [
         7,
         -4
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8282,12 +8075,6 @@ const VILLAGE_LIGHTS = [
         8,
         6,
         -4
-      ]
-    ],
-    "lamps": [
-      [
-        990,
-        1552
       ]
     ]
   },
@@ -8316,12 +8103,6 @@ const VILLAGE_LIGHTS = [
         6,
         2
       ]
-    ],
-    "lamps": [
-      [
-        738,
-        1652
-      ]
     ]
   },
   {
@@ -8348,12 +8129,6 @@ const VILLAGE_LIGHTS = [
         5,
         7,
         -2
-      ]
-    ],
-    "lamps": [
-      [
-        836,
-        1662
       ]
     ]
   },
@@ -8382,8 +8157,7 @@ const VILLAGE_LIGHTS = [
         4,
         -3
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8402,12 +8176,6 @@ const VILLAGE_LIGHTS = [
         6,
         6,
         2
-      ]
-    ],
-    "lamps": [
-      [
-        338,
-        1802
       ]
     ]
   },
@@ -8436,12 +8204,6 @@ const VILLAGE_LIGHTS = [
         8,
         -3
       ]
-    ],
-    "lamps": [
-      [
-        424,
-        1752
-      ]
     ]
   },
   {
@@ -8469,8 +8231,7 @@ const VILLAGE_LIGHTS = [
         6,
         2
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8490,8 +8251,7 @@ const VILLAGE_LIGHTS = [
         6,
         0
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8517,12 +8277,6 @@ const VILLAGE_LIGHTS = [
         4,
         7,
         -2
-      ]
-    ],
-    "lamps": [
-      [
-        740,
-        1746
       ]
     ]
   },
@@ -8565,12 +8319,6 @@ const VILLAGE_LIGHTS = [
         7,
         -2
       ]
-    ],
-    "lamps": [
-      [
-        880,
-        1790
-      ]
     ]
   },
   {
@@ -8590,12 +8338,6 @@ const VILLAGE_LIGHTS = [
         7,
         7,
         -3
-      ]
-    ],
-    "lamps": [
-      [
-        896,
-        1938
       ]
     ]
   },
@@ -8617,8 +8359,7 @@ const VILLAGE_LIGHTS = [
         7,
         -3
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8631,8 +8372,7 @@ const VILLAGE_LIGHTS = [
         5,
         3
       ]
-    ],
-    "lamps": []
+    ]
   },
   {
     "of": "A home",
@@ -8651,39 +8391,6 @@ const VILLAGE_LIGHTS = [
         6,
         6,
         -2
-      ]
-    ],
-    "lamps": [
-      [
-        478,
-        1524
-      ]
-    ]
-  },
-  {
-    "of": "The square",
-    "lit": "street",
-    "windows": [],
-    "lamps": [
-      [
-        668,
-        1212
-      ],
-      [
-        795,
-        1185
-      ],
-      [
-        604,
-        914
-      ],
-      [
-        612,
-        560
-      ],
-      [
-        868,
-        690
       ]
     ]
   }
@@ -11919,13 +11626,14 @@ function hourNow(date = new Date()) {
 }
 
 // ── Choosing ───────────────────────────────────────────────────
-// `chosenHour` is what the visitor picked: 'now' (follow their own time of
-// day), one of the hours, or 'day' — the maps exactly as drawn, with no
-// lighting at all. It's remembered between visits. `lightingMode` is what
-// that comes to at the moment: an hour, or 'day'.
+// `chosenHour` is what the visitor picked: one of the hours (midnight, until
+// they choose), 'now' (follow their own time of day), or 'day' — the maps
+// exactly as drawn, with no lighting at all. It's remembered between visits.
+// `lightingMode` is what that comes to at the moment: an hour, or 'day'.
 const HOUR_STORAGE_KEY = 'druskenvald_hour';
 const LEGACY_LIGHTING_STORAGE_KEYS = ['druskenvald_lighting_mode', 'druskenvald_light_mode'];
-let chosenHour = 'now';
+const FIRST_HOUR = 'midnight';
+let chosenHour = FIRST_HOUR;
 let lightingMode = 'midnight';
 let lightModeOn = false; // true in 'day', when the render loop pauses
 
@@ -11940,7 +11648,7 @@ function restoreLightMode() {
 }
 
 function chooseHour(hour) {
-  chosenHour = hour === 'day' || HOURS[hour] ? hour : 'now';
+  chosenHour = hour === 'day' || hour === 'now' || HOURS[hour] ? hour : FIRST_HOUR;
   applyHour();
   updateClock();
 }
@@ -17101,11 +16809,11 @@ function shedFeathers() {
 
 // ─── src/js/villagenight.js ─────────────────────────────────────────
 // The village map in the dark: windows that light up and go out with the
-// hours, lanterns in front of the houses, smoke from the chimneys and sparks
+// hours, candles in the church, smoke from the chimneys and sparks
 // at the smithy. The houses are VILLAGE_LIGHTS in data/village-lights.json.
 //
 // The darkness and the glows are drawn by the night lighting
-// (js/lighting.js), as on the other maps; the panes and the lantern posts
+// (js/lighting.js), as on the other maps; the panes and the candles
 // are a drawing laid over it, so that they stay sharp.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
@@ -17129,9 +16837,6 @@ const VILLAGE_LIT = {
   attic: ['nightfall', 'evening', 'midnight', 'witching'],
   church: ['nightfall', 'evening', 'midnight'],
 };
-// The lamplighter puts out every other lantern at midnight, and the rest
-// before the witching hour.
-const VILLAGE_LAMPS_LIT = [['nightfall', 'evening', 'midnight'], ['nightfall', 'evening']];
 
 // Every light on the village map: a house's windows share a `group`, which
 // comes on and goes out as one, a little before or after its neighbours.
@@ -17139,7 +16844,6 @@ const villageGroups = [];
 
 function buildVillageLights() {
   const lights = [];
-  let lamps = 0;
   const group = lit => {
     const g = { lit, on: 0, wait: Math.random() * 3.5, el: null };
     villageGroups.push(g);
@@ -17150,15 +16854,10 @@ function buildVillageLights() {
     if (house.windows.length || candles.length) {
       house.group = group(VILLAGE_LIT[house.lit]);
       house.windows.forEach(([x, y, w, h]) => lights.push({
-        name: 'Window', x, y, r: 13 + (w + h) / 3, tier: 'flavor', color: '#ffbe5a', group: house.group, tintExempt: true,
+        name: 'Window', x, y, r: 19 + (w + h) / 3, tier: 'flavor', color: house.color || '#ffb248', strong: !!house.color, group: house.group, tintExempt: true,
       }));
       candles.forEach(([x, y]) => lights.push({ name: 'Candle', x, y: y - 5, r: 25, tier: 'flavor', color: '#ffb347', group: house.group, tintExempt: true }));
     }
-    house.lampGroups = house.lamps.map(([x, y]) => {
-      const g = group(VILLAGE_LAMPS_LIT[lamps++ % 2]);
-      lights.push({ name: 'Lamp', x, y: y - 20, r: 46, tier: 'minor', color: '#ffb347', group: g, tintExempt: true });
-      return g;
-    });
   });
   return lights;
 }
@@ -17188,16 +16887,12 @@ function windowBars([x, y, w, h, slope]) {
 
 function villageNightHtml() {
   const { width, height } = VILLAGE_MAP;
-  const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows" data-group="${villageGroups.indexOf(house.group)}">
+  const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows"${house.color ? ` style="fill:${escAttr(house.color)}"` : ''} data-group="${villageGroups.indexOf(house.group)}">
     <path d="${house.windows.map(windowPath).join('')}"/><path class="village-bars" d="${house.windows.map(windowBars).join('')}"/>
     ${(house.candles || []).map(([x, y]) => `<path d="M${x - 1.5},${y}V${y - 5}H${x + 1.5}V${y}Z M${x},${y - 11}Q${x + 3.5},${y - 6} ${x},${y - 5.5}Q${x - 3.5},${y - 6} ${x},${y - 11}Z"/>`).join('')}
   </g>`);
-  const lamps = VILLAGE_LIGHTS.flatMap(house => house.lamps.map(([x, y], i) => `<g class="village-lamp" transform="translate(${x} ${y})">
-    <path class="village-post" d="M0,0V-15M-4,0H4M-3.5,-15H3.5M-3,-25L0,-29L3,-25Z"/>
-    <path class="village-flame" data-group="${villageGroups.indexOf(house.lampGroups[i])}" d="M-3,-25H3L2.4,-15.5H-2.4Z"/>
-  </g>`));
   return `<canvas id="village-lighting-canvas" width="${Math.round(width * LIGHTING_RESOLUTION)}" height="${Math.round(height * LIGHTING_RESOLUTION)}"></canvas>
-    <svg class="village-night" viewBox="0 0 ${width} ${height}" aria-hidden="true">${houses.join('')}${lamps.join('')}</svg>
+    <svg class="village-night" viewBox="0 0 ${width} ${height}" aria-hidden="true">${houses.join('')}</svg>
     <div class="map-sky" aria-hidden="true"><div id="village-sky"></div></div>`;
 }
 
@@ -17229,7 +16924,7 @@ function updateVillageLights(t) {
   });
 }
 
-// Windows burn steadily, lanterns and candles like any other flame.
+// Windows burn steadily, candles like any other flame.
 function villageLightLevel(light, t) {
   if (light.name === 'Window' && prefersReducedMotion()) return light.group.on * 0.93;
   if (light.name === 'Window') return light.group.on * (0.93 + 0.05 * Math.sin(t * 1.1 + light.x));
@@ -17252,8 +16947,8 @@ function drawVillageSpecks(ctx, t) {
   // The warmth of each light, on top of the darkness it has cleared.
   MAP_LAYERS.village.lights.forEach(light => {
     if (light._level < 0.02 || light.glow) return; // (not an easter egg's)
-    const lamp = light.name === 'Lamp';
-    drawSpeck(ctx, glowSprite(60, lamp ? '255,150,50' : '255,178,72', DARK_GLOW_STOPS), light.x, light.y, lamp ? 74 : light.r * 1.7, (lamp ? 0.34 : 0.4) * light._level);
+    const { r, g, b } = light._rgb;
+    drawSpeck(ctx, glowSprite(60, `${r},${g},${b}`, DARK_GLOW_STOPS), light.x, light.y, light.r * 1.7, (light.strong ? 0.6 : 0.3) * light._level);
   });
   if (prefersReducedMotion()) return;
 

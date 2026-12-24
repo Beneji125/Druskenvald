@@ -24,13 +24,14 @@ function hourNow(date = new Date()) {
 }
 
 // ── Choosing ───────────────────────────────────────────────────
-// `chosenHour` is what the visitor picked: 'now' (follow their own time of
-// day), one of the hours, or 'day' — the maps exactly as drawn, with no
-// lighting at all. It's remembered between visits. `lightingMode` is what
-// that comes to at the moment: an hour, or 'day'.
+// `chosenHour` is what the visitor picked: one of the hours (midnight, until
+// they choose), 'now' (follow their own time of day), or 'day' — the maps
+// exactly as drawn, with no lighting at all. It's remembered between visits.
+// `lightingMode` is what that comes to at the moment: an hour, or 'day'.
 const HOUR_STORAGE_KEY = 'druskenvald_hour';
 const LEGACY_LIGHTING_STORAGE_KEYS = ['druskenvald_lighting_mode', 'druskenvald_light_mode'];
-let chosenHour = 'now';
+const FIRST_HOUR = 'midnight';
+let chosenHour = FIRST_HOUR;
 let lightingMode = 'midnight';
 let lightModeOn = false; // true in 'day', when the render loop pauses
 
@@ -45,7 +46,7 @@ function restoreLightMode() {
 }
 
 function chooseHour(hour) {
-  chosenHour = hour === 'day' || HOURS[hour] ? hour : 'now';
+  chosenHour = hour === 'day' || hour === 'now' || HOURS[hour] ? hour : FIRST_HOUR;
   applyHour();
   updateClock();
 }

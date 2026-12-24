@@ -287,6 +287,8 @@ function checkNight() {
     const seen = HOUR_KEYS.map(hour => { chooseHour(hour); veilNow = null; return darkness(key, 1); });
     if (new Set(seen).size !== seen.length || !(Math.min(...seen) > 0)) problems.push(`clock: the hours look alike on ${key}`);
   }
+  chooseHour(null);
+  if (chosenHour !== 'midnight') problems.push(`clock: a first visit starts at ${chosenHour}, not midnight`);
   chooseHour('midnight'); // the rest needs a dark hour, whatever time it is
   veilNow = null;
   const quiet = () => [gust, headlightFault, lightning].forEach(e => { e.at = Infinity; });
@@ -678,7 +680,7 @@ async function checkVillage(browser, base) {
     await expectLayers('Escape from a card', 'village,lore-panel');
     if (!await page.evaluate(() => document.getElementById('village-card').hidden)) problem(`${size}: Escape leaves the card open`);
     // The clock opens over the map, closes with Escape and Back, and each
-    // hour lights its own windows and lanterns; as drawn, none.
+    // hour lights its own windows; as drawn, none.
     await press('#village-zoom .clock-btn');
     await page.waitForTimeout(400);
     if (!await page.evaluate(() => isPanelOpen('clock'))) problem(`${size}: the clock doesn't open`);
@@ -712,7 +714,7 @@ async function checkVillage(browser, base) {
         villageHour = null; // at once, without the wait of each house
         renderLightingForLayer('village', 100);
         const wrong = villageGroups.filter(g => !g.el || +g.el.style.opacity !== (g.lit.includes(hour) ? 1 : 0));
-        if (wrong.length) bad.push(`${wrong.length} houses or lanterns are wrong at ${hour}`);
+        if (wrong.length) bad.push(`${wrong.length} houses are wrong at ${hour}`);
         if (!villageGroups.some(g => g.on)) bad.push(`nothing is lit at ${hour}`);
         if (hour === 'witching') {
           const awake = VILLAGE_LIGHTS.filter(h => ['attic', 'bakery'].includes(h.lit)).map(h => h.group);

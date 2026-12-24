@@ -37,7 +37,7 @@ src/              Source files that get combined into docs/index.html
     reading.js       the Chronicle's chapter bar, and the text size setting
     bookshop.js      the village's antique bookstore: the shelf and reader
     village.js       the clickable map of Wickermoor Village
-    villagenight.js  its lit windows, lanterns and smoke, hour by hour
+    villagenight.js  its lit windows, candles and smoke, hour by hour
     eggs.js          the maps' easter eggs
     route.js         the party's route on the Wickermoor map (👣)
     ambient.js       atmosphere: the moving title screen, blinking eyes and
@@ -54,7 +54,7 @@ src/              Source files that get combined into docs/index.html
     bestiary.json        the Codex's creatures (text, images, who's met them)
     books.json           the books in the village's antique bookstore
     village.json         the places on the map of Wickermoor Village
-    village-lights.json  the windows and lanterns on it, for the dark
+    village-lights.json  the windows and candles on it, for the dark
     eggs.json            the maps' easter eggs
     hotspots.json        map hotspot shapes + settlement light positions
 
@@ -131,10 +131,10 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
   story text doesn't name link to the place they're filed under instead,
   if the visitor has unlocked it. (For the GM the links open the Chronicle
   of the group it's showing.)
-- **Lighting:** the maps follow the six hours of Druskenvald, by the
-  visitor's own time of day. The clock button opens the realm's clock,
-  where any hour can be picked, or the map as drawn (no darkness); the
-  choice is remembered. In Wickermoor Village the windows, lanterns and
+- **Lighting:** the maps have the light of the six hours of Druskenvald,
+  starting at midnight. The clock button opens the realm's clock, where any
+  hour can be picked, the visitor's own time of day, or the map as drawn (no
+  darkness); the choice is remembered. In Wickermoor Village the windows and
   chimneys come and go with the hours.
 - **Atmosphere:** embers, mist and glowing eyes on the title screen; at
   all hours but "as drawn" the maps' eyes blink and a crow sometimes crosses the moon;
@@ -210,8 +210,8 @@ person to the next.
 
 Its lights are in `src/data/village-lights.json`: for each house, `lit` (when
 its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
-`windows` as `[x, y, width, height, slope]` and the `lamps` in front of it as
-`[x, y]`, and any `candles` standing in the open. Some places are left dark on
+`windows` as `[x, y, width, height, slope]`, any `candles` standing in the open
+as `[x, y]`, and a `color` if its light isn't the usual one. Some places are left dark on
 purpose, and in the witching hour only the bakery and the Crooked House's attic are lit.
 
 ## Easter eggs on the maps
