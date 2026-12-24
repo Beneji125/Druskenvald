@@ -14,10 +14,22 @@ function villageButtonsHtml(id) {
 }
 
 // ── The map ───────────────────────────────────────────────────────
-// It opens with the whole map in view; these are the widths, in pixels, it
-// can be enlarged to from there.
-const VILLAGE_WIDTHS = [900, 1200, 1500, 2100];
+// It can be drawn at any width from the whole map in view to this, in pixels.
+const VILLAGE_WIDEST = 2100;
+const VILLAGE_ZOOM_STEP = 1.35; // one press of + or −
 let villageWidth = 0; // 0: the whole map, however large that is on this screen
+
+// It opens on the part with the houses: these rows of the picture. A narrow
+// screen would show too little of them side by side at that size, so there
+// the map is only as large as it takes to fill the screen.
+const VILLAGE_HOUSES = { top: 790, bottom: 1985, middle: 760 };
+function villageOpeningWidth() {
+  const view = document.getElementById('village-view');
+  const { width, height } = VILLAGE_MAP;
+  const houses = view.offsetHeight * width / (VILLAGE_HOUSES.bottom - VILLAGE_HOUSES.top);
+  const filling = Math.max(view.offsetWidth, view.offsetHeight * width / height);
+  return Math.min(houses, filling, VILLAGE_WIDEST);
+}
 
 function openVillage() {
   const view = document.getElementById('village-view');
@@ -30,8 +42,9 @@ function openVillage() {
   villageHour = null; // no lighting up one by one on the way in
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
-  villageWidth = 0;
+  villageWidth = villageOpeningWidth();
   sizeVillage();
+  centreVillageOn(VILLAGE_HOUSES.middle, (VILLAGE_HOUSES.top + VILLAGE_HOUSES.bottom) / 2);
   afterPanelOpened('village', view, wasOpen);
   syncUrl();
 }
@@ -71,7 +84,7 @@ function villageScale() {
 function sizeVillage() {
   document.querySelector('.village-map').style.width = `${villageWidth || villageFit()}px`;
   document.getElementById('village-smaller').setAttribute('aria-disabled', !villageWidth);
-  document.getElementById('village-larger').setAttribute('aria-disabled', villageWidth === VILLAGE_WIDTHS[VILLAGE_WIDTHS.length - 1]);
+  document.getElementById('village-larger').setAttribute('aria-disabled', villageWidth === VILLAGE_WIDEST);
   fitVillageNames();
 }
 
@@ -80,8 +93,12 @@ function sizeVillage() {
 // until the map is enlarged (the place itself can still be picked).
 const VILLAGE_NAME_SIZE = 27; // in the picture's own pixels
 const VILLAGE_NAME_LEAST = 11;
+let villageNameSize = 0;
 function fitVillageNames() {
   const size = Math.max(VILLAGE_NAME_SIZE, VILLAGE_NAME_LEAST / villageScale());
+  // From this size up they're all shown: nothing to work out again.
+  if (size === VILLAGE_NAME_SIZE && villageNameSize === size) return;
+  villageNameSize = size;
   const shown = [];
   // The bookstore, where there's something to do, goes before the rest.
   const doors = new Set(VILLAGE_PLACES.filter(p => p.action).map(p => p.id));
@@ -105,31 +122,49 @@ function centreVillageOn(x, y) {
   view.scrollTop = y * scale - view.clientHeight / 2;
 }
 
-// Enlarges or shrinks the map by a step, around the picked place or else
+// The point of the picture at a point of the window.
+function villagePointAt(clientX, clientY) {
+  const map = document.querySelector('.village-map').getBoundingClientRect();
+  return { x: (clientX - map.left) / villageScale(), y: (clientY - map.top) / villageScale() };
+}
+
+function setVillageWidth(width) {
+  villageWidth = width <= villageFit() * 1.02 ? 0 : Math.min(width, VILLAGE_WIDEST);
+  sizeVillage();
+}
+
+// Enlarges or shrinks the map by some steps, around the picked place or else
 // the middle of the view.
 function zoomVillage(by) {
   const view = document.getElementById('village-view');
-  const map = document.querySelector('.village-map').getBoundingClientRect();
   const { left, top } = view.getBoundingClientRect();
-  const old = villageScale();
-  let x = (left + view.clientWidth / 2 - map.left) / old;
-  let y = (top + view.clientHeight / 2 - map.top) / old;
+  let { x, y } = villagePointAt(left + view.clientWidth / 2, top + view.clientHeight / 2);
   const picked = document.querySelector('.village-place.current path')?.getBBox();
   if (picked && picked.width < VILLAGE_MAP.width / 2) { // not the homes, all over the village
     x = picked.x + picked.width / 2;
     y = picked.y + picked.height / 2;
   }
-  const widths = [0, ...VILLAGE_WIDTHS.filter(w => w > villageFit() * 1.1)];
-  villageWidth = widths[clampNum(widths.indexOf(villageWidth) + by, 0, widths.length - 1)];
-  sizeVillage();
+  setVillageWidth((villageWidth || villageFit()) * VILLAGE_ZOOM_STEP ** by);
   centreVillageOn(x, y);
   clearOfVillageCard();
 }
 
+// The mouse wheel, or a pinch on a trackpad, zooms as on the other maps:
+// what's under the pointer stays there. (Sideways scrolling still scrolls.)
+document.getElementById('village-view').addEventListener('wheel', e => {
+  if (!e.deltaY || (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
+  e.preventDefault();
+  const view = document.getElementById('village-view');
+  const { x, y } = villagePointAt(e.clientX, e.clientY);
+  setVillageWidth((villageWidth || villageFit()) * wheelZoomFactor(e));
+  const now = document.querySelector('.village-map').getBoundingClientRect();
+  view.scrollLeft += now.left + x * villageScale() - e.clientX;
+  view.scrollTop += now.top + y * villageScale() - e.clientY;
+}, { passive: false });
+
 window.addEventListener('resize', () => {
   if (!isPanelOpen('village')) return;
-  if (villageWidth && villageWidth <= villageFit() * 1.1) villageWidth = 0;
-  sizeVillage();
+  setVillageWidth(villageWidth);
   clearOfVillageCard();
   updatePanelInertness();
 });
