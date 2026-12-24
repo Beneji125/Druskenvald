@@ -238,25 +238,25 @@ const COVERS = {
     };
   },
 
-  // The lord of the realm on his realm: midnight cloth and silver, his house
-  // against the moon.
+  // The lord of the realm on his realm: midnight cloth and silver, the crooked
+  // moon rising over dark hills.
   'on-druskenvald'() {
     const b = board('#28214a', 'cloth', { scuffs: .4 });
-    const [mx, my] = [CX, 420];
-    const rays = range(41).map(i => { const a = 180 + i * 4.5; const [x1, y1] = polar(mx, my, 178, a); const [x2, y2] = polar(mx, my, 420, a); return `<path d="M${x1},${y1} L${x2},${y2}" stroke="url(#silver)" stroke-width="${i % 2 ? 1.6 : 4}"/>`; }).join('');
+    seed = 19;
+    const [mx, my] = [CX, 400];
+    const rays = range(41).map(i => { const a = 180 + i * 4.5; const [x1, y1] = polar(mx, my, 182, a); const [x2, y2] = polar(mx, my, 420, a); return `<path d="M${x1},${y1} L${x2},${y2}" stroke="url(#silver)" stroke-width="${i % 2 ? 1.6 : 4}"/>`; }).join('');
     const rect = (i, w) => `<rect x="${i + 28}" y="${i}" width="${W - i * 2 - 28}" height="${H - i * 2}" fill="none" stroke="url(#silver)" stroke-width="${w}"/>`;
     const steps = `<path d="M0,0 H76 V10 H52 V24 H38 V38 H24 V52 H10 V76 H0Z"/>`;
-    return {
-      svg: b.under + `<defs><clipPath id="sky"><rect x="86" y="58" width="456" height="506"/></clipPath></defs>
-        <g filter="url(#foil)" fill="url(#silver)">${rect(32, 6)}${rect(46, 1.8)}${corners(steps, 54)}<g clip-path="url(#sky)">${rays}<circle cx="${mx}" cy="${my}" r="166" fill="none" stroke="url(#silver)" stroke-width="3"/><circle cx="${mx}" cy="${my}" r="156"/></g></g>
-        <!--SHADOW0--><!--MAP0-->
-        <path d="M88,565 V546 Q190,512 ${CX},508 Q440,512 540,546 V565Z" fill="#151029"/>
-        <g filter="url(#foil)" fill="url(#silver)"><path d="M86,566 H542 M86,576 H542" stroke="url(#silver)" stroke-width="3"/>
-        ${lines([['ON', 40, 0], ['DRUSKENVALD', 58, 64]], CX, 636, 'Limelight')}<path d="M${CX - 120},730 H${CX - 16} M${CX + 16},730 H${CX + 120}" stroke="url(#silver)" stroke-width="2.5"/><path d="M${CX},720 l9,10 l-9,10 l-9,-10z"/>
-        ${text('Phillip Druskenvald', CX, 784, 27, 'Limelight')}</g>` + b.over,
-      art: [mapArt(['estate'], [172, 236, 284])],
-      artFill: 'silver', shadow: '#151029',
-    };
+    const hill = (d, fill) => `<path d="${d} V565 H88Z" fill="${fill}"/><path d="${d}" fill="none" stroke="url(#silver)" stroke-width="2.5"/>`;
+    const pines = [[112, 520, 50], [136, 514, 66], [164, 508, 44], [462, 506, 46], [490, 510, 70], [518, 517, 52]].map(([x, y, h]) => `<path d="M${x},${y - h} L${f1(x + h * .2)},${y + 6} H${f1(x - h * .2)}Z"/>`).join('');
+    return b.under + `<defs><clipPath id="sky"><rect x="86" y="58" width="456" height="506"/></clipPath>
+        <mask id="crescent"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="${mx + 58}" cy="${my - 34}" r="128" fill="#000"/></mask></defs>
+      <g filter="url(#foil)" fill="url(#silver)">${rect(32, 6)}${rect(46, 1.8)}${corners(steps, 54)}<g clip-path="url(#sky)">${rays}<circle cx="${mx}" cy="${my}" r="168" fill="none" stroke="url(#silver)" stroke-width="3"/><circle cx="${mx}" cy="${my}" r="156" mask="url(#crescent)"/>
+        ${[[330, 330, 5], [392, 372, 3.5], [366, 296, 3], [420, 322, 4], [352, 410, 3], [300, 376, 3]].map(([x, y, r]) => `<path d="M${x},${y - r * 3} L${x + r * .7},${y - r * .7} L${x + r * 3},${y} L${x + r * .7},${y + r * .7} L${x},${y + r * 3} L${x - r * .7},${y + r * .7} L${x - r * 3},${y} L${x - r * .7},${y - r * .7}Z"/>`).join('')}</g></g>
+      <g clip-path="url(#sky)">${hill('M88,486 Q170,440 262,478 T430,462 T540,484', '#1f1840')}<g fill="#120d24">${pines}</g>${hill('M88,522 Q200,486 330,520 T540,514', '#181231')}</g>
+      <g filter="url(#foil)" fill="url(#silver)"><path d="M86,566 H542 M86,576 H542" stroke="url(#silver)" stroke-width="3"/>
+      ${lines([['ON', 40, 0], ['DRUSKENVALD', 58, 64]], CX, 636, 'Limelight')}<path d="M${CX - 120},730 H${CX - 16} M${CX + 16},730 H${CX + 120}" stroke="url(#silver)" stroke-width="2.5"/><path d="M${CX},720 l9,10 l-9,10 l-9,-10z"/>
+      ${text('Phillip Druskenvald', CX, 784, 27, 'Limelight')}</g>` + b.over;
   },
 
   // The gambler's handbook: the back of a card, a poster's lettering, two dice.
@@ -380,7 +380,7 @@ const COVERS = {
 };
 
 // Cuts places out of the village map along their outlines (village.json) and
-// turns them into two masks: the engraving, and the solid shape behind it.
+// turns them into a mask to stamp the engraving through.
 async function engrave({ id: ids, place: [x, y, w], lines }) {
   const { VILLAGE_PLACES, VILLAGE_MAP } = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/data/village.json')));
   const shape = ids.map(id => VILLAGE_PLACES.find(p => p.id === id).shape).join(' ');
@@ -393,7 +393,7 @@ async function engrave({ id: ids, place: [x, y, w], lines }) {
   let art = sharp(path.join(DOCS, VILLAGE_MAP.image)).extract({ left, top, width, height }).greyscale().resize({ ...size, kernel: 'cubic' }).blur(2.2);
   art = lines ? art.linear(-9, 620) : art.linear(7, -300);
   const ink = await sharp(await art.toColourspace('srgb').png().toBuffer()).composite([{ input: solid, blend: 'multiply' }]).png().toBuffer();
-  return { ink, solid, place: [x, y, w, Math.round(w * height / width)] };
+  return { ink, place: [x, y, w, Math.round(w * height / width)] };
 }
 
 // ── Drawing them ──────────────────────────────────────────────────
@@ -421,10 +421,8 @@ const pkg = (id, weight = 400) => path.join(path.dirname(require.resolve(`@fonts
     // Each numbered spot gets its own picture; the rest go in together.
     svg = svg.replace('<!--PICTURES-->', tags.join('')).replace(/<!--PICTURE(\d)-->/g, (_, n) => tags[n]);
     for (const [n, art] of (made.art || []).entries()) {
-      const { ink, solid, place } = await engrave(art);
-      const stamp = (id, png, fill, extra) => `<mask id="${id}">${tag(png, place)}</mask><g ${extra}><rect x="${place[0]}" y="${place[1]}" width="${place[2]}" height="${place[3]}" fill="${fill}" mask="url(#${id})"/></g>`;
-      svg = svg.replace(`<!--SHADOW${n}-->`, () => stamp(`solid${n}`, solid, made.shadow, ''))
-        .replace(`<!--MAP${n}-->`, () => stamp(`ink${n}`, ink, `url(#${made.artFill || 'gold'})`, 'filter="url(#foil)"'));
+      const { ink, place } = await engrave(art);
+      svg = svg.replace(`<!--MAP${n}-->`, () => `<mask id="ink${n}">${tag(ink, place)}</mask><g filter="url(#foil)"><rect x="${place[0]}" y="${place[1]}" width="${place[2]}" height="${place[3]}" fill="url(#gold)" mask="url(#ink${n})"/></g>`);
     }
     await page.setContent(`<style>${css} body{margin:0} svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${DEFS}${svg}</svg>`);
     await page.evaluate(() => document.fonts.ready);
