@@ -471,6 +471,55 @@
     border-color: var(--gold);
     color: var(--cream);
   }
+  /* The clock's button: its six hours round the crooked moon, all but the
+     current one in shadow. */
+  .clock-btn { padding: 0; }
+  .clock-dial {
+    position: relative; display: block;
+    width: 82%; aspect-ratio: 1; border-radius: 50%;
+    background:
+      conic-gradient(from calc(-30deg + var(--slice, 0) * 60deg), transparent 0 60deg, rgba(8,6,4,0.62) 0),
+      conic-gradient(from -30deg, #b8934a 0 60deg, #c26a50 0 120deg, #3f7c66 0 180deg, #27405c 0 240deg, #7d4684 0 300deg, #6e6cc4 0);
+    box-shadow: 0 0 0 1px #6b4c2c;
+  }
+  .clock-btn.drawn .clock-dial { background: #d9c48f; }
+  .clock-dial::after {
+    content: ''; position: absolute; inset: 17%;
+    background: url(clock-moon.webp) center / contain no-repeat;
+  }
+
+  /* The clock itself (js/hours.js), over whichever map is open. */
+  #clock {
+    position: fixed; inset: 0; z-index: 62;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
+    padding: 1rem;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  #clock.open { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
+  .clock-back { position: absolute; inset: 0; background: rgba(5,4,3,0.55); }
+  #clock-face {
+    position: relative; aspect-ratio: 1130 / 1531;
+    height: min(calc(100dvh - 7.5rem), calc((100vw - 2rem) * 1.355), 720px);
+    filter: drop-shadow(0 10px 34px rgba(0,0,0,0.8));
+  }
+  #clock-face:focus { outline: none; }
+  #clock-face img { display: block; width: 100%; height: 100%; }
+  .clock-hour {
+    position: absolute; inset: 0;
+    border: none; padding: 0; cursor: pointer;
+    /* Light that fades before it reaches the timbers. */
+    background: radial-gradient(ellipse 23% 25% at var(--at), rgba(255,196,96,0.42), rgba(255,170,70,0.2) 55%, transparent);
+    mix-blend-mode: screen;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .clock-hour:is([data-hour="twilight"], [data-hour="nightfall"]) { mix-blend-mode: overlay; } /* keeps their dark letters dark */
+  .clock-hour.current { opacity: 1; }
+  .clock-hour:hover { opacity: 0.6; }
+  .clock-hour:focus-visible, .clock-hour.current:hover { opacity: 1; outline: none; }
+  .clock-choices { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+  .clock-choices .wm-track-btn { min-height: 44px; font-size: 0.7rem; background: rgba(13,10,7,0.92); }
+  .clock-choices .wm-track-btn[aria-pressed="true"] { background: var(--gold-dim); color: var(--cream); border-color: var(--gold); }
   .zoom-btn.active {
     background: rgba(201,169,110,0.28);
     border-color: var(--cream);
@@ -1903,9 +1952,10 @@
   }
   #village-view:focus { outline: none; }
   #village-view.dragging { cursor: grabbing; user-select: none; }
-  .village-map { position: relative; margin: 0 auto; }
+  .village-map { position: relative; margin: 0 auto; isolation: isolate; }
   .village-map img { display: block; width: 100%; height: auto; }
-  .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .village-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .village-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .village-place { cursor: pointer; outline: none; }
   .village-place path {
     fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-linejoin: round;
@@ -1923,6 +1973,20 @@
   }
   .village-place:focus-visible path, .village-place.current path { fill: rgba(255,206,110,0.35); stroke: #ffe2a0; }
   .village-place:focus-visible text, .village-place.current text { fill: #7a120c; stroke: #f0dca8; stroke-opacity: 1; }
+  /* The village at night (js/villagenight.js): panes, lanterns, and names
+     written in light instead of ink. */
+  .village-night { pointer-events: none; }
+  [data-lighting="day"] .village-night { display: none; }
+  .village-windows { opacity: 0; fill: #ffd27a; }
+  .village-bars { fill: none; stroke: #5a3208; stroke-width: 1; }
+  .village-post { fill: #0c0906; stroke: #0c0906; stroke-width: 2.2; stroke-linecap: round; }
+  .village-flame { opacity: 0; fill: #ffe6a6; }
+  .village-places { z-index: 4; }
+  body:not([data-lighting="day"]) .village-place text { fill: #ecdcb0; stroke: #120d08; stroke-opacity: 0.72; stroke-width: 6px; }
+  @media (hover: hover) { body:not([data-lighting="day"]) .village-place:hover text { fill: #ffe9a8; stroke-opacity: 0.95; } }
+  body:not([data-lighting="day"]) .village-place:is(:focus-visible, .current) text { fill: #ffe9a8; stroke-opacity: 0.95; }
+  .map-sky > #village-sky { --h: 2000; --u: calc(100cqw / 1500); width: 100%; height: 100%; left: 0; top: 0; }
+  #village-sky .dark-eyes { zoom: 0.6; }
   #village-zoom {
     position: absolute; z-index: 1;
     top: calc(max(0px, env(safe-area-inset-top)) + 68px); right: max(1rem, env(safe-area-inset-right));

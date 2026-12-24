@@ -276,19 +276,10 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
   ctx.setTransform(LIGHTING_RESOLUTION, 0, 0, LIGHTING_RESOLUTION, 0, 0);
 
   ctx.clearRect(0, 0, CW, CH);
-  updateNight(t); // wind, headlight, lightning: js/nightfall.js
+  updateNight(t, layer); // wind, headlight, lightning: js/nightfall.js
 
-  // Step 1 — darkness base: near-black at night; at dusk a thinner veil
-  // shading from violet sky (top) to a last amber glow (bottom).
-  if (lightingMode === 'dusk') {
-    const sky = ctx.createLinearGradient(0, 0, 0, CH);
-    sky.addColorStop(0, 'rgba(18, 8, 30, 0.84)');
-    sky.addColorStop(0.55, 'rgba(26, 10, 22, 0.78)');
-    sky.addColorStop(1, 'rgba(52, 22, 8, 0.70)');
-    ctx.fillStyle = sky;
-  } else {
-    ctx.fillStyle = 'rgba(4, 4, 7, 0.92)';
-  }
+  // Step 1 — darkness base, in the colours of the hour (js/hours.js).
+  ctx.fillStyle = hourVeil(ctx, CH, t);
   ctx.globalAlpha = 1 - 0.3 * lightningGlow;
   ctx.fillRect(0, 0, CW, CH);
   ctx.globalAlpha = 1;
@@ -404,7 +395,7 @@ function renderLightingForLayer(layerKey, t, withTint = true) {
 // Throttled requestAnimationFrame loop driving renderLightingForLayer() for
 // whichever map layer is currently active. Pauses (skips redraws, but keeps
 // ticking so it resumes smoothly) whenever the tab isn't in the foreground,
-// "light mode" is on, or the Codex covers the map, since the
+// the map is shown as drawn, or something covers it, since the
 // darkness/moon/light animation is invisible in all three cases.
 // Each redraw waits for a whole number of screen refreshes, always the same
 // number: when some last three and others four, the flicker looks as if it
@@ -425,64 +416,14 @@ let lightingAnimationRunning = false;
 let lightingAnimationStart = null;
 let lastLightingRenderTime = 0;
 
-// Lighting mode, cycled by the 🌙 button: "night" (full darkness), "dusk"
-// (a softer twilight veil, lights still flickering) and "day" — light
-// mode, which removes the overlay entirely so the map shows exactly as
-// drawn. A display preference: kept across switching maps and remembered
-// between visits (see restoreLightMode, called on entering).
-const LIGHTING_MODES = ['night', 'dusk', 'day'];
-const LIGHTING_MODE_INFO = {
-  night: { icon: '🌙', label: 'Night' },
-  dusk:  { icon: '🌆', label: 'Dusk' },
-  day:   { icon: '☀️', label: 'Day (no darkness)' },
-};
-const LIGHTING_MODE_STORAGE_KEY = 'druskenvald_lighting_mode';
-const LEGACY_LIGHT_MODE_STORAGE_KEY = 'druskenvald_light_mode';
-let lightingMode = 'night';
-let lightModeOn = false; // true in "day" mode, when the render loop pauses
-
-function restoreLightMode() {
-  let saved = store.get(LIGHTING_MODE_STORAGE_KEY);
-  // Earlier versions only had an on/off light mode.
-  if (!saved && store.get(LEGACY_LIGHT_MODE_STORAGE_KEY) === 'true') saved = 'day';
-  setLightingMode(LIGHTING_MODES.includes(saved) ? saved : 'night');
+// The map being lit: the village's own while it lies over the others.
+function getLitMapKey() {
+  return isPanelOpen('village') ? 'village' : getActiveMapKey();
 }
 
-function cycleLightingMode() {
-  const next = LIGHTING_MODES[(LIGHTING_MODES.indexOf(lightingMode) + 1) % LIGHTING_MODES.length];
-  setLightingMode(next);
-  store.set(LIGHTING_MODE_STORAGE_KEY, next);
-}
-
-function setLightingMode(mode) {
-  lightingMode = mode;
-  lightModeOn = mode === 'day';
-  document.body.dataset.lighting = mode; // for styles that depend on it
-  const btn = document.getElementById('light-mode-btn');
-  if (btn) {
-    const info = LIGHTING_MODE_INFO[mode];
-    const nextInfo = LIGHTING_MODE_INFO[LIGHTING_MODES[(LIGHTING_MODES.indexOf(mode) + 1) % LIGHTING_MODES.length]];
-    btn.textContent = info.icon;
-    btn.classList.toggle('active', mode !== 'night');
-    const title = `Lighting: ${info.label}. Click for ${nextInfo.label.toLowerCase()}.`;
-    btn.title = title;
-    btn.setAttribute('aria-label', title);
-  }
-  if (lightModeOn) {
-    closeDarkEyes();
-    Object.values(MAP_LAYERS).forEach(layer => {
-      const canvas = document.getElementById(layer.lightingCanvasId);
-      // (Reset the frame's scale transform first, or only part would clear.)
-      if (canvas) { const c = canvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); }
-      // Otherwise this stays frozen with whatever colour patches it last
-      // had — the render loop (which normally repaints it every frame)
-      // returns early while light mode is on.
-      const tintCanvas = document.getElementById(layer.tintCanvasId);
-      if (tintCanvas) { const c = tintCanvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tintCanvas.width, tintCanvas.height); }
-    });
-  }
-  // Night/dusk need no explicit redraw here — the animation loop picks up
-  // the new mode (and resumes, if it was paused for day) on its next tick.
+// Whether something hides that map completely, so there's nothing to animate.
+function isMapCovered() {
+  return isPanelOpen('bookshop') || isPanelOpen('book-reader') || (isCodexOpen() && !isPanelOpen('village'));
 }
 
 function watchRefreshRate(timestamp) {
@@ -499,18 +440,18 @@ function lightingAnimationTick(timestamp) {
 
   if (document.hidden) return;
   if (lightModeOn) return;
-  // The Codex covers the whole map — nothing to animate behind it.
-  if (typeof isCodexOpen === 'function' && isCodexOpen()) return;
+  if (isMapCovered()) return;
   if (timestamp - lastLightingRenderTime < lightingFrameInterval - FRAME_SLACK) return;
 
   lastLightingRenderTime = timestamp;
   if (lightingAnimationStart === null) lightingAnimationStart = timestamp;
   // The tint's changes are too faint to need every frame, except the first
   // after changing maps or lighting modes, when its canvas may be empty.
-  const view = `${getActiveMapKey()} ${lightingMode}`;
+  const mapKey = getLitMapKey();
+  const view = `${mapKey} ${lightingMode}`;
   const withTint = lightingFrameCount++ % 2 === 0 || view !== lastLightingView;
   lastLightingView = view;
-  renderLightingForLayer(getActiveMapKey(), (timestamp - lightingAnimationStart) / 1000, withTint);
+  renderLightingForLayer(mapKey, (timestamp - lightingAnimationStart) / 1000, withTint);
 }
 
 function startLightingAnimation() {

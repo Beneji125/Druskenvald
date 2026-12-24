@@ -47,14 +47,16 @@ function updatePanelInertness() {
   const shop = isPanelOpen('bookshop');
   const book = isPanelOpen('book-reader');
   const village = isPanelOpen('village');
+  const clock = isPanelOpen('clock');
+  set('clock', !clock);
   set('book-reader', !book);
   set('bookshop', !shop || book);
-  set('village', !village || secondary || shop);
+  set('village', !village || secondary || shop || clock);
   set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
   SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
-  set('map-wrapper', lore || codex || secondary);
-  set('topbar', lore || codex || secondary);
+  set('map-wrapper', lore || codex || secondary || clock);
+  set('topbar', lore || codex || secondary || clock);
 }
 
 // Shared open/close bookkeeping: accessible name from the rendered title,
