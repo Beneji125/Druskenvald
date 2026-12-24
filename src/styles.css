@@ -1974,14 +1974,12 @@
   }
   .village-place:focus-visible path, .village-place.current path { fill: rgba(255,206,110,0.35); stroke: #ffe2a0; }
   .village-place:focus-visible text, .village-place.current text { fill: #7a120c; stroke: #f0dca8; stroke-opacity: 1; }
-  /* The village at night (js/villagenight.js): panes, lanterns, and names
+  /* The village at night (js/villagenight.js): panes, candles, and names
      written in light instead of ink. */
   .village-night { pointer-events: none; }
   [data-lighting="day"] .village-night { display: none; }
   .village-windows { opacity: 0; fill: #ffd27a; }
   .village-bars { fill: none; stroke: #5a3208; stroke-width: 1; }
-  .village-post { fill: #0c0906; stroke: #0c0906; stroke-width: 2.2; stroke-linecap: round; }
-  .village-flame { opacity: 0; fill: #ffe6a6; }
   .village-places { z-index: 4; }
   body:not([data-lighting="day"]) .village-place text { fill: #ecdcb0; stroke: #120d08; stroke-opacity: 0.72; stroke-width: 6px; }
   @media (hover: hover) { body:not([data-lighting="day"]) .village-place:hover text { fill: #ffe9a8; stroke-opacity: 0.95; } }

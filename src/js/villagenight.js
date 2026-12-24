@@ -1,9 +1,9 @@
 // The village map in the dark: windows that light up and go out with the
-// hours, lanterns in front of the houses, smoke from the chimneys and sparks
+// hours, candles in the church, smoke from the chimneys and sparks
 // at the smithy. The houses are VILLAGE_LIGHTS in data/village-lights.json.
 //
 // The darkness and the glows are drawn by the night lighting
-// (js/lighting.js), as on the other maps; the panes and the lantern posts
+// (js/lighting.js), as on the other maps; the panes and the candles
 // are a drawing laid over it, so that they stay sharp.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
@@ -24,12 +24,9 @@ const VILLAGE_LIT = {
   forge: ['twilight', 'dusk', 'nightfall', 'evening'],
   inn: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
   estate: ['nightfall', 'evening', 'midnight'],
-  attic: ['nightfall', 'evening', 'midnight', 'witching'],
+  attic: ['witching'],
   church: ['nightfall', 'evening', 'midnight'],
 };
-// The lamplighter puts out every other lantern at midnight, and the rest
-// before the witching hour.
-const VILLAGE_LAMPS_LIT = [['nightfall', 'evening', 'midnight'], ['nightfall', 'evening']];
 
 // Every light on the village map: a house's windows share a `group`, which
 // comes on and goes out as one, a little before or after its neighbours.
@@ -37,7 +34,6 @@ const villageGroups = [];
 
 function buildVillageLights() {
   const lights = [];
-  let lamps = 0;
   const group = lit => {
     const g = { lit, on: 0, wait: Math.random() * 3.5, el: null };
     villageGroups.push(g);
@@ -48,15 +44,10 @@ function buildVillageLights() {
     if (house.windows.length || candles.length) {
       house.group = group(VILLAGE_LIT[house.lit]);
       house.windows.forEach(([x, y, w, h]) => lights.push({
-        name: 'Window', x, y, r: 13 + (w + h) / 3, tier: 'flavor', color: '#ffbe5a', group: house.group, tintExempt: true,
+        name: 'Window', x, y, r: 19 + (w + h) / 3, tier: 'flavor', color: house.color || '#ffb248', strong: !!house.color, group: house.group, tintExempt: true,
       }));
       candles.forEach(([x, y]) => lights.push({ name: 'Candle', x, y: y - 5, r: 25, tier: 'flavor', color: '#ffb347', group: house.group, tintExempt: true }));
     }
-    house.lampGroups = house.lamps.map(([x, y]) => {
-      const g = group(VILLAGE_LAMPS_LIT[lamps++ % 2]);
-      lights.push({ name: 'Lamp', x, y: y - 20, r: 46, tier: 'minor', color: '#ffb347', group: g, tintExempt: true });
-      return g;
-    });
   });
   return lights;
 }
@@ -86,16 +77,12 @@ function windowBars([x, y, w, h, slope]) {
 
 function villageNightHtml() {
   const { width, height } = VILLAGE_MAP;
-  const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows" data-group="${villageGroups.indexOf(house.group)}">
+  const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows"${house.color ? ` style="fill:${escAttr(house.color)}"` : ''} data-group="${villageGroups.indexOf(house.group)}">
     <path d="${house.windows.map(windowPath).join('')}"/><path class="village-bars" d="${house.windows.map(windowBars).join('')}"/>
     ${(house.candles || []).map(([x, y]) => `<path d="M${x - 1.5},${y}V${y - 5}H${x + 1.5}V${y}Z M${x},${y - 11}Q${x + 3.5},${y - 6} ${x},${y - 5.5}Q${x - 3.5},${y - 6} ${x},${y - 11}Z"/>`).join('')}
   </g>`);
-  const lamps = VILLAGE_LIGHTS.flatMap(house => house.lamps.map(([x, y], i) => `<g class="village-lamp" transform="translate(${x} ${y})">
-    <path class="village-post" d="M0,0V-15M-4,0H4M-3.5,-15H3.5M-3,-25L0,-29L3,-25Z"/>
-    <path class="village-flame" data-group="${villageGroups.indexOf(house.lampGroups[i])}" d="M-3,-25H3L2.4,-15.5H-2.4Z"/>
-  </g>`));
   return `<canvas id="village-lighting-canvas" width="${Math.round(width * LIGHTING_RESOLUTION)}" height="${Math.round(height * LIGHTING_RESOLUTION)}"></canvas>
-    <svg class="village-night" viewBox="0 0 ${width} ${height}" aria-hidden="true">${houses.join('')}${lamps.join('')}</svg>
+    <svg class="village-night" viewBox="0 0 ${width} ${height}" aria-hidden="true">${houses.join('')}</svg>
     <div class="map-sky" aria-hidden="true"><div id="village-sky"></div></div>`;
 }
 
@@ -127,7 +114,7 @@ function updateVillageLights(t) {
   });
 }
 
-// Windows burn steadily, lanterns and candles like any other flame.
+// Windows burn steadily, candles like any other flame.
 function villageLightLevel(light, t) {
   if (light.name === 'Window' && prefersReducedMotion()) return light.group.on * 0.93;
   if (light.name === 'Window') return light.group.on * (0.93 + 0.05 * Math.sin(t * 1.1 + light.x));
@@ -150,8 +137,8 @@ function drawVillageSpecks(ctx, t) {
   // The warmth of each light, on top of the darkness it has cleared.
   MAP_LAYERS.village.lights.forEach(light => {
     if (light._level < 0.02 || light.glow) return; // (not an easter egg's)
-    const lamp = light.name === 'Lamp';
-    drawSpeck(ctx, glowSprite(60, lamp ? '255,150,50' : '255,178,72', DARK_GLOW_STOPS), light.x, light.y, lamp ? 74 : light.r * 1.7, (lamp ? 0.34 : 0.4) * light._level);
+    const { r, g, b } = light._rgb;
+    drawSpeck(ctx, glowSprite(60, `${r},${g},${b}`, DARK_GLOW_STOPS), light.x, light.y, light.r * 1.7, (light.strong ? 0.6 : 0.3) * light._level);
   });
   if (prefersReducedMotion()) return;
 
