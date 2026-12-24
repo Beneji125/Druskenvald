@@ -18,8 +18,8 @@
 // js/codex.js. They're for arriving by (🔗 copies them); once followed, the
 // address goes back to the Codex tab's own.
 //
-// A person, species or creature panel, the bookstore, a book in it, the
-// clock and an enlarged picture have no
+// A person, species or creature panel, the bookstore, a book in it, Adela's
+// cards, the clock and an enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
 // with `depth` in its state saying how many of them are open), so Back
 // closes whatever is on top before it closes the page underneath.
@@ -43,6 +43,7 @@ let steppingBack = false;
 const OVERLAYS = [
   { id: 'lightbox', close: () => closeLightbox() },
   { id: 'clock', close: () => closeClock() },
+  { id: 'tarot', close: () => closeTarot() },
   { id: 'book-reader', close: () => closeBook() },
   { id: 'bookshop', close: () => closeBookshop() },
   ...['creature', 'npc', 'species'].map(kind => ({ id: `${kind}-panel`, close: () => closeSecondaryPanel(kind) })),

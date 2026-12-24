@@ -309,6 +309,14 @@
     </div>
   </div>
 
+  <!-- Adela's tarot reading, opened from her page or the village map.
+       See js/tarot.js. -->
+  <div id="tarot" role="dialog" aria-modal="true" inert>
+    <div class="panel-border-top"></div>
+    <button class="book-close" data-action="closeTarot" title="Close" aria-label="Leave the table">✕</button>
+    <div id="tarot-content" tabindex="-1"></div>
+  </div>
+
   <!-- Creature panel — a Bestiary entry, opened from the Codex or from a
        {{creature:id}} link in lore. Same pattern as the NPC panel. -->
   <div id="creature-overlay" data-action="closeCreaturePanel"></div>

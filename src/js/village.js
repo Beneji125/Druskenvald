@@ -178,7 +178,8 @@ function openVillagePlace(id) {
   // Only the people this visitor's party has met.
   const met = metCodexIds('npc');
   const people = (place.people || []).filter(p => met.includes(p));
-  const { action } = place;
+  // Some of what there is to do needs someone they've met (`action.with`).
+  const action = !place.action?.with || met.includes(place.action.with) ? place.action : null;
   card.innerHTML = `<button class="book-close" data-action="closeVillagePlace" title="Close" aria-label="Close">✕</button>
     <h2>${escHtml(place.name)}</h2>
     <p>${escHtml(place.text)}</p>

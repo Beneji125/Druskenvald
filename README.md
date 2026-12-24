@@ -37,6 +37,7 @@ src/              Source files that get combined into docs/index.html
     reading.js       the Chronicle's chapter bar, and the text size setting
     bookshop.js      the village's antique bookstore: the shelf and reader
     village.js       the clickable map of Wickermoor Village
+    tarot.js         Adela's tarot reading: one card per character
     villagenight.js  its lit windows, candles and smoke, hour by hour
     eggs.js          the maps' easter eggs
     route.js         the party's route on the Wickermoor map (👣)
@@ -56,6 +57,7 @@ src/              Source files that get combined into docs/index.html
     village.json         the places on the map of Wickermoor Village
     village-lights.json  the windows and candles on it, for the dark
     eggs.json            the maps' easter eggs
+    tarot.json           Adela's cards and what she says about each
     hotspots.json        map hotspot shapes + settlement light positions
 
 source-assets/    Large working files, not part of the published site
@@ -151,6 +153,9 @@ extract_xcf.py     Syncs src/data/hotspots.json from source-assets/*.xcf
 - **The antique bookstore:** Wickermoor Village's panel opens a shelf of
   books to read. Swipe, ‹ › or the arrow keys turn the page; tap a page (or
   − / +) to enlarge it. Each book reopens at the page it was left on.
+- **Adela's cards:** at the Druskenvald Estate on the village map, or on
+  Adela's own page, a player picks a card and she reads it. See "Adela's
+  tarot reading" below.
 - **Printing:** printing (Ctrl/Cmd+P) prints just the panel or Codex tab on
   top, as plain dark-on-white pages; the Chronicle has its own "Print / PDF"
   button for a session recap. With nothing open, the browser's usual
@@ -219,6 +224,23 @@ its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
 as `[x, y]`, and a `color` if its light isn't the usual one. Some places are left dark on
 purpose. At midnight, the hour the map opens at, every other house is lit; in the witching hour
 only the bakery, the Crooked House's attic and the Old Pyemether House are.
+
+## Adela's tarot reading
+
+The 22 Major Arcana are `TAROT` in `src/data/tarot.json`: a `name`, an `image`
+and Adela's `words`. The words are hers from the campaign book, with two
+mentions of the train reworded. The book also ties each card to an item or boon
+and where it is found: keep that out of here, since this repository and the
+page's source are public.
+
+Which card a character gets depends on their party and on how many steps its
+`STORY_ORDER` has, so it's the same on every device, differs from the rest of
+the party's, and changes when a session is added to the story. Whichever
+face-down card they pick, that's the one it turns out to be. The GM draws at
+random, as often as they like.
+
+A place on the village map gets a button with `action` (`do` and `label`);
+`with` limits it to visitors who have met that person.
 
 ## Easter eggs on the maps
 

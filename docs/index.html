@@ -1961,6 +1961,77 @@
   .book-text .book-note { text-align: center; font-style: italic; }
   .book-text .book-verse { width: fit-content; margin: 1.6em auto; font-style: italic; }
 
+  /* ─── ADELA'S TAROT READING (js/tarot.js) ────────────────────── */
+  #tarot {
+    position: fixed; inset: 0;
+    z-index: 57;
+    display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at 50% 35%, #33161c 0%, #180c10 50%, #0a0607 100%);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  #tarot.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  #tarot-content {
+    flex: 1; min-height: 0; overflow: hidden auto;
+    display: flex; flex-direction: column; align-items: center;
+    padding: max(1.8rem, env(safe-area-inset-top)) 1.4rem max(2rem, env(safe-area-inset-bottom));
+    text-align: center;
+    scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
+  }
+  #tarot-content::before, #tarot-content::after { content: ''; margin: auto; } /* in the middle, if there's room */
+  #tarot-content:focus { outline: none; }
+  #tarot-content .panel-title { padding: 0; }
+  .tarot-door { margin-top: 1rem; min-height: 44px; font-size: 0.72rem; }
+  .tarot-reader {
+    width: 118px; height: 118px; margin-bottom: 1rem; flex-shrink: 0;
+    background: 63% 7% / 300% no-repeat; /* her face, from the full-length portrait */
+    border-radius: 50%; border: 1px solid var(--gold-dim);
+    box-shadow: 0 0 34px rgba(201,120,90,0.35);
+  }
+  /* A fan of cards: --i counts from the middle one. */
+  .tarot-spread { --w: min(24vw, 150px); position: relative; width: 100%; height: calc(var(--w) * 2.15); margin-top: 1.6rem; flex-shrink: 0; }
+  .tarot-pick {
+    position: absolute; top: calc(var(--w) * 0.1); left: calc(50% - var(--w) / 2);
+    width: var(--w); padding: 0; border: none; background: none; cursor: pointer;
+    transform: translate(calc(var(--i) * var(--w) * 0.68), calc(var(--i) * var(--i) * var(--w) * 0.05)) rotate(calc(var(--i) * 6deg));
+    transition: transform 0.25s ease;
+  }
+  .tarot-pick img, .tarot-card img {
+    display: block; width: 100%; height: auto;
+    border-radius: 4.5% / 2.6%;
+    box-shadow: 0 0 0 1px rgba(201,169,110,0.35), 0 8px 22px rgba(0,0,0,0.65);
+  }
+  .tarot-pick:focus-visible { outline: none; }
+  .tarot-pick:focus-visible img { box-shadow: 0 0 0 2px var(--gold), 0 8px 22px rgba(0,0,0,0.65); }
+  .tarot-pick:focus-visible { transform: translate(calc(var(--i) * var(--w) * 0.68), calc(var(--i) * var(--i) * var(--w) * 0.05 - 14px)) rotate(calc(var(--i) * 6deg)); }
+  @media (hover: hover) {
+    .tarot-pick:hover { transform: translate(calc(var(--i) * var(--w) * 0.68), calc(var(--i) * var(--i) * var(--w) * 0.05 - 14px)) rotate(calc(var(--i) * 6deg)); }
+  }
+  .tarot-drawn { display: flex; align-items: center; justify-content: center; gap: clamp(2rem, 5vw, 4rem); }
+  .tarot-card { position: relative; flex-shrink: 0; width: min(350px, calc((100dvh - 7rem) * 0.58)); transform-style: preserve-3d; }
+  .tarot-card img { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .tarot-card .tarot-face { cursor: zoom-in; }
+  .tarot-card .tarot-back { position: absolute; inset: 0; transform: rotateY(180deg); pointer-events: none; }
+  .turning .tarot-card { animation: tarot-turn 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .turning .tarot-words { animation: tarot-words 0.7s ease 0.9s both; }
+  @keyframes tarot-turn {
+    from { transform: perspective(1200px) rotateY(180deg) scale(0.8); }
+    to { transform: perspective(1200px); }
+  }
+  @keyframes tarot-words { from { opacity: 0; } }
+  .tarot-words { max-width: 430px; text-align: left; }
+  .tarot-words blockquote { margin: 1rem 0 0.8rem; font-family: 'IM Fell English', serif; font-size: calc(1.25rem * var(--text-scale)); line-height: 1.5; color: var(--cream); }
+  .tarot-by { margin: 0 0 1.6rem; font-family: 'Cinzel', serif; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--gold); }
+  .tarot-until { margin: 0; padding-top: 1rem; border-top: 1px solid var(--oak); font-family: 'IM Fell English', serif; font-style: italic; font-size: calc(1rem * var(--text-scale)); line-height: 1.4; color: var(--cream-dim); }
+  .tarot-words .wm-track-btn { min-height: 44px; font-size: 0.72rem; }
+  @media (max-width: 700px) {
+    .tarot-drawn { flex-direction: column; gap: 1.3rem; }
+    .tarot-card { width: min(62vw, calc((100dvh - 7rem) * 0.3)); min-width: 170px; }
+    .tarot-words { text-align: center; }
+    .tarot-words blockquote { font-size: calc(1.12rem * var(--text-scale)); line-height: 1.42; }
+    .tarot-by { margin-bottom: 1rem; }
+  }
+
   /* ─── THE VILLAGE MAP (js/village.js) ────────────────────────── */
   .village-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
   #village {
@@ -2511,6 +2582,7 @@
     body[data-print="npc-panel"] #npc-panel,
     body[data-print="book-reader"] #book-reader,
     body[data-print="bookshop"] #bookshop,
+    body[data-print="tarot"] #tarot,
     body[data-print="village"] #village,
     body[data-print="creature-panel"] #creature-panel {
       display: block !important;
@@ -2523,7 +2595,7 @@
     body[data-print] #codex-content, body[data-print] #panel-content,
     body[data-print] #species-panel-content, body[data-print] #npc-panel-content,
     body[data-print] #creature-panel-content,
-    body[data-print] #book-page, body[data-print] #bookshop-content, body[data-print] #village-view {
+    body[data-print] #book-page, body[data-print] #bookshop-content, body[data-print] #tarot-content, body[data-print] #village-view {
       overflow: visible; height: auto; max-height: none; padding: 0;
     }
     body[data-print] button:not(.codex-card, .met-link, .book-cover),
@@ -2538,6 +2610,7 @@
     body[data-print] .chronicle-actions,
     body[data-print] .chronicle-groups,
     body[data-print] .book-bar,
+    body[data-print] .tarot-back, body[data-print] .tarot-until,
     body[data-print] #village-zoom,
     body[data-print] .wm-track-player { display: none !important; }
     /* The Chronicle's pictures are buttons (for the lightbox), so bring them back. */
@@ -2849,6 +2922,14 @@
       <button class="zoom-btn" id="book-on" data-action="pageOn" title="Next page" aria-label="Next page">›</button>
       <button class="zoom-btn" id="book-larger" data-action="bookLarger" title="Larger" aria-label="Larger">+</button>
     </div>
+  </div>
+
+  <!-- Adela's tarot reading, opened from her page or the village map.
+       See js/tarot.js. -->
+  <div id="tarot" role="dialog" aria-modal="true" inert>
+    <div class="panel-border-top"></div>
+    <button class="book-close" data-action="closeTarot" title="Close" aria-label="Leave the table">✕</button>
+    <div id="tarot-content" tabindex="-1"></div>
   </div>
 
   <!-- Creature panel — a Bestiary entry, opened from the Codex or from a
@@ -6780,6 +6861,11 @@ const VILLAGE_PLACES = [
       "walter",
       "dani"
     ],
+    "action": {
+      "do": "openTarot",
+      "label": "Have Adela draw you a card",
+      "with": "adela"
+    },
     "shape": "M274,215 261,220 253,229 236,239 202,255 194,255 182,240 181,240 176,230 174,244 176,244 176,268 172,283 167,289 178,303 176,331 185,340 191,353 192,363 185,375 198,383 199,390 204,398 203,410 223,417 234,426 252,435 273,455 296,448 305,448 333,430 340,431 348,427 355,430 364,425 369,426 370,445 415,466 431,470 431,481 405,498 406,522 428,533 436,534 436,520 450,512 470,505 471,493 480,487 488,491 495,490 496,461 490,457 486,462 470,459 470,444 463,443 449,432 449,418 440,416 414,400 406,402 406,442 369,426 373,427 375,418 381,414 381,397 388,387 408,373 421,372 427,368 431,336 441,325 441,319 433,313 433,290 436,280 435,256 442,235 431,226 422,199 418,189 415,198 408,223 402,228 379,218 372,212 363,211 353,203 336,197 332,193 325,172 322,152 321,151 318,145 317,150 315,151 310,182 301,199 Z M370,566 372,615 378,618 383,613 427,597 426,547 420,540 415,547 414,554 400,551 383,564 376,560 Z",
     "text": "Once the Lockwood Estate, long empty, and lately given to Phillip Druskenvald by the mayor. Not one of its walls stands straight, so the village has another name for it: the Crooked House."
   },
@@ -8254,6 +8340,121 @@ const EGG_ART = {
     ]
   }
 };
+
+const TAROT_BACK = "tarot/back.webp";
+
+const TAROT = [
+  {
+    "name": "The Fool",
+    "image": "tarot/00-fool.webp",
+    "words": "Ooooo! The Fool! I love this card! New adventures, new beginnings, new opportunities; who could say no to that? It’s almost like it’s telling you that a new journey awaits you the moment you step out that door, don’t you think?"
+  },
+  {
+    "name": "The Magician",
+    "image": "tarot/01-magician.webp",
+    "words": "The Magician is a powerful card! You already have everything you need to succeed. All you gotta do is harness your own power, and you can create the future of your dreams. You’re no marionette letting someone else pull your strings. It’s your turn to be the puppet master!"
+  },
+  {
+    "name": "The High Priestess",
+    "image": "tarot/02-high-priestess.webp",
+    "words": "The High Priestess! Well, ain’t that swell! You gotta listen to your heart and use your intuition. Look into that place where your memories rest, and you’ll find you’ve got all the experience you need to make the tough choices ahead."
+  },
+  {
+    "name": "The Empress",
+    "image": "tarot/03-empress.webp",
+    "words": "When times get tough, there is nothin’ quite like a mother’s love! And that’s really the Empress in a nutshell. This card appears when you need it the most. I see a house on a hill and a mama tucking you in tight after a terrible nightmare. That’s the Empress."
+  },
+  {
+    "name": "The Emperor",
+    "image": "tarot/04-emperor.webp",
+    "words": "You ever wanted complete control over your life? You’re in luck! The Emperor promises that in spades! Sure, you gotta do a bit of work first—break some habits, change a belief or two—but if you do that, you’ll be the one dealing the cards, not losing the game!"
+  },
+  {
+    "name": "The Hierophant",
+    "image": "tarot/05-hierophant.webp",
+    "words": "Learnin’ is next to godliness. I’m pretty sure that’s how the saying goes! Anyway, the Hierophant is telling you just that. There is someone in your future that can lead you down the right path. You just gotta seek ’em out and be practically bloodthirsty in your quest for knowledge."
+  },
+  {
+    "name": "The Lovers",
+    "image": "tarot/06-lovers.webp",
+    "words": "Awww, the Lovers! There sure ain’t nothin’ better than love. Someone has recently come into your life who’s gonna flip your world on its axis. Don’t get me wrong, I’d love for you to have your own Phil, but this person could be anyone! Even if they’re the cat’s pajamas, don’t let love overtake logic."
+  },
+  {
+    "name": "The Chariot",
+    "image": "tarot/07-chariot.webp",
+    "words": "The Chariot is all about freedom and breaking free from the cage of self-doubt. I know it can be hard, but don’t let the wicked voices inside your head tell ya that you can’t escape. Banish your inner demons, trust in yourself, and let the chariot guide you."
+  },
+  {
+    "name": "Strength",
+    "image": "tarot/08-strength.webp",
+    "words": "Strength is one of my favorites! A girl like me ain’t got a lotta muscle, but I do gotta lotta heart, and that’s really what this card is all about. Don’t bury yourself beneath the weight of your past. Find your inner strength and you can face whatever challenges await!"
+  },
+  {
+    "name": "The Hermit",
+    "image": "tarot/09-hermit.webp",
+    "words": "The Hermit isn’t as lonely as it seems. You don’t need to run off into the forest or anything. You just need to break up your routine a little. It’s time to walk a new path. While it’s easy to rely on a guide, you gotta start relying on yourself!"
+  },
+  {
+    "name": "Wheel of Fortune",
+    "image": "tarot/10-wheel-of-fortune.webp",
+    "words": "Everything is about to change! Fate can be a bit scary when you have no control, but don’t fret. What is to come is the direct result of choices you’ve already made. Since the Wheel of Fortune never stops spinnin’, you can always make new choices to correct the path."
+  },
+  {
+    "name": "Justice",
+    "image": "tarot/11-justice.webp",
+    "words": "Oh, Justice! You may find yourself in a position to cast judgment, but don’t let that kind of power go to your head! Everything isn’t always what it seems, so always consider both sides to any story. You might have the power now, but eventually karma will rebalance the scales."
+  },
+  {
+    "name": "The Hanged Man",
+    "image": "tarot/12-hanged-man.webp",
+    "words": "Oh honey! You might be feelin’ like the world has been flipped upside down. Heck, you might even be feelin’ powerless or trapped. But the Hanged Man encourages you to live in the moment, have a little patience, and let the solution come to you!"
+  },
+  {
+    "name": "Death",
+    "image": "tarot/13-death.webp",
+    "words": "DEATH!! How spooky! Oh, don’t worry! It ain’t as scary as all that! Look around ya. You’re sittin’ in the land between life and death, and it’s still a party. This card simply means that one chapter of your life is ending so that a new one can begin."
+  },
+  {
+    "name": "Temperance",
+    "image": "tarot/14-temperance.webp",
+    "words": "Temperance is about change and endurance. Life, and even death, can be chaos. But even in turmoil, you can find harmony. Simply look for the good in the bad, and temper yourself so you can embrace the change that is to come."
+  },
+  {
+    "name": "The Devil",
+    "image": "tarot/15-devil.webp",
+    "words": "Oh Gosh! I don’t want to spook ya, but it looks like you might be easily manipulated! Whatever you do, don’t give into temptation. The Devil whispers of dark entities that would use your desires to corrupt you for their nefarious ends. Beware!"
+  },
+  {
+    "name": "The Tower",
+    "image": "tarot/16-tower.webp",
+    "words": "The Tower crumbles all around you. Truths are laid bare, and something in your life is soon to be destroyed. That may sound scary, and that’s because it is! But remember, if the forest burns, from the ashes another forest will grow anew."
+  },
+  {
+    "name": "The Star",
+    "image": "tarot/17-star.webp",
+    "words": "Aren’t you the lucky one getting the Star card?! When all around you is nothing but darkness, the star is a shining beacon of hope within it. Use the light inside yourself to take control of your destiny."
+  },
+  {
+    "name": "The Moon",
+    "image": "tarot/18-moon.webp",
+    "words": "You wouldn’t think the Moon was eerie by the name alone, but I’m tellin’ ya, it is! You are surrounded by illusions and trickery, and nothing is what it seems to be. You must seek truth amidst the madness, even when you aren’t sure if you can trust yourself."
+  },
+  {
+    "name": "The Sun",
+    "image": "tarot/19-sun.webp",
+    "words": "Nothin’ is quite as fun as the Sun! This card is positutely positive! The Sun illuminates the shadows and chases away the darkness. Good things lie ahead! Just don’t forget that for every ray of light that is cast, there is always a shadow along with it."
+  },
+  {
+    "name": "Judgement",
+    "image": "tarot/20-judgement.webp",
+    "words": "Oh no! It looks like your past has come back to haunt you! It’s time for you to confront your past and atone for anything that needs atoning! Judgement comes for everyone!"
+  },
+  {
+    "name": "The World",
+    "image": "tarot/21-world.webp",
+    "words": "Now this card is just the berries! The World is ever changing and constantly throwing obstacles in your way, but pulling this card is a sign that you are about to overcome something monumental. Everything you must sacrifice will be worth it! Victory awaits!"
+  }
+];
 
 const SETTLEMENT_LIGHTS = [
   {
@@ -11316,19 +11517,21 @@ function updatePanelInertness() {
   const shop = isPanelOpen('bookshop');
   const book = isPanelOpen('book-reader');
   const village = isPanelOpen('village');
-  const clock = isPanelOpen('clock');
-  set('clock', !clock);
+  const tarot = isPanelOpen('tarot');
+  const onTop = isPanelOpen('clock') || tarot; // over everything else
+  set('clock', !isPanelOpen('clock'));
+  set('tarot', !tarot);
   set('book-reader', !book);
   set('bookshop', !shop || book);
   // (Someone met in the village is shown beside it, where there's room.)
   const beside = villageHasRoomBeside() && !['species', 'creature'].some(kind => isPanelOpen(`${kind}-panel`));
-  set('village', !village || (secondary && !beside) || shop || clock);
+  set('village', !village || (secondary && !beside) || shop || onTop);
   document.getElementById('npc-panel')?.setAttribute('aria-modal', !beside);
   set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
-  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`) || clock));
-  set('map-wrapper', lore || codex || secondary || clock);
-  set('topbar', lore || codex || secondary || clock);
+  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`) || onTop));
+  set('map-wrapper', lore || codex || secondary || onTop);
+  set('topbar', lore || codex || secondary || onTop);
 }
 
 // Shared open/close bookkeeping: accessible name from the rendered title,
@@ -11383,6 +11586,7 @@ function closePanel() {
   document.getElementById('lore-panel').classList.remove('open');
   document.getElementById('overlay').classList.remove('show');
   hideProvinceReveal(getActiveMapKey());
+  closeTarot();
   closeBook();
   closeBookshop();
   closeVillage();
@@ -11481,6 +11685,7 @@ function buildNpcPanelContent(id) {
     html += '<div class="panel-divider"></div>';
     html += npc.body;
   }
+  if (id === TAROT_READER) html += tarotButtonHtml();
   html += npcMeetingsHtml(id);
   return html;
 }
@@ -12189,8 +12394,8 @@ function submitReenterName() {
 // js/codex.js. They're for arriving by (🔗 copies them); once followed, the
 // address goes back to the Codex tab's own.
 //
-// A person, species or creature panel, the bookstore, a book in it, the
-// clock and an enlarged picture have no
+// A person, species or creature panel, the bookstore, a book in it, Adela's
+// cards, the clock and an enlarged picture have no
 // address of their own, but each still gets a history entry (same address,
 // with `depth` in its state saying how many of them are open), so Back
 // closes whatever is on top before it closes the page underneath.
@@ -12214,6 +12419,7 @@ let steppingBack = false;
 const OVERLAYS = [
   { id: 'lightbox', close: () => closeLightbox() },
   { id: 'clock', close: () => closeClock() },
+  { id: 'tarot', close: () => closeTarot() },
   { id: 'book-reader', close: () => closeBook() },
   { id: 'bookshop', close: () => closeBookshop() },
   ...['creature', 'npc', 'species'].map(kind => ({ id: `${kind}-panel`, close: () => closeSecondaryPanel(kind) })),
@@ -14218,7 +14424,8 @@ function openVillagePlace(id) {
   // Only the people this visitor's party has met.
   const met = metCodexIds('npc');
   const people = (place.people || []).filter(p => met.includes(p));
-  const { action } = place;
+  // Some of what there is to do needs someone they've met (`action.with`).
+  const action = !place.action?.with || met.includes(place.action.with) ? place.action : null;
   card.innerHTML = `<button class="book-close" data-action="closeVillagePlace" title="Close" aria-label="Close">✕</button>
     <h2>${escHtml(place.name)}</h2>
     <p>${escHtml(place.text)}</p>
@@ -14320,6 +14527,132 @@ function markVillagePlace(id) {
     openVillagePlace(place.dataset.place);
   });
 })();
+
+// ─── src/js/tarot.js ────────────────────────────────────────────────
+// Adela Druskenvald's tarot reading: a card drawn from the 22 Major Arcana
+// (TAROT in data/tarot.json), with what she says about it. Opened from the
+// Druskenvald Estate on the village map and from her own page.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+const TAROT_READER = 'adela'; // her id in NPCS
+
+// Whichever card is picked, it's the one meant for that character: worked
+// out from who they are and how far their party's story (STORY_ORDER) has
+// come. So it's the same on every device, stays until the story goes on,
+// and no two characters of a party hold the same one.
+function fatedCard() {
+  const group = getRecognizedGroup();
+  // Each party has its own shuffled deck, and every new step of its story
+  // moves everyone 7 cards on (7 and 22 share no factor, so the card only
+  // stays the same if exactly 22 steps are added at once).
+  const deck = TAROT.map((card, i) => i)
+    .sort((a, b) => (nameHash(`${group}:${a}`) < nameHash(`${group}:${b}`) ? -1 : 1));
+  return deck[(tarotSeat(group) + 7 * STORY_ORDER[group].length) % deck.length];
+}
+
+// The character's place in their party. A name listed in two spellings
+// ("Mhithra", "Mh'ithra") is one character.
+function tarotSeat(group) {
+  const name = getRecognizedName() || '';
+  const seats = [name.replace(/[^\p{L}]/gu, ''), name].map(n => GROUPS[group].indexOf(nameHash(n)));
+  return seats.find(seat => seat >= 0) ?? 0;
+}
+
+// ── What's been drawn ─────────────────────────────────────────────
+// Remembered so that a card already turned over is shown at once: per
+// character, the length of the story when they drew it.
+const TAROT_STORAGE_KEY = 'druskenvald_tarot';
+
+function loadTarotDraws() {
+  try { return JSON.parse(store.get(TAROT_STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function tarotDrawer() {
+  return `${getRecognizedGroup()}:${tarotSeat(getRecognizedGroup())}`;
+}
+
+function hasDrawnTarot() {
+  return !isAdminUnlocked() && loadTarotDraws()[tarotDrawer()] === STORY_ORDER[getRecognizedGroup()].length;
+}
+
+// ── The table ─────────────────────────────────────────────────────
+// Only for those who've met her: the GM and recognised visitors.
+function canVisitTarot() {
+  return (isAdminUnlocked() || !!getRecognizedGroup()) && metCodexIds('npc').includes(TAROT_READER);
+}
+
+function tarotButtonHtml() {
+  return canVisitTarot() ? '<button class="wm-track-btn tarot-door" data-action="openTarot">Draw a card</button>' : '';
+}
+
+function openTarot() {
+  if (!canVisitTarot()) return;
+  const wasOpen = isPanelOpen('tarot');
+  document.getElementById('tarot').classList.add('open');
+  renderTarot();
+  afterPanelOpened('tarot', document.getElementById('tarot-content'), wasOpen);
+  syncUrl();
+}
+
+function closeTarot() {
+  const wasOpen = isPanelOpen('tarot');
+  document.getElementById('tarot').classList.remove('open');
+  afterPanelClosed('tarot', wasOpen);
+  if (wasOpen) syncUrl();
+}
+
+// The cards face down to pick from, or the one already drawn.
+const TAROT_SPREAD = 5;
+function renderTarot() {
+  if (hasDrawnTarot()) { showTarotCard(fatedCard()); return; }
+  const portrait = visiblePortrait(NPCS[TAROT_READER]);
+  const back = i => `<button class="tarot-pick" style="--i: ${i - (TAROT_SPREAD - 1) / 2}" data-action="drawTarot" aria-label="Card ${i + 1} of ${TAROT_SPREAD}, face down">
+    <img src="${escAttr(TAROT_BACK)}" width="700" height="1204" alt="">
+  </button>`;
+  setTarotContent(`${portrait ? `<div class="tarot-reader" style="background-image: url('${escAttr(portrait)}')"></div>` : ''}
+    <div class="panel-eyebrow">Adela Druskenvald</div>
+    <h2 class="panel-title">A Card for the Road</h2>
+    <p class="codex-intro">“Sit, sit! Take whichever one you like, honey. The right card always finds its way.”</p>
+    <div class="tarot-spread">${Array.from({ length: TAROT_SPREAD }, (_, i) => back(i)).join('')}</div>`);
+}
+
+// The GM has no character for a card to be meant for, so theirs are random.
+function drawTarot() {
+  const card = isAdminUnlocked() ? Math.floor(Math.random() * TAROT.length) : fatedCard();
+  if (!isAdminUnlocked()) {
+    store.set(TAROT_STORAGE_KEY, JSON.stringify({ ...loadTarotDraws(), [tarotDrawer()]: STORY_ORDER[getRecognizedGroup()].length }));
+  }
+  showTarotCard(card, { turning: true });
+  document.getElementById('tarot-content').focus({ preventScroll: true });
+}
+
+function showTarotCard(index, { turning = false } = {}) {
+  const { name, image, words } = TAROT[index];
+  setTarotContent(`<div class="tarot-drawn${turning ? ' turning' : ''}">
+    <div class="tarot-card">
+      <img class="tarot-face" src="${escAttr(image)}" width="700" height="1204" alt="${escAttr(name)}" data-lightbox="${escAttr(image)}" tabindex="0" role="button" aria-label="${escAttr(`${name}: show the card larger`)}">
+      <img class="tarot-back" src="${escAttr(TAROT_BACK)}" width="700" height="1204" alt="">
+    </div>
+    <div class="tarot-words">
+      <div class="panel-eyebrow">Your card</div>
+      <h2 class="panel-title">${escHtml(name)}</h2>
+      <blockquote>“${escHtml(words)}”</blockquote>
+      <p class="tarot-by">Adela Druskenvald</p>
+      ${isAdminUnlocked()
+        ? '<button class="wm-track-btn" data-action="shuffleTarot">Shuffle and draw again</button>'
+        : '<p class="tarot-until">This card is yours until your party’s story goes on. Then Adela will draw you another.</p>'}
+    </div>
+  </div>`);
+}
+
+function setTarotContent(html) {
+  const content = document.getElementById('tarot-content');
+  content.innerHTML = html;
+  content.scrollTop = 0;
+}
 
 // ─── src/js/route.js ────────────────────────────────────────────────
 // The party's route (👣): the way the visitor's party travelled across
@@ -16268,6 +16601,10 @@ const ACTIONS = {
   closeVillagePlace: () => closeVillagePlace(),
   villageSmaller: () => zoomVillage(-1),
   villageLarger: () => zoomVillage(1),
+  openTarot: () => openTarot(),
+  closeTarot: () => closeTarot(),
+  drawTarot: () => drawTarot(),
+  shuffleTarot: () => renderTarot(),
   playEgg: el => playEgg(el.dataset.egg),
   openBook: el => openBook(el.dataset.book),
   closeBook: () => closeBook(),
@@ -16324,7 +16661,8 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: the clock; a book, the
+// Escape unwinds one layer at a time, top-most first: the clock; Adela's
+// cards; a book, the
 // bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
@@ -16335,6 +16673,8 @@ document.addEventListener('keydown', e => {
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
   if (isOpen('clock')) {
     closeClock();
+  } else if (isOpen('tarot')) {
+    closeTarot();
   } else if (isOpen('book-reader')) {
     closeBook();
   } else if (isOpen('bookshop')) {
@@ -16390,7 +16730,7 @@ document.addEventListener('pointerdown', e => {
 // top-most open panel or the Codex, laid out as plain pages — see the
 // PRINTING section of styles.css, keyed off body[data-print]. With
 // nothing open, the browser's default printout is left alone.
-const PRINT_LAYERS = ['book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'village', 'lore-panel', 'codex'];
+const PRINT_LAYERS = ['tarot', 'book-reader', 'bookshop', 'creature-panel', 'npc-panel', 'species-panel', 'village', 'lore-panel', 'codex'];
 
 // Marks what to print, and switches its lazy-loaded pictures to load now —
 // otherwise any the reader never scrolled to would print as blanks.

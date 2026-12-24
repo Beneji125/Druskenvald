@@ -47,19 +47,21 @@ function updatePanelInertness() {
   const shop = isPanelOpen('bookshop');
   const book = isPanelOpen('book-reader');
   const village = isPanelOpen('village');
-  const clock = isPanelOpen('clock');
-  set('clock', !clock);
+  const tarot = isPanelOpen('tarot');
+  const onTop = isPanelOpen('clock') || tarot; // over everything else
+  set('clock', !isPanelOpen('clock'));
+  set('tarot', !tarot);
   set('book-reader', !book);
   set('bookshop', !shop || book);
   // (Someone met in the village is shown beside it, where there's room.)
   const beside = villageHasRoomBeside() && !['species', 'creature'].some(kind => isPanelOpen(`${kind}-panel`));
-  set('village', !village || (secondary && !beside) || shop || clock);
+  set('village', !village || (secondary && !beside) || shop || onTop);
   document.getElementById('npc-panel')?.setAttribute('aria-modal', !beside);
   set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
-  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`) || clock));
-  set('map-wrapper', lore || codex || secondary || clock);
-  set('topbar', lore || codex || secondary || clock);
+  SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`) || onTop));
+  set('map-wrapper', lore || codex || secondary || onTop);
+  set('topbar', lore || codex || secondary || onTop);
 }
 
 // Shared open/close bookkeeping: accessible name from the rendered title,
@@ -114,6 +116,7 @@ function closePanel() {
   document.getElementById('lore-panel').classList.remove('open');
   document.getElementById('overlay').classList.remove('show');
   hideProvinceReveal(getActiveMapKey());
+  closeTarot();
   closeBook();
   closeBookshop();
   closeVillage();
@@ -212,6 +215,7 @@ function buildNpcPanelContent(id) {
     html += '<div class="panel-divider"></div>';
     html += npc.body;
   }
+  if (id === TAROT_READER) html += tarotButtonHtml();
   html += npcMeetingsHtml(id);
   return html;
 }
