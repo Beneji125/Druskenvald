@@ -10,21 +10,22 @@
 // order listed in build.js) after the data constants, into one <script>.
 
 // When a house's windows are lit, by its `lit` in the data. The village
-// sleeps and works by its own clock: midday is only dusk. In the witching
-// hour nothing burns but the baker's ovens and one light, in the attic of the
-// Crooked House.
+// sleeps and works by its own clock: midday is only dusk. At midnight, the hour
+// the map opens at, every house is lit; in the witching hour only the bakery,
+// the attic of the Crooked House and the Old Pyemether House.
 const VILLAGE_LIT = {
   always: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
-  home: ['twilight', 'nightfall', 'evening'],
+  home: ['twilight', 'nightfall', 'evening', 'midnight'],
   owl: ['nightfall', 'evening', 'midnight'],
-  shop: ['twilight', 'dusk', 'nightfall'],
+  shop: ['twilight', 'dusk', 'nightfall', 'midnight'],
   late: ['dusk', 'nightfall', 'evening', 'midnight'],
-  school: ['twilight', 'dusk'],
-  bakery: ['witching', 'twilight', 'dusk', 'nightfall'],
-  forge: ['twilight', 'dusk', 'nightfall', 'evening'],
+  school: ['twilight', 'dusk', 'midnight'],
+  bakery: ['witching', 'twilight', 'dusk', 'nightfall', 'midnight'],
+  forge: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
   inn: ['twilight', 'dusk', 'nightfall', 'evening', 'midnight'],
   estate: ['nightfall', 'evening', 'midnight'],
   attic: ['witching'],
+  pyemether: ['witching'],
   church: ['nightfall', 'evening', 'midnight'],
 };
 
@@ -43,7 +44,7 @@ function buildVillageLights() {
     const candles = house.candles || [];
     if (house.windows.length || candles.length) {
       house.group = group(VILLAGE_LIT[house.lit]);
-      house.windows.forEach(([x, y, w, h]) => lights.push({
+      house.windows.map(windowBox).forEach(({ x, y, w, h }) => lights.push({
         name: 'Window', x, y, r: 19 + (w + h) / 3, tier: 'flavor', color: house.color || '#ffb248', strong: !!house.color, group: house.group, tintExempt: true,
       }));
       candles.forEach(([x, y]) => lights.push({ name: 'Candle', x, y: y - 5, r: 25, tier: 'flavor', color: '#ffb347', group: house.group, tintExempt: true }));
@@ -60,25 +61,24 @@ MAP_LAYERS.village = {
 };
 
 // ── The drawing over the darkness ──────────────────────────────
-// A window is its middle, width, height, and how far its right side sits
-// below its left.
-function windowPath([x, y, w, h, slope]) {
-  const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2, s = slope / 2;
-  return `M${l},${t - s} ${r},${t + s} ${r},${b + s} ${l},${b - s}Z`;
+// A window is the outline of its glass, traced from the map: "x,y x,y ...",
+// and " / " between its panes, which leaves the wood of the frame dark.
+function windowPath(outline) {
+  return outline.split(' / ').map(pane => `M${pane}Z`).join('');
 }
 
-// The bars across the bigger ones.
-function windowBars([x, y, w, h, slope]) {
-  const bars = [];
-  if (w >= 7) bars.push(`M${x},${y - h / 2}V${y + h / 2}`);
-  if (h >= 7) bars.push(`M${x - w / 2},${y - slope / 2}L${x + w / 2},${y + slope / 2}`);
-  return bars.join('');
+// The middle of a window and its size, for the light it gives.
+function windowBox(outline) {
+  const points = outline.split(' / ').join(' ').split(' ').map(p => p.split(',').map(Number));
+  const [left, top] = [0, 1].map(i => Math.min(...points.map(p => p[i])));
+  const [right, bottom] = [0, 1].map(i => Math.max(...points.map(p => p[i])));
+  return { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top };
 }
 
 function villageNightHtml() {
   const { width, height } = VILLAGE_MAP;
   const houses = VILLAGE_LIGHTS.filter(house => house.group).map(house => `<g class="village-windows"${house.color ? ` style="fill:${escAttr(house.color)}"` : ''} data-group="${villageGroups.indexOf(house.group)}">
-    <path d="${house.windows.map(windowPath).join('')}"/><path class="village-bars" d="${house.windows.map(windowBars).join('')}"/>
+    <path d="${house.windows.map(windowPath).join('')}"/>
     ${(house.candles || []).map(([x, y]) => `<path d="M${x - 1.5},${y}V${y - 5}H${x + 1.5}V${y}Z M${x},${y - 11}Q${x + 3.5},${y - 6} ${x},${y - 5.5}Q${x - 3.5},${y - 6} ${x},${y - 11}Z"/>`).join('')}
   </g>`);
   return `<canvas id="village-lighting-canvas" width="${Math.round(width * LIGHTING_RESOLUTION)}" height="${Math.round(height * LIGHTING_RESOLUTION)}"></canvas>

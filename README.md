@@ -211,9 +211,11 @@ person to the next.
 
 Its lights are in `src/data/village-lights.json`: for each house, `lit` (when
 its windows are lit, one of `VILLAGE_LIT` in `src/js/villagenight.js`), its
-`windows` as `[x, y, width, height, slope]`, any `candles` standing in the open
+`windows`, each the outline of its glass as drawn on the map (`x,y x,y x,y`, with
+` / ` between panes), any `candles` standing in the open
 as `[x, y]`, and a `color` if its light isn't the usual one. Some places are left dark on
-purpose, and in the witching hour only the bakery and the Crooked House's attic are lit.
+purpose. At midnight, the hour the map opens at, every other house is lit; in the witching hour
+only the bakery, the Crooked House's attic and the Old Pyemether House are.
 
 ## Easter eggs on the maps
 
