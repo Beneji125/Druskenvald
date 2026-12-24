@@ -20,6 +20,8 @@
 //   - the Party tab showing without a linked sheet, or another party's cards,
 //   - a book in the bookstore missing a page, opening at the wrong one, or
 //     not fitting a phone,
+//   - an hour of the clock that doesn't light the maps or the village, or a
+//     clock that doesn't open, choose or close,
 //   - an easter egg on a map that can't be clicked, shows nothing, or leaves
 //     something behind,
 //   - a night effect (wind, headlight, lightning, eyes, the
@@ -274,6 +276,19 @@ function checkNight() {
     for (let i = 3; i < data.length; i += 4) sum += data[i];
     return sum;
   };
+  // The clock's hours: each four long, and each its own light on every map.
+  const starts = [7, 11, 15, 19, 23, 3];
+  HOUR_KEYS.forEach((hour, i) => {
+    [[starts[i], 0], [(starts[i] + 3) % 24, 59]].forEach(([h, m]) => {
+      if (hourNow(new Date(2026, 0, 1, h, m)) !== hour) problems.push(`clock: ${h}:${m} isn't ${hour}`);
+    });
+  });
+  for (const key of ['main', 'wickermoor']) {
+    const seen = HOUR_KEYS.map(hour => { chooseHour(hour); veilNow = null; return darkness(key, 1); });
+    if (new Set(seen).size !== seen.length || !(Math.min(...seen) > 0)) problems.push(`clock: the hours look alike on ${key}`);
+  }
+  chooseHour('midnight'); // the rest needs a dark hour, whatever time it is
+  veilNow = null;
   const quiet = () => [gust, headlightFault, lightning].forEach(e => { e.at = Infinity; });
   const T = 1e5;
   for (const key of ['main', 'wickermoor']) {
@@ -662,6 +677,51 @@ async function checkVillage(browser, base) {
     await page.keyboard.press('Escape');
     await expectLayers('Escape from a card', 'village,lore-panel');
     if (!await page.evaluate(() => document.getElementById('village-card').hidden)) problem(`${size}: Escape leaves the card open`);
+    // The clock opens over the map, closes with Escape and Back, and each
+    // hour lights its own windows and lanterns; as drawn, none.
+    await press('#village-zoom .clock-btn');
+    await page.waitForTimeout(400);
+    if (!await page.evaluate(() => isPanelOpen('clock'))) problem(`${size}: the clock doesn't open`);
+    await shot('clock');
+    await page.keyboard.press('Escape');
+    if (await page.evaluate(() => isPanelOpen('clock'))) problem(`${size}: Escape doesn't close the clock`);
+    await press('#village-zoom .clock-btn');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => history.back());
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => isPanelOpen('clock'))) problem(`${size}: Back doesn't close the clock`);
+    await expectLayers('the clock closed', 'village,lore-panel');
+    for (const hour of ['evening', 'day']) {
+      await press('#village-zoom .clock-btn');
+      await page.waitForTimeout(400);
+      if (hour === 'day') await press('#clock [data-hour="day"]');
+      else {
+        const face = await page.locator('#clock-face').boundingBox();
+        const at = [face.x + face.width * 0.85, face.y + face.height * 0.72];
+        await (phone ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+      }
+      const now = await page.evaluate(() => [lightingMode, isPanelOpen('clock')].join());
+      if (now !== `${hour},false`) problem(`${size}: choosing ${hour} on the clock gives ${now}`);
+      await page.waitForTimeout(400);
+    }
+    const dark = await page.evaluate(() => {
+      const bad = [];
+      if (getComputedStyle(document.querySelector('.village-night')).display !== 'none') bad.push('lights show on the map as drawn');
+      HOUR_KEYS.forEach(hour => {
+        chooseHour(hour);
+        villageHour = null; // at once, without the wait of each house
+        renderLightingForLayer('village', 100);
+        const wrong = villageGroups.filter(g => !g.el || +g.el.style.opacity !== (g.lit.includes(hour) ? 1 : 0));
+        if (wrong.length) bad.push(`${wrong.length} houses or lanterns are wrong at ${hour}`);
+        if (!villageGroups.some(g => g.on)) bad.push(`nothing is lit at ${hour}`);
+        if (hour === 'witching') {
+          const awake = VILLAGE_LIGHTS.filter(h => ['attic', 'bakery'].includes(h.lit)).map(h => h.group);
+          if (villageGroups.filter(g => g.on).some(g => !awake.includes(g)) || !awake.every(g => g.on)) bad.push('the witching hour has other lights than the attic and the bakery');
+        }
+      });
+      return bad;
+    });
+    dark.forEach(b => problem(`${size}: ${b}`));
     if (!phone) {
       const [left, top] = await page.evaluate(() => { zoomVillage(9); const v = document.getElementById('village-view'); return [v.scrollLeft, v.scrollTop]; });
       await page.mouse.move(700, 500); await page.mouse.down(); await page.mouse.move(600, 380, { steps: 4 }); await page.mouse.up();

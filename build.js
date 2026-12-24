@@ -48,6 +48,7 @@ const SCRIPT_FILES = [
   'util.js',
   'music.js',
   'lighting.js',
+  'hours.js',
   'map.js',
   'panels.js',
   'unlocks.js',
@@ -62,6 +63,7 @@ const SCRIPT_FILES = [
   'ambient.js',
   'nightfall.js',
   'fallen.js',
+  'villagenight.js',
   'eggs.js',
   'main.js',
 ];
@@ -206,6 +208,13 @@ function validate(data, hotspots) {
     if (p.label && p.at?.length !== 2) errors.push(`VILLAGE_PLACES.${p.id}.at: should be where the label goes, like [800, 1165]`);
     (p.people || []).forEach(id => { if (!data.NPCS?.[id]) errors.push(`VILLAGE_PLACES.${p.id}.people: unknown person "${id}"`); });
   }
+
+  // Its lights need a kind (VILLAGE_LIT in js/villagenight.js) and numbers.
+  (data.VILLAGE_LIGHTS || []).forEach((l, i) => {
+    if (!l.lit || !l.windows?.every(w => w.length === 5) || !l.lamps?.every(p => p.length === 2) || (l.candles || []).some(p => p.length !== 2)) {
+      errors.push(`VILLAGE_LIGHTS[${i}] (${l.of}): needs "lit", "windows" like [x, y, width, height, slope] and "lamps" (and any "candles") like [x, y]`);
+    }
+  });
 
   // An easter egg needs a map, a spot, a length and its words, and its
   // pictures (made by source-assets/easter-eggs/cut.py) must exist.
@@ -388,7 +397,7 @@ function build() {
   const expandErrors = [];
   // The other files are kept separate only for size; they're merged in here
   // and treated exactly like the rest of descriptions.json from now on.
-  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/eggs.json') }, expandErrors);
+  const descriptions = expandShorthand({ ...readJson('data/descriptions.json'), ...readJson('data/bestiary.json'), ...readJson('data/books.json'), ...readJson('data/village.json'), ...readJson('data/village-lights.json'), ...readJson('data/eggs.json') }, expandErrors);
   const result = validate(descriptions, hotspots);
   // Character names are validated in plain text above, then shipped to the
   // page only as hashes (see src/js/hash.js) so they can't be read from it.

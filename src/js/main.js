@@ -67,7 +67,9 @@ const ACTIONS = {
   walkOn: () => walkTo(walk.at + 1),
   readWalkStep: () => readWalkStep(),
   stopWalk: () => stopWalk(),
-  cycleLightingMode: () => cycleLightingMode(),
+  openClock: () => openClock(),
+  closeClock: () => closeClock(),
+  setHour: el => setHour(el.dataset.hour),
   zoomIn: () => zoomIn(),
   zoomOut: () => zoomOut(),
   resetZoomView: () => resetZoomView(),
@@ -140,7 +142,7 @@ document.addEventListener('keydown', e => {
   openLoreLink(link);
 });
 
-// Escape unwinds one layer at a time, top-most first: a book, the
+// Escape unwinds one layer at a time, top-most first: the clock; a book, the
 // bookstore; a secondary
 // (species/NPC/creature) panel; the topbar's popovers (search, name
 // prompt), returning focus to their button; a route marker's list of steps;
@@ -149,7 +151,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const isOpen = id => document.getElementById(id)?.classList.contains('open');
-  if (isOpen('book-reader')) {
+  if (isOpen('clock')) {
+    closeClock();
+  } else if (isOpen('book-reader')) {
     closeBook();
   } else if (isOpen('bookshop')) {
     closeBookshop();

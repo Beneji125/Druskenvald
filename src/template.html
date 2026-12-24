@@ -176,7 +176,7 @@
       <button class="zoom-btn" id="route-btn" data-action="toggleRoute" title="Show your party's route" aria-label="Show your party's route" aria-pressed="false" hidden>👣</button>
       <button class="zoom-btn" id="walk-btn" data-action="startWalk" title="Walk your party's journey" aria-label="Walk your party's journey" hidden>▶</button>
       <div class="zoom-controls-divider" id="route-divider" hidden></div>
-      <button class="zoom-btn" id="light-mode-btn" data-action="cycleLightingMode" title="Lighting: Night. Click for dusk." aria-label="Lighting: Night. Click for dusk.">🌙</button>
+      <button class="zoom-btn clock-btn" id="light-mode-btn" data-action="openClock" title="Open the clock" aria-label="Open the clock" aria-haspopup="dialog"><span class="clock-dial"></span></button>
       <div class="zoom-controls-divider"></div>
       <button class="zoom-btn" id="zoom-in-btn" data-action="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
       <button class="zoom-btn" id="zoom-out-btn" data-action="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
@@ -259,6 +259,7 @@
     </div>
     <div id="village-view" tabindex="-1"></div>
     <div id="village-zoom">
+      <button class="zoom-btn clock-btn" data-action="openClock" title="Open the clock" aria-label="Open the clock" aria-haspopup="dialog"><span class="clock-dial"></span></button>
       <button class="zoom-btn" id="village-larger" data-action="villageLarger" title="Larger" aria-label="Larger">+</button>
       <button class="zoom-btn" id="village-smaller" data-action="villageSmaller" title="Smaller" aria-label="Smaller">−</button>
     </div>
@@ -267,6 +268,24 @@
 
   <!-- The line about an easter egg just clicked. See js/eggs.js. -->
   <div id="egg-note" role="status"></div>
+
+  <!-- The realm's own clock: the time of day on the maps. See js/hours.js. -->
+  <div id="clock" role="dialog" aria-modal="true" aria-label="The hours of Druskenvald" inert>
+    <div class="clock-back" data-action="closeClock"></div>
+    <div id="clock-face" tabindex="-1">
+      <img data-src="CM_Time_in_Druskenvald.webp" alt="" width="848" height="1149">
+      <button class="clock-hour" data-action="setHour" data-hour="twilight" aria-pressed="false" aria-label="Twilight Hour, morning, 7am to 11am" title="Twilight Hour" style="--at: 18% 29%; clip-path: polygon(4% 3%, 23.5% 3%, 37% 33%, 26% 49%, 4% 49%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="dusk" aria-pressed="false" aria-label="Dusk Hour, midday, 11am to 3pm" title="Dusk Hour" style="--at: 50% 15%; clip-path: polygon(27% 3%, 73% 3%, 61% 33%, 39% 33%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="nightfall" aria-pressed="false" aria-label="Nightfall Hour, afternoon, 3pm to 7pm" title="Nightfall Hour" style="--at: 83% 29%; clip-path: polygon(77% 3%, 97% 3%, 97% 48%, 72% 48%, 64% 33%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="witching" aria-pressed="false" aria-label="Witching Hour, early morning, 3am to 7am" title="Witching Hour" style="--at: 18% 73%; clip-path: polygon(4% 51%, 26% 51%, 38% 66%, 22% 96%, 4% 96%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="midnight" aria-pressed="false" aria-label="Midnight Hour, late night, 11pm to 3am" title="Midnight Hour" style="--at: 50% 87%; clip-path: polygon(40% 67%, 61% 67%, 75% 97%, 26% 97%)"></button>
+      <button class="clock-hour" data-action="setHour" data-hour="evening" aria-pressed="false" aria-label="Evening Hour, evening, 7pm to 11pm" title="Evening Hour" style="--at: 82% 73%; clip-path: polygon(71% 51%, 97% 51%, 97% 97%, 79% 97%, 62% 65%)"></button>
+    </div>
+    <div class="clock-choices">
+      <button class="wm-track-btn" data-action="setHour" data-hour="now" aria-pressed="false">Follow my time of day</button>
+      <button class="wm-track-btn" data-action="setHour" data-hour="day" aria-pressed="false">Map as drawn</button>
+    </div>
+  </div>
 
   <!-- The antique bookstore, opened from the village's panel or map, and the
        book being read, on top of it. See js/bookshop.js. -->

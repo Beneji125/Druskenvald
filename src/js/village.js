@@ -24,8 +24,10 @@ function openVillage() {
   const wasOpen = isPanelOpen('village');
   if (!view.firstElementChild) {
     view.innerHTML = villageMapHtml();
-    addEggs('village', view.querySelector('svg'));
+    setupVillageNight();
+    addEggs('village', view.querySelector('.village-places'));
   }
+  villageHour = null; // no lighting up one by one on the way in
   closeVillagePlace();
   document.getElementById('village').classList.add('open');
   villageWidth = 0;
@@ -51,7 +53,8 @@ function villageMapHtml() {
   return `<div class="village-map">
     <img src="${escAttr(image)}" width="${width}" height="${height}" alt="" draggable="false">
     <div class="egg-stage" aria-hidden="true"><div id="eggs-village"></div></div>
-    <svg viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
+    ${villageNightHtml()}
+    <svg class="village-places" viewBox="0 0 ${width} ${height}">${VILLAGE_PLACES.map(place).join('')}</svg>
   </div>`;
 }
 
