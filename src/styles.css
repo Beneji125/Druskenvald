@@ -1896,6 +1896,7 @@
   #village-title { font-family: 'Cinzel', serif; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--gold); }
   #village-view {
     flex: 1; min-height: 0;
+    display: grid; /* so that a map smaller than the view sits in its middle */
     overflow: auto; overscroll-behavior: contain;
     touch-action: pan-x pan-y pinch-zoom;
     scrollbar-width: thin; scrollbar-color: var(--oak) transparent;
@@ -1903,7 +1904,7 @@
   }
   #village-view:focus { outline: none; }
   #village-view.dragging { cursor: grabbing; user-select: none; }
-  .village-map { position: relative; margin: 0 auto; }
+  .village-map { position: relative; margin: auto; }
   .village-map img { display: block; width: 100%; height: auto; }
   .village-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .village-place { cursor: pointer; outline: none; }
@@ -1932,8 +1933,8 @@
   #village-zoom .zoom-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
   #village-card {
     position: absolute; z-index: 2;
-    left: max(1.5rem, env(safe-area-inset-left)); bottom: 1.5rem;
-    width: 370px; max-height: calc(100% - 110px); overflow-y: auto;
+    right: max(1.5rem, env(safe-area-inset-right)); bottom: 1.5rem; /* a person's panel opens on the left */
+    width: 370px; max-height: calc(100% - 200px); /* clear of the zoom buttons */ overflow-y: auto;
     padding: 1.2rem 1.4rem 1.4rem;
     background: linear-gradient(160deg, #1f160b, #100c07);
     border: 1px solid var(--gold-dim);
@@ -1950,7 +1951,11 @@
     background: rgba(201,169,110,0.07); border: 1px solid var(--oak); cursor: pointer;
     font-family: 'IM Fell English', serif; font-size: 1rem; color: var(--gold);
   }
-  .village-person:hover { border-color: var(--gold-dim); color: var(--cream); }
+  .village-person:hover, .village-person.current { border-color: var(--gold-dim); color: var(--cream); }
+  .village-person.current { background: rgba(201,169,110,0.2); }
+  @media (min-width: 900px) { /* villageHasRoomBeside() in js/village.js */
+    #village.open ~ #npc-overlay { opacity: 0; pointer-events: none; }
+  }
   .village-person img { width: 38px; height: 38px; object-fit: cover; object-position: top; }
   .village-person:not(:has(img)) { padding-left: 0.8rem; }
   #village-card .wm-track-btn { margin-top: 1rem; min-height: 44px; font-size: 0.72rem; }

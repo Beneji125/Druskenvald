@@ -49,7 +49,10 @@ function updatePanelInertness() {
   const village = isPanelOpen('village');
   set('book-reader', !book);
   set('bookshop', !shop || book);
-  set('village', !village || secondary || shop);
+  // (Someone met in the village is shown beside it, where there's room.)
+  const beside = villageHasRoomBeside() && !['species', 'creature'].some(kind => isPanelOpen(`${kind}-panel`));
+  set('village', !village || (secondary && !beside) || shop);
+  document.getElementById('npc-panel')?.setAttribute('aria-modal', !beside);
   set('lore-panel', !lore || secondary || shop || village);
   set('codex', !codex || lore || secondary);
   SECONDARY_PANELS.forEach(kind => set(`${kind}-panel`, !isPanelOpen(`${kind}-panel`)));
@@ -178,8 +181,9 @@ function openNpcPanel(id) {
   openSecondaryPanel('npc', buildNpcPanelContent(id));
   setPanelLink('npc', id);
   markCodexSeen('npc', [id]);
+  markVillagePerson(id);
 }
-function closeNpcPanel()  { closeSecondaryPanel('npc'); }
+function closeNpcPanel()  { closeSecondaryPanel('npc'); markVillagePerson(null); }
 
 // The portrait this visitor may see, or null: NPCS entries can leave out
 // `image`, or limit it to some groups with `portraitFor` (a list of group

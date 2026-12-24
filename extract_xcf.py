@@ -44,6 +44,9 @@ What it does NOT do automatically, by design:
     etc.) — these are only reported, never invented.
   - Remove entries no longer present in the .xcf — also only reported, in
     case the path was just temporarily hidden/renamed rather than deleted.
+  - Overwrite an outline marked "handTraced": true in hotspots.json. Those
+    were traced more closely to the picture than the .xcf's path; to take the
+    .xcf's shape again, delete that line first.
   - Bootstrap a source's *_LIGHTS/*_HOTSPOTS_SVG arrays the first time (see
     SOURCES) — sync only runs once those keys already exist in hotspots.json.
 """
@@ -405,6 +408,7 @@ def sync_outlines(xcf_outlines, existing_hotspots, outline_aliases, id_prefix, t
     lines = []
     changed = False
     unchanged_count = 0
+    hand_traced = 0
 
     by_norm = {normalize(outline_aliases.get(p["name"], p["name"])): p for p in xcf_outlines}
     matched_norms = set()
@@ -420,6 +424,10 @@ def sync_outlines(xcf_outlines, existing_hotspots, outline_aliases, id_prefix, t
             lines.append(f"  MISSING  {hs['label']!r} (id={hs['id']}) has no matching path in the .xcf anymore")
             continue
         matched_norms.add(key)
+        if hs.get("handTraced"):
+            # Refined past the .xcf's path (see the module docstring).
+            hand_traced += 1
+            continue
         new_d = path_to_svg_d(p)
         if new_d != hs["d"]:
             lines.append(f"  CHANGED  {hs['label']!r} shape redrawn ({total_points(p)} points)")
@@ -441,7 +449,7 @@ def sync_outlines(xcf_outlines, existing_hotspots, outline_aliases, id_prefix, t
             continue
         lines.append(f"  NEW      {p['name']!r} ({total_points(p)} points) — not in {target_key}; add manually (needs id/label)")
 
-    lines.insert(0, f"  {unchanged_count} unchanged")
+    lines.insert(0, f"  {unchanged_count} unchanged, {hand_traced} hand-traced (kept)")
     return lines, changed
 
 
