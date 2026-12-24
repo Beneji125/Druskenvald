@@ -17,11 +17,12 @@
 //   - a link to a person, creature or story step that doesn't lead there, or
 //     that tells another party anything,
 //   - the Chronicle's chapter bar or text size not keeping up,
+//   - the Party tab showing without a linked sheet, or another party's cards,
 //   - a night effect (wind, headlight, lightning, eyes, the
 //     Fallen noticing the mouse) that doesn't happen.
 //
 //   node build.js && node tests/smoke.js
-//   node tests/smoke.js 2 links    only these parts (a group, or "links"),
+//   node tests/smoke.js 2 links    only these parts (a group, "links" or "party"),
 //                                  so they can be run side by side
 //
 // Needs Playwright (npm install --no-save playwright && npx playwright
@@ -487,6 +488,54 @@ async function checkLinks(browser, base, names) {
   return problems;
 }
 
+// The Party tab, with made-up cards. SHOTS=<folder> saves screenshots there.
+async function checkParty(browser, base) {
+  const problems = [];
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 })).newPage();
+  page.on('pageerror', e => problems.push(`party: script error: ${e.message}`));
+  await page.goto(base);
+  await page.click('.enter-btn');
+  await page.waitForTimeout(1200);
+  const found = await page.evaluate(() => {
+    const out = [];
+    const expect = (what, ok) => { if (!ok) out.push(`party: ${what}`); };
+    const tab = document.getElementById('codex-tab-party');
+    const cards = () => [...document.querySelectorAll('.party-grid .codex-card-name')].map(n => n.textContent).join();
+    const as = who => { setRecognizedIdentity(who); openCodex('party'); };
+    Object.keys(PARTY_CARDS).forEach(g => { delete PARTY_CARDS[g]; });
+    PARTY_CARDS['1'] = [{ name: 'Ada <b>', sheet: '', portrait: '' }];
+    as({ groupId: '1', name: 'x' });
+    expect('shown without a linked sheet', tab.hidden && codexTab === 'bestiary');
+    PARTY_CARDS['1'].push({ name: 'Bo', sheet: 'https://www.dndbeyond.com/characters/1', portrait: 'npc/NPC_Vex.webp' });
+    PARTY_CARDS['2'] = [{ name: 'Cy', sheet: 'https://www.dndbeyond.com/characters/2', portrait: '' }];
+    as({ groupId: '2', name: 'x' });
+    expect(`group 2 sees ${cards()}`, cards() === 'Cy');
+    as({ admin: true });
+    expect(`the GM sees ${cards()}`, cards() === 'Ada <b>,Bo,Cy');
+    as({ groupId: '3', name: 'x' });
+    expect('shown to a party without cards', tab.hidden && !cards());
+    as({ groupId: '1', name: 'x' });
+    expect(`group 1 sees ${cards()}`, cards() === 'Ada <b>,Bo' && !tab.hidden);
+    const links = [...document.querySelectorAll('.party-sheet')];
+    expect('wrong sheet link', links.length === 1 && links[0].href === 'https://www.dndbeyond.com/characters/1' && links[0].target === '_blank');
+    return out;
+  });
+  problems.push(...found);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 780 });
+    const fits = await page.evaluate(() => document.getElementById('codex-content').scrollWidth <= innerWidth
+      && [...document.querySelectorAll('.codex-tab')].every(t => t.getBoundingClientRect().left >= 0 && t.getBoundingClientRect().right <= innerWidth));
+    if (!fits) problems.push(`party: doesn't fit a screen ${width} wide`);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `party-${width}.png`) });
+  }
+  if (process.env.SHOTS) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({ path: path.join(process.env.SHOTS, 'party-desktop.png') });
+  }
+  await page.context().close();
+  return problems;
+}
+
 // "Continue reading" offers the earliest unread step; saves from when only
 // the furthest step was kept still count everything up to it as read.
 function checkResume() {
@@ -569,6 +618,7 @@ function checkResume() {
   }
 
   const names = Object.fromEntries(Object.entries(DATA.GROUPS).map(([g, n]) => [g, n[0]]));
+  if (wanted('party')) failures.push(...await checkParty(browser, base));
   if (wanted('links')) failures.push(...await checkLinks(browser, base, names));
 
   await browser.close();

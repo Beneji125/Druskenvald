@@ -1607,6 +1607,12 @@
   .chronicle-entry, .chronicle-chapter { scroll-margin-top: 4rem; } /* clear of the chapter bar */
   .chronicle-toc .chronicle-print { float: right; margin-top: 0.1rem; }
 
+  /* The Party tab (js/party.js). */
+  .codex-grid.party-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-width: 960px; margin-left: auto; margin-right: auto; }
+  .party-grid .codex-card { cursor: default; }
+  .party-sheet { margin-top: 0.5rem; padding: 0.55rem 0.3rem; text-align: center; color: var(--gold); border: 1px solid var(--oak); text-decoration: none; }
+  .party-sheet:hover, .party-sheet:focus-visible { border-color: var(--gold-dim); background: rgba(201,169,110,0.08); outline: none; }
+
   /* The GM's "whose story" switcher. */
   .chronicle-groups { display: flex; justify-content: center; gap: 0.4rem; margin: 0.8rem 0 0.2rem; }
   .chronicle-group {
@@ -1888,7 +1894,7 @@
     #reenter-name-widget { order: 6; flex: 0 0 40px; }
 
     .codex-header { padding-left: 1rem; padding-right: 3.2rem; text-align: left; }
-    .codex-tabs { gap: 0.1rem; flex-wrap: nowrap; }
+    .codex-tabs { gap: 0.1rem; }
     .codex-tab { padding: 0.55rem 0.35rem; letter-spacing: 0.04em; font-size: 0.64rem; white-space: nowrap; }
     #codex-content { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
     .codex-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 0.6rem; }
@@ -2053,6 +2059,7 @@
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,
+    body[data-print] .party-sheet,
     body[data-print] #index-popover,
     body[data-print] .chronicle-toc,
     body[data-print] .chronicle-bar,

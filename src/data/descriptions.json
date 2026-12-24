@@ -233,6 +233,29 @@
       "Lavinia"
     ]
   },
+  "PARTY": {
+    "1": [
+      { "name": "Sylas", "sheet": "", "portrait": "" },
+      { "name": "Webrin", "sheet": "", "portrait": "" },
+      { "name": "Tharn", "sheet": "", "portrait": "" },
+      { "name": "Korrin", "sheet": "", "portrait": "" },
+      { "name": "Megumin", "sheet": "", "portrait": "" }
+    ],
+    "2": [
+      { "name": "Mh'ithra", "sheet": "", "portrait": "" },
+      { "name": "Ash", "sheet": "", "portrait": "" },
+      { "name": "Basaltos", "sheet": "", "portrait": "" },
+      { "name": "Grist", "sheet": "", "portrait": "" },
+      { "name": "Tihana", "sheet": "", "portrait": "" }
+    ],
+    "3": [
+      { "name": "Bersha", "sheet": "", "portrait": "" },
+      { "name": "Brzik", "sheet": "", "portrait": "" },
+      { "name": "George", "sheet": "", "portrait": "" },
+      { "name": "Jacqueline", "sheet": "", "portrait": "" },
+      { "name": "Lavinia", "sheet": "", "portrait": "" }
+    ]
+  },
   "UNLOCKS": {
     "ardengloom": "all",
     "astramar": "all",

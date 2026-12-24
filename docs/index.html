@@ -1637,6 +1637,12 @@
   .chronicle-entry, .chronicle-chapter { scroll-margin-top: 4rem; } /* clear of the chapter bar */
   .chronicle-toc .chronicle-print { float: right; margin-top: 0.1rem; }
 
+  /* The Party tab (js/party.js). */
+  .codex-grid.party-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-width: 960px; margin-left: auto; margin-right: auto; }
+  .party-grid .codex-card { cursor: default; }
+  .party-sheet { margin-top: 0.5rem; padding: 0.55rem 0.3rem; text-align: center; color: var(--gold); border: 1px solid var(--oak); text-decoration: none; }
+  .party-sheet:hover, .party-sheet:focus-visible { border-color: var(--gold-dim); background: rgba(201,169,110,0.08); outline: none; }
+
   /* The GM's "whose story" switcher. */
   .chronicle-groups { display: flex; justify-content: center; gap: 0.4rem; margin: 0.8rem 0 0.2rem; }
   .chronicle-group {
@@ -1918,7 +1924,7 @@
     #reenter-name-widget { order: 6; flex: 0 0 40px; }
 
     .codex-header { padding-left: 1rem; padding-right: 3.2rem; text-align: left; }
-    .codex-tabs { gap: 0.1rem; flex-wrap: nowrap; }
+    .codex-tabs { gap: 0.1rem; }
     .codex-tab { padding: 0.55rem 0.35rem; letter-spacing: 0.04em; font-size: 0.64rem; white-space: nowrap; }
     #codex-content { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
     .codex-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 0.6rem; }
@@ -2083,6 +2089,7 @@
     body[data-print] .panel-border-top,
     body[data-print] .codex-tabs,
     body[data-print] .codex-name-entry,
+    body[data-print] .party-sheet,
     body[data-print] #index-popover,
     body[data-print] .chronicle-toc,
     body[data-print] .chronicle-bar,
@@ -2333,6 +2340,7 @@
         <button role="tab" class="codex-tab" id="codex-tab-bestiary" data-tab="bestiary" aria-controls="codex-content" data-action="showCodexTab">Bestiary</button>
         <button role="tab" class="codex-tab" id="codex-tab-gallery" data-tab="gallery" aria-controls="codex-content" data-action="showCodexTab">Faces of the Hollow</button>
         <button role="tab" class="codex-tab" id="codex-tab-chronicle" data-tab="chronicle" aria-controls="codex-content" data-action="showCodexTab">Chronicle</button>
+        <button role="tab" class="codex-tab" id="codex-tab-party" data-tab="party" aria-controls="codex-content" data-action="showCodexTab" hidden>Party</button>
       </div>
     </div>
     <div id="codex-content" role="tabpanel" tabindex="-1"></div>
@@ -2607,6 +2615,8 @@ const GROUPS = {
     "3u7541b5f4"
   ]
 };
+
+const PARTY = "eyIxIjpbeyJuYW1lIjoiU3lsYXMiLCJzaGVldCI6IiIsInBvcnRyYWl0IjoiIn0seyJuYW1lIjoiV2VicmluIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9LHsibmFtZSI6IlRoYXJuIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9LHsibmFtZSI6IktvcnJpbiIsInNoZWV0IjoiIiwicG9ydHJhaXQiOiIifSx7Im5hbWUiOiJNZWd1bWluIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9XSwiMiI6W3sibmFtZSI6Ik1oJ2l0aHJhIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9LHsibmFtZSI6IkFzaCIsInNoZWV0IjoiIiwicG9ydHJhaXQiOiIifSx7Im5hbWUiOiJCYXNhbHRvcyIsInNoZWV0IjoiIiwicG9ydHJhaXQiOiIifSx7Im5hbWUiOiJHcmlzdCIsInNoZWV0IjoiIiwicG9ydHJhaXQiOiIifSx7Im5hbWUiOiJUaWhhbmEiLCJzaGVldCI6IiIsInBvcnRyYWl0IjoiIn1dLCIzIjpbeyJuYW1lIjoiQmVyc2hhIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9LHsibmFtZSI6IkJyemlrIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9LHsibmFtZSI6Ikdlb3JnZSIsInNoZWV0IjoiIiwicG9ydHJhaXQiOiIifSx7Im5hbWUiOiJKYWNxdWVsaW5lIiwic2hlZXQiOiIiLCJwb3J0cmFpdCI6IiJ9LHsibmFtZSI6IkxhdmluaWEiLCJzaGVldCI6IiIsInBvcnRyYWl0IjoiIn1dfQ==";
 
 const UNLOCKS = {
   "ardengloom": "all",
@@ -9411,7 +9421,7 @@ function submitReenterName() {
 //   #wickermoor               the Wickermoor Hollow map
 //   #wickermoor/wm_crimson    Wickermoor with a location's panel open
 //   #codex/bestiary           the Codex, on a tab (bestiary, gallery,
-//                             chronicle) — over whichever map was showing
+//                             chronicle, party) — over whichever map was showing
 //   #codex/gallery/<key>      the Codex with one person's page open, one
 //                             creature's (#codex/bestiary/<key>), or at one
 //                             step of the story (#codex/chronicle/<key>)
@@ -10011,7 +10021,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ─── src/js/codex.js ────────────────────────────────────────────────
-// The Codex (📜): a full-screen book over the map with three tabs —
+// The Codex (📜): a full-screen book over the map with these tabs —
 //   Bestiary         the creatures (BESTIARY, data/bestiary.json) the
 //                    visitor's group has met; the rest aren't shown at all.
 //                    Tag who has met what in each entry's `groups` list.
@@ -10026,14 +10036,21 @@ document.addEventListener('DOMContentLoaded', () => {
 //                    chapter list and a "Continue reading" bookmark —
 //                    and that place's own ambience track (WM_TRACKS), for
 //                    the places that have one.
+//   Party            the visitor's party and their D&D Beyond sheets
+//                    (js/party.js); only there once a sheet is linked.
 // Also the creature panel, opened from a Bestiary card or a
 // {{creature:id}} link in lore.
 //
 // Part of the site script: build.js concatenates src/js/*.js (in the
 // order listed in build.js) after the data constants, into one <script>.
 
-const CODEX_TABS = ['bestiary', 'gallery', 'chronicle'];
+const CODEX_TABS = ['bestiary', 'gallery', 'chronicle', 'party'];
 let codexTab = 'bestiary';
+
+// The tab asked for, or the first one if there's nothing in it to show.
+function validCodexTab(tab) {
+  return CODEX_TABS.includes(tab) && (tab !== 'party' || visibleParties().length) ? tab : 'bestiary';
+}
 
 const CREATURE_KIND_LABELS = {
   legendary: { section: 'Legendary Monsters', single: 'Legendary Monster' },
@@ -10106,7 +10123,7 @@ function openCodex(tab = codexTab) {
   const wasOpen = isCodexOpen();
   closeIndex();
   closeReenterNamePrompt();
-  codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
+  codexTab = validCodexTab(tab);
   // A fresh opening starts at the top (where "Continue reading" is), and
   // before rendering, so the Chronicle doesn't count whatever happened to
   // be on screen last time as read.
@@ -10130,7 +10147,7 @@ function closeCodex() {
 // one, so Back leaves the Codex instead of stepping through tabs.
 function showCodexTab(tab) {
   codexLink = null;
-  codexTab = CODEX_TABS.includes(tab) ? tab : 'bestiary';
+  codexTab = validCodexTab(tab);
   renderCodex();
   document.getElementById('codex-content').scrollTop = 0;
   syncUrl({ replace: true });
@@ -10139,6 +10156,8 @@ function showCodexTab(tab) {
 function renderCodex() {
   const content = document.getElementById('codex-content');
   if (!content) return;
+  codexTab = validCodexTab(codexTab);
+  document.getElementById('codex-tab-party').hidden = !visibleParties().length;
   document.querySelectorAll('.codex-tab').forEach(btn => {
     const active = btn.dataset.tab === codexTab;
     btn.classList.toggle('active', active);
@@ -10153,6 +10172,7 @@ function renderCodex() {
     refreshTextSizeButtons();
     updateChapterBar();
   }
+  else if (codexTab === 'party') content.innerHTML = partyHtml();
   else content.innerHTML = bestiaryHtml();
   refreshCodexNewMarks();
 }
@@ -10882,11 +10902,51 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (!e.target.classList?.contains('codex-tab')) return;
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const i = CODEX_TABS.indexOf(codexTab);
-  const next = CODEX_TABS[(i + (e.key === 'ArrowRight' ? 1 : CODEX_TABS.length - 1)) % CODEX_TABS.length];
+  const tabs = CODEX_TABS.filter(tab => validCodexTab(tab) === tab);
+  const i = tabs.indexOf(codexTab);
+  const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
   showCodexTab(next);
   document.getElementById(`codex-tab-${next}`)?.focus();
 });
+
+// ─── src/js/party.js ────────────────────────────────────────────────
+// The Codex's Party tab: a card per character of the visitor's party, with
+// a portrait and a link to their sheet on D&D Beyond. The cards are PARTY in
+// data/descriptions.json; the tab is only there once a sheet is linked.
+//
+// The site only links to the sheets. Nothing is read from them, because
+// D&D Beyond's terms don't allow a site to copy sheets by itself.
+//
+// Part of the site script: build.js concatenates src/js/*.js (in the
+// order listed in build.js) after the data constants, into one <script>.
+
+// { group id: [{ name, sheet, portrait }] }. build.js ships it encoded,
+// because a character's name unlocks their party's lore: like the hashes in
+// GROUPS, that only keeps the names from being read at a glance.
+const PARTY_CARDS = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(PARTY), c => c.charCodeAt(0))));
+
+// The parties this visitor may see: their own, or for the GM all of them.
+function visibleParties() {
+  const groups = isAdminUnlocked() ? Object.keys(PARTY_CARDS) : [getRecognizedGroup()];
+  return groups.filter(g => PARTY_CARDS[g]?.some(c => c.sheet));
+}
+
+function partyHtml() {
+  const groups = visibleParties();
+  return `<p class="codex-intro">${isAdminUnlocked() ? 'The characters of every party, and their sheets.' : 'The souls you travel with.'}</p>` +
+    groups.map(g => `${isAdminUnlocked() ? `<h3 class="codex-section-title">Group ${escHtml(g)}</h3>` : ''}
+      <div class="codex-grid portraits party-grid">${PARTY_CARDS[g].map(characterCardHtml).join('')}</div>`).join('');
+}
+
+function characterCardHtml(c) {
+  return `<article class="codex-card">
+      ${c.portrait
+        ? `<img src="${escHtml(c.portrait)}" alt="" loading="lazy" decoding="async">`
+        : '<span class="codex-card-noportrait" aria-hidden="true">⬡</span>'}
+      <strong class="codex-card-name">${escHtml(c.name)}</strong>
+      ${c.sheet ? `<a class="party-sheet" href="${escHtml(c.sheet)}" target="_blank" rel="noopener noreferrer" aria-label="${escHtml(c.name)}'s sheet on D&amp;D Beyond (opens in a new tab)">Open sheet ↗</a>` : ''}
+    </article>`;
+}
 
 // ─── src/js/reading.js ──────────────────────────────────────────────
 // Reading comforts: the Chronicle's chapter bar, which stays at the top of
