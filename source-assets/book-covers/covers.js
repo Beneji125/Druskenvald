@@ -1,7 +1,7 @@
 // Draws the covers of the books in the antique bookstore (docs/books/<id>/cover.webp).
 //
 //   cd source-assets/book-covers
-//   npm install --no-save playwright sharp @fontsource/{special-elite,rye,limelight,pirata-one,homemade-apple,uncial-antiqua}
+//   npm install --no-save playwright sharp @fontsource/{special-elite,rye,limelight,pirata-one,homemade-apple,uncial-antiqua,covered-by-your-grace,cedarville-cursive}
 //   node covers.js              all of them, or: node covers.js gambling bargains
 //
 // Each cover is an SVG, 600 × 900, built from a material (leather, cloth,
@@ -418,6 +418,83 @@ const COVERS = {
         <g fill="${cream}">${lines([['THE FAMILIAR’S', 45, 0], ['COMPANION', 58, 62]], CX, 134, 'Special Elite')}
         ${lines([['A Manual for the Private Household', 25, 0], ['Barnabus T. Finch', 31, 48], ['Third Printing, Corrected', 21, 32]], CX, 744, FELLI)}</g></g>` + b.over;
   },
+
+  // The troupe's own playbill, pasted on striped tent cloth: the wardrobe wagon
+  // stopped for the night, with the washing out.
+  'merry-company'() {
+    const b = board('#d8c69a', 'cloth', { scuffs: .8, blotches: .5 });
+    seed = 52;
+    const [red, ochre, green, ink, cream] = ['#8f2420', '#b98a3a', '#2f5a52', '#1c1512', '#e9dab4'];
+    const stripes = range(7).map(i => `<rect x="${i * 92 - 10}" width="46" height="${H}" fill="${red}"/>`).join('');
+    const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${ink}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${r - 7}" fill="none" stroke="${ochre}" stroke-width="3"/>${range(10).map(i => { const [a, c] = polar(x, y, r - 4, i * 36 + 8); return `<path d="M${x},${y} L${a},${c}" stroke="${ink}" stroke-width="4"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="8" fill="${red}" stroke="${ink}" stroke-width="3"/>`;
+    const wagon = `<g stroke="${ink}" stroke-width="4" stroke-linejoin="round">
+      <path d="M186,474 L176,610 H376 L366,474Z" fill="${red}"/><path d="M172,476 Q186,424 276,420 Q366,424 380,476Z" fill="${green}"/><path d="M168,474 H384 V486 H168Z M170,606 H382 V620 H170Z" fill="${ochre}"/>
+      <path d="M322,428 V398 H338 V432" fill="${ink}"/>${[202, 226, 250, 306, 330, 354].map(x => `<path d="M${x},488 L${f1(x + (x - 276) * .06)},604" stroke-width="1.6"/>`).join('')}
+      <path d="M252,604 V520 Q278,500 304,520 V604Z" fill="${green}"/><path d="M278,511 V604" stroke-width="2"/><circle cx="286" cy="564" r="2.5" fill="${ochre}" stroke-width="1.5"/>
+      <path d="M196,516 h36 v38 h-36Z M324,516 h36 v38 h-36Z" fill="#f2cf7c"/><path d="M214,516 v38 M196,535 h36 M342,516 v38 M324,535 h36" stroke-width="2"/><path d="M190,558 h48 v8 h-48Z M318,558 h48 v8 h-48Z" fill="${ochre}" stroke-width="2.5"/>
+      <path d="M254,620 V636 H304 V620 M248,638 V654 H310 V638Z" fill="${ochre}" stroke-width="3"/></g>${wheel(214, 640, 34)}${wheel(342, 640, 34)}`;
+    const line = `<path d="M384,484 Q440,512 512,470 M512,462 V676" fill="none" stroke="${ink}" stroke-width="3.4"/>`;
+    const peg = (x, y) => `<rect x="${x - 2}" y="${y - 6}" width="4" height="12" fill="${ink}"/>`;
+    const washing = `<g stroke="${ink}" stroke-width="2.6" stroke-linejoin="round">
+      ${[[398, 492], [416, 497]].map(([x, y], i) => `<path d="M${x},${y} h13 l${i ? 2 : 0},92 q10,4 14,12 h-24 l-3,-14Z" fill="${cream}"/>${range(6).map(k => `<path d="M${x},${y + 8 + k * 14} h13" stroke="${red}" stroke-width="5"/>`).join('')}`).join('')}
+      <path d="M444,498 L476,490 L480,506 L472,510 L486,556 L474,552 L466,564 L456,554 L444,562 L450,514 L440,514Z" fill="${ochre}"/><path d="M460,500 L464,556" stroke-width="1.6"/>
+      <path d="M490,482 h12 v26 q8,4 6,14 h-10 l-8,-10Z" fill="${green}"/></g>${peg(404, 492)}${peg(422, 497)}${peg(449, 498)}${peg(471, 492)}${peg(496, 482)}`;
+    const grass = range(40).map(() => { const x = rnd(110, 520), y = rnd(674, 700); return `<path d="M${f1(x)},${f1(y)} l${f1(rnd(-4, 4))},${f1(-rnd(6, 13))}" stroke="${ink}" stroke-width="1.8"/>`; }).join('');
+    const bunting = range(11).map(i => { const t = i / 10, x = 114 + t * 400, y = 304 + Math.sin(t * Math.PI) * 30; return `<path d="M${f1(x - 15)},${f1(y)} H${f1(x + 15)} L${f1(x)},${f1(y + 34)}Z" fill="${[red, ochre, green][i % 3]}"/>`; }).join('');
+    const folds = `<path d="M78,450 H550 M314,58 V842" stroke="#5b4426" stroke-width="2" opacity=".28"/><path d="M78,453 H550 M317,58 V842" stroke="#fff" stroke-width="2" opacity=".3"/>`;
+    return b.under + `<g style="mix-blend-mode:multiply" opacity=".9">${stripes}</g>
+      <g filter="url(#torn)"><rect x="78" y="58" width="472" height="784" fill="${cream}"/></g><rect x="78" y="58" width="472" height="784" filter="url(#paper)" style="mix-blend-mode:multiply" opacity=".8"/><rect x="80" y="60" width="468" height="780" filter="url(#blotch)" opacity=".16"/>
+      <g filter="url(#chalk)" opacity=".95"><rect x="96" y="76" width="436" height="748" fill="none" stroke="${ink}" stroke-width="5"/></g>
+      <g filter="url(#ink)"><rect x="106" y="86" width="416" height="728" fill="none" stroke="${red}" stroke-width="2"/>
+        <g fill="${red}">${lines([['MERRY', 88, 0], ['COMPANY', 70, 74]], CX, 200, 'Rye')}</g><g fill="${ink}">${text('The', CX, 124, 32, 'Rye')}</g>
+        <path d="M106,304 Q${CX},364 522,304" fill="none" stroke="${ink}" stroke-width="2.6"/>${bunting}
+        <path d="M420,414 a28,28 0 1 0 24,42 a24,24 0 0 1 -24,-42Z" fill="${ochre}"/>${line}${washing}${wagon}<path d="M108,676 Q220,668 ${CX},676 T520,674" fill="none" stroke="${ink}" stroke-width="3"/>${grass}
+        <g fill="${ink}">${lines([['or Nine Years in the Wardrobe Wagon', 25, 0], ['Hester Plumb', 34, 46]], CX, 742, FELLI)}</g></g>${folds}` + b.over;
+  },
+
+  // A working notebook: canvas boards gone dark with handling, a mended spine,
+  // a paper label with the old name struck out for the new one, and string.
+  'carters-road-book'() {
+    const b = board('#9a8760', 'cloth', { scuffs: 1.8, blotches: .5 });
+    seed = 613;
+    const hand = 'Covered By Your Grace', pencil = '#2c2723';
+    const mud = range(60).map(() => { const x = rnd(120, 600), y = 900 - rnd(0, 1) ** 2 * 230; return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rnd(1.5, 8))}" ry="${f1(rnd(1.5, 6))}" opacity="${f1(rnd(.3, .8))}"/>`; }).join('');
+    // Two-ply string: a dark cord with light twists along it.
+    const string = d => `<path d="${d}" fill="none" stroke="#3a2a18" stroke-width="9" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#b79a6b" stroke-width="6.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#6d5331" stroke-width="6.5" stroke-dasharray="2 5"/>`;
+    const stitch = range(15).map(i => `<path d="M${f1(86 + rnd(-2, 2))},${36 + i * 60} l22,${f1(rnd(8, 15))}" stroke="#c7b48c" stroke-width="3.4" stroke-linecap="round"/>`).join('');
+    const corner = (y, d) => { const p = `M600,${y} H508 Q540,${y + 40 * d} 600,${y + 92 * d}Z`; return `<path d="${p}" fill="#4a3522"/><path d="${p}" filter="url(#leather)" style="mix-blend-mode:multiply"/><path d="M518,${y + 8 * d} Q548,${y + 44 * d} 592,${y + 80 * d}" fill="none" stroke="#a88e63" stroke-width="2.6" stroke-dasharray="8 7"/>`; };
+    return b.under + `<rect width="100" height="${H}" fill="#4a3522"/><rect width="100" height="${H}" filter="url(#leather)" style="mix-blend-mode:multiply"/><path d="M100,0 V900" stroke="#1c130b" stroke-width="3" opacity=".7"/>${stitch}
+      ${corner(0, 1)}${corner(900, -1)}
+      <g fill="none" stroke="#2a1c0e" style="mix-blend-mode:multiply"><circle cx="452" cy="700" r="72" stroke-width="9" opacity=".34"/><circle cx="455" cy="702" r="66" stroke-width="2.5" opacity=".5"/><ellipse cx="180" cy="640" rx="60" ry="84" fill="#2a1c0e" stroke="none" opacity=".26" filter="url(#blur)"/></g>
+      <g fill="#33240f" filter="url(#ink)">${mud}</g>
+      <g transform="rotate(-1.6 350 290)"><g filter="url(#torn)"><rect x="160" y="150" width="380" height="286" fill="#d9c79c"/></g><rect x="160" y="150" width="380" height="286" filter="url(#paper)" style="mix-blend-mode:multiply" opacity=".8"/><rect x="162" y="152" width="376" height="282" filter="url(#blotch)" opacity=".3"/>
+        <g filter="url(#ink)" fill="${pencil}">${text('Road Book', 350, 242, 90, hand)}<path d="M200,268 Q350,258 500,266" fill="none" stroke="${pencil}" stroke-width="3.5"/>
+          ${text('Jos. Tranter', 318, 326, 46, hand, 'opacity=".72"')}<path d="M222,316 Q320,304 418,312 M226,324 Q330,314 412,320" fill="none" stroke="${pencil}" stroke-width="3.4" stroke-linecap="round"/>
+          ${text('Danny', 384, 396, 66, hand)}</g></g>
+      <g filter="url(#drop)">${string('M-6,556 Q200,566 344,558 T606,552')}
+        ${string('M344,558 C300,510 252,528 268,558 C280,582 322,572 344,558 C390,512 440,530 424,562 C410,584 366,574 344,558')}${string('M344,558 C326,592 312,610 300,650')}${string('M344,558 C364,590 372,616 392,640')}<circle cx="344" cy="558" r="13" fill="#6d5331"/><circle cx="342" cy="556" r="9.5" fill="#b79a6b"/></g>` + b.over;
+  },
+
+  // Checked linen, worked by the grandmother herself: the star for the gate,
+  // the moths for the curtains.
+  'year-in-the-kitchen'() {
+    const b = board('#e6dcc4', 'cloth', { scuffs: .2, blotches: .35 });
+    const [red, blue, green] = ['#9b2f33', '#35506b', '#4e6b3c'];
+    const check = range(10).map(i => `<rect x="${i * 64}" width="32" height="${H}"/>`).join('') + range(15).map(i => `<rect y="${i * 64}" width="${W}" height="32"/>`).join('');
+    const st = (d, c, w = 5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="9 3" stroke-linecap="butt" stroke-linejoin="round"/>`;
+    const star = [0, 3, 6, 2, 5, 1, 4].map((i, n) => (n ? 'L' : 'M') + polar(CX, 520, 104, i * 360 / 7 - 90)).join(' ') + 'Z';
+    const moth = (x, y, r, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">
+      ${[1, -1].map(d => `<g transform="scale(${d} 1)"><path d="M4,-10 C20,-46 62,-44 66,-26 C66,-8 34,6 4,4Z" fill="#c79a4b"/><path d="M4,4 C30,4 46,18 36,34 C24,44 8,28 4,12Z" fill="#a97a38"/>${st('M4,-10 C20,-46 62,-44 66,-26 C66,-8 34,6 4,4', '#5b3a1c', 3.5)}${st('M4,4 C30,4 46,18 36,34 C24,44 8,28 4,12', '#5b3a1c', 3.5)}<circle cx="42" cy="-22" r="8" fill="${blue}"/><circle cx="42" cy="-22" r="3.5" fill="#efe6cf"/><path d="M2,-18 Q8,-36 20,-42" fill="none" stroke="#5b3a1c" stroke-width="2.5"/></g>`).join('')}<ellipse rx="5" ry="22" cy="4" fill="#5b3a1c"/></g>`;
+    const sprig = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})">${st('M0,0 Q40,-14 84,0', green, 4)}${range(4).map(i => `<g transform="translate(${16 + i * 19} -5)"><path transform="rotate(-50)" d="${leaf(22, 5)}" fill="${green}"/><path transform="rotate(50)" d="${leaf(20, 5)}" fill="${green}"/></g>`).join('')}<circle cx="90" r="7" fill="${red}"/></g>`;
+    return b.under + `<g fill="${red}" opacity=".42" style="mix-blend-mode:multiply">${check}</g><rect width="${W}" height="${H}" filter="url(#cloth)" style="mix-blend-mode:multiply" opacity=".5"/>
+      <g filter="url(#drop)"><rect x="98" y="92" width="432" height="716" rx="10" fill="#efe6cf"/></g><rect x="98" y="92" width="432" height="716" rx="10" filter="url(#cloth)" style="mix-blend-mode:multiply" opacity=".75"/>
+      ${st('M114,108 H514 V792 H114Z', blue, 5)}
+      <g filter="url(#ink)"><g fill="${red}" stroke="${red}" stroke-width="2.2">${lines([['A Year in', 58, 0], ['the Kitchen', 58, 82]], CX, 206, 'Cedarville Cursive')}</g>
+        ${st('M190,330 H438', green, 4)}
+        <g fill="none" stroke-linejoin="round"><path d="${star}" stroke="#7a5a2c" stroke-width="13"/><path d="${star}" stroke="#c9a362" stroke-width="7" stroke-dasharray="9 2"/></g>
+        ${moth(188, 396, -24, .82)}${moth(440, 396, 24, .82)}${sprig(206, 652, 24)}${`<g transform="translate(${2 * CX} 0) scale(-1 1)">${sprig(206, 652, 24)}</g>`}
+        <g fill="${blue}" stroke="${blue}" stroke-width="1">${text('Marjory Oakes', CX, 754, 34, 'Cedarville Cursive')}</g></g>` + b.over;
+  },
 };
 
 // Cuts places out of the village map along their outlines (village.json) and
@@ -444,7 +521,7 @@ const pkg = (id, weight = 400) => path.join(path.dirname(require.resolve(`@fonts
 (async () => {
   const own = f => path.join(DOCS, 'fonts', f);
   const css = [fontFace(FELL, own('im-fell-english-latin.woff2')), fontFace(FELLI, own('im-fell-english-italic-latin.woff2')), fontFace(CINZEL, own('cinzel-latin.woff2')), fontFace(DECO, own('cinzel-decorative-700-latin.woff2'), 'font-weight:700'),
-    ...[['Special Elite', 'special-elite'], ['Rye', 'rye'], ['Limelight', 'limelight'], ['Pirata One', 'pirata-one'], ['Homemade Apple', 'homemade-apple'], ['Uncial Antiqua', 'uncial-antiqua']].map(([n, id]) => fontFace(n, pkg(id)))].join('');
+    ...[['Special Elite', 'special-elite'], ['Rye', 'rye'], ['Limelight', 'limelight'], ['Pirata One', 'pirata-one'], ['Homemade Apple', 'homemade-apple'], ['Uncial Antiqua', 'uncial-antiqua'], ['Covered By Your Grace', 'covered-by-your-grace'], ['Cedarville Cursive', 'cedarville-cursive']].map(([n, id]) => fontFace(n, pkg(id)))].join('');
   const wanted = process.argv.slice(2);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
