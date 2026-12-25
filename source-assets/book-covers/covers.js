@@ -419,109 +419,60 @@ const COVERS = {
         ${lines([['A Manual for the Private Household', 25, 0], ['Barnabus T. Finch', 31, 48], ['Third Printing, Corrected', 21, 32]], CX, 744, FELLI)}</g></g>` + b.over;
   },
 
-  // The troupe on its last good night: a gilt proscenium, velvet drawn back, the
-  // company against the footlights, and the painted face over all of them, with
-  // the puppet's strings going up into the dark below it.
+  // The troupe's own playbill, pasted on striped tent cloth: the wardrobe wagon
+  // stopped for the night, with the washing out.
   'merry-company'() {
-    const b = board('#4a1218', 'leather', { scuffs: .5 });
-    seed = 77;
-    const ink = '#120709';
-    const stage = 'M92,258 Q92,206 150,204 Q200,150 314,146 Q428,150 478,204 Q536,206 536,258 V742 H92Z';
-    // One curtain: folds as bands of light and dark, gathered by a cord.
-    const fold = (i, n) => { const t = i / n, x = 86 + t * 128, foot = 86 + t * 78, tie = 88 + t * 44; return [x, tie, foot]; };
-    const curtain = range(9).map(i => { const [a, b1, c] = fold(i, 9), [d, e, f] = fold(i + 1, 9); return `<path d="M${f1(a)},140 C${f1(a)},380 ${f1(b1 + 8)},430 ${f1(b1)},560 C${f1(b1)},620 ${f1(c)},660 ${f1(c)},752 H${f1(f)} C${f1(f)},660 ${f1(e)},620 ${f1(e)},560 C${f1(e + 8)},430 ${f1(d)},380 ${f1(d)},140Z" fill="url(#velvet)" stroke="#2a0409" stroke-width="1"/>`; }).join('')
-      + `<path d="M84,548 Q112,566 136,548 L137,566 Q112,584 84,566Z" fill="url(#gold)"/><path d="M126,560 q8,14 3,30 M134,560 q10,16 8,34" stroke="url(#gold)" stroke-width="4" fill="none"/><path d="M122,588 h12 l3,34 h-18Z M137,592 h11 l4,32 h-17Z" fill="url(#gold)"/>`;
-    const swag = range(5).map(i => { const x = 92 + i * 88.8; return range(5).map(k => `<path d="M${x},${148} Q${x + 44.4},${f1(262 - k * 22)} ${x + 88.8},148Z" fill="url(#velvet2)" stroke="#2a0409" stroke-width="1.2"/>`).join('') + `<path d="M${x},150 Q${x + 44.4},264 ${x + 88.8},150" fill="none" stroke="url(#gold)" stroke-width="4"/>${range(11).map(k => { const t = (k + .5) / 11; return `<path d="M${f1(x + t * 88.8)},${f1(150 + 4 * t * (1 - t) * 57)} v11" stroke="url(#gold)" stroke-width="2.6"/>`; }).join('')}`; }).join('');
-    // The painted face: a sewn balloon, lit from the footlights.
-    const gores = [-78, -42, 0, 42, 78].map(x => `<path d="M0,-112 Q${x * 1.55},0 0,112" fill="none" stroke="#5a3a22" stroke-width="1.6" opacity=".55"/>`).join('');
-    const cracks = range(26).map(() => { const a = rnd(0, 360), r = rnd(30, 100), [x, y] = polar(0, 0, r, a); return `<path d="M${x},${y} l${f1(rnd(-9, 9))},${f1(rnd(-9, 9))} l${f1(rnd(-8, 8))},${f1(rnd(-8, 8))}" fill="none" stroke="#3a2416" stroke-width=".9" opacity=".6"/>`; }).join('');
-    const eye = d => `<g transform="translate(${d * 40} -18)"><path d="M0,-46 Q10,-20 30,-4 Q10,8 0,44 Q-10,8 -30,-4 Q-10,-20 0,-46Z" fill="#23504c" opacity=".92"/><ellipse rx="19" ry="13" fill="#1a0a08"/><ellipse cy="3" rx="13" ry="8" fill="#d9a441"/><ellipse cy="5" rx="4.5" ry="7" fill="#120705"/><circle cx="-4" cy="1" r="2" fill="#fff3cf"/><path d="M-21,-4 Q0,-20 21,-4" fill="none" stroke="#1a0a08" stroke-width="5"/><path d="M${-22 * d},-46 Q${4 * d},-66 ${26 * d},-40" fill="none" stroke="#1a0a08" stroke-width="6" stroke-linecap="round"/></g>`;
-    const teeth = range(12).map(i => { const x = -55 + i * 10, y = 30 + 22 * (1 - (x / 60) ** 2); return `<path d="M${x},${f1(y - 1)} h9.2 l-1.2,${f1(13 + 6 * (1 - (x / 60) ** 2))} h-6.8Z" fill="#e7d6a6" stroke="#3a1a10" stroke-width="1"/>`; }).join('');
-    const tuft = d => range(9).map(i => { const [x, y] = polar(d * 96, -34, 26 + (i % 3) * 5, i * 40); return `<circle cx="${x}" cy="${y}" r="${f1(rnd(15, 22))}" fill="url(#hair)"/>`; }).join('');
-    const face = `<g transform="translate(${CX} 366) scale(.98)">${tuft(-1)}${tuft(1)}<ellipse rx="108" ry="114" fill="url(#face)"/>${gores}
-      <ellipse cx="-64" cy="26" rx="24" ry="20" fill="#a12a22" opacity=".45"/><ellipse cx="64" cy="26" rx="24" ry="20" fill="#a12a22" opacity=".45"/>${eye(-1)}${eye(1)}
-      <path d="M-82,18 Q-60,34 0,50 Q60,34 82,18 Q74,92 0,98 Q-74,92 -82,18Z" fill="#7d1717"/><path d="M-68,30 Q0,66 68,30 Q56,82 0,86 Q-56,82 -68,30Z" fill="#160505"/>${teeth}
-      <circle cy="14" r="19" fill="url(#nose)"/>${cracks}<ellipse rx="108" ry="114" fill="url(#faceShade)"/></g>`;
-    const ribbons = [[-70, -168, '#8f2420'], [-44, -120, '#b98a3a'], [-20, -66, '#2f5a52'], [20, 70, '#8f2420'], [44, 126, '#2f5a52'], [70, 172, '#b98a3a']].map(([a, z, c], i) => `<path d="M${CX + a},458 C${CX + a * 1.7},510 ${CX + z * .55},530 ${CX + z * .9},566 S${CX + z * .7},${616 + (i % 2) * 14} ${CX + z},${640 + (i % 3) * 8}" fill="none" stroke="${c}" stroke-width="${8 - (i % 2) * 2}" stroke-linecap="round"/>`).join('');
-    // The company, feet at 0.
-    const bear = `<path d="M-30,0 L-31,-44 C-42,-60 -40,-84 -26,-92 C-28,-104 -22,-114 -14,-116 L-22,-138 C-10,-134 -5,-126 -4,-119 H4 C5,-126 10,-134 22,-138 L14,-116 C22,-114 28,-104 26,-92 C40,-84 42,-60 31,-44 L30,0 H8 L4,-26 H-4 L-8,0Z"/><path d="M-30,-84 C-52,-92 -56,-112 -50,-126 L-39,-122 C-42,-110 -36,-102 -22,-98Z M30,-84 C50,-78 56,-62 54,-46 L43,-46 C42,-58 38,-64 28,-66Z"/>`;
-    const stork = `<path d="M-10,0 L-6,-78 H-2 L-5,0Z M12,0 L6,-78 H10 L17,0Z"/><path d="M-22,-96 C-16,-118 8,-120 14,-104 C16,-90 8,-74 0,-74 C-12,-74 -30,-80 -34,-92Z"/><path d="M6,-108 C16,-120 6,-136 14,-148 C20,-156 32,-154 33,-146 L66,-134 L31,-138 C24,-132 28,-116 16,-100Z"/>`;
-    const house = `<path d="M-32,-30 L-36,-84 L-46,-82 L-12,-120 V-134 H0 V-128 L42,-86 L34,-84 L32,-30Z"/><path d="M-18,-32 L-26,-14 L-16,-2 M-16,-2 l-14,2 M-16,-2 l-2,3 M-16,-2 l12,2 M16,-32 L10,-14 L20,-2 M20,-2 l-14,2 M20,-2 l12,2" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path d="M-9,-32 V-56 Q0,-66 9,-56 V-32Z M-26,-70 h11 v12 h-11Z M14,-70 h11 v12 h-11Z" fill="#f0b24f"/>`;
-    const bee = `<path d="M-9,0 L-10,-26 C-28,-30 -30,-62 -14,-76 C-20,-92 -10,-104 0,-104 C10,-104 20,-92 14,-76 C30,-62 28,-30 10,-26 L9,0 H2 V-22 H-2 V0Z"/><path d="M-6,-102 Q-12,-120 -22,-122 M6,-102 Q12,-120 22,-122 M-20,-60 L-36,-68 L-42,-56 M-22,-48 L-38,-50 L-44,-38 M-18,-36 L-32,-32 L-36,-20 M20,-60 L36,-68 L42,-56 M22,-48 L38,-50 L44,-38 M18,-36 L32,-32 L36,-20" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-20,-60 H20 M-22,-46 H22" stroke="#c98a2e" stroke-width="4"/>`;
-    const bell = `<path d="M-34,-8 C-22,-20 -24,-62 -10,-74 C-20,-90 -10,-104 0,-104 C10,-104 20,-90 10,-74 C24,-62 22,-20 34,-8Z M-7,-8 V0 H-2 V-8Z M2,-8 V0 H7 V-8Z"/><path d="M-14,-62 L-38,-82 M14,-62 L38,-82" stroke="${ink}" stroke-width="6" stroke-linecap="round"/><path d="M-46,-74 q8,-18 16,0Z M30,-74 q8,-18 16,0Z"/>${range(6).map(i => `<circle cx="${-25 + i * 10}" cy="-16" r="2.6" fill="#e0a648"/>`).join('')}`;
-    const book = `<path d="M0,-34 C-18,-46 -40,-44 -46,-38 L-44,-104 C-34,-110 -14,-108 0,-98 C14,-108 34,-110 44,-104 L46,-38 C40,-44 18,-46 0,-34Z"/><path d="M-10,-38 L-13,0 H-5 L-2,-34 L5,0 H13 L9,-38Z"/><path d="M0,-96 V-38 M-36,-92 Q-20,-96 -8,-88 M-36,-80 Q-20,-84 -8,-76 M8,-88 Q20,-96 36,-92 M8,-76 Q20,-84 36,-80" fill="none" stroke="#c98a2e" stroke-width="2.4"/>`;
-    const troupe = [[stork, 192, 684, 1.06], [house, 410, 682, .92], [bear, 228, 700, .8], [bell, 274, 700, .82], [bee, 366, 700, .8], [book, 446, 700, .74]].map(([s, x, y, k]) => `<ellipse cx="${x}" cy="${y + 1}" rx="${34 * k}" ry="5" opacity=".6"/><g transform="translate(${x} ${y}) scale(${k})">${s}</g>`).join('');
-    const puppet = `<g transform="translate(${CX + 4} 662)"><path d="M-16,-46 L-9,-188 M0,-62 V-190 M18,-40 L10,-188" stroke="#ffe6a8" stroke-width="1" opacity=".75"/><g fill="#a3231f" stroke="${ink}" stroke-width="1.6"><path d="M-9,-46 C-26,-64 -30,-46 -27,-38 M9,-46 C26,-64 30,-46 27,-38 M-8,-46 C-8,-70 8,-70 8,-46"/><circle cx="-27" cy="-37" r="3" fill="#e9bd5c"/><circle cx="27" cy="-37" r="3" fill="#e9bd5c"/><circle cy="-64" r="3" fill="#e9bd5c"/><path d="M-10,-30 L10,-30 L13,0 H-13Z"/><path d="M0,-30 L10,-30 L13,0 H0Z" fill="#d9a441"/><path d="M-14,-31 L-7,-22 L0,-31 L7,-22 L14,-31Z" fill="#efe2c0"/></g>
-      <circle cy="-41" r="9.5" fill="#efe2c0" stroke="${ink}" stroke-width="1.6"/><circle cx="-3" cy="-42" r="1.4"/><circle cx="3" cy="-42" r="1.4"/><path d="M-4,-37 Q0,-34 4,-37" fill="none" stroke="${ink}"/><path d="M-11,-26 L-22,-34 L-16,-46 M11,-26 L24,-26 L18,-40 M-7,0 L-14,16 L-24,16 M7,0 L6,20 L15,26" fill="none" stroke="#a3231f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-    const lamps = range(9).map(i => { const x = 128 + i * 46.5; return `<ellipse cx="${x}" cy="708" rx="30" ry="34" fill="url(#lamp)"/><path d="M${x - 13},730 Q${x},698 ${x + 13},730Z" fill="url(#gold)" stroke="${ink}" stroke-width="1.5"/>`; }).join('');
-    const scroll = `<path d="M0,0 C44,2 62,34 40,52 C24,64 6,48 18,36 C24,30 32,36 28,42 M0,0 C2,44 34,62 52,40" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/><path transform="rotate(45)" d="${leaf(52, 11)}"/><circle cx="8" cy="8" r="7"/>`;
-    return b.under + `<defs><clipPath id="stage"><path d="${stage}"/></clipPath>
-        <linearGradient id="velvet"><stop offset="0" stop-color="#3b060c"/><stop offset=".35" stop-color="#8c1a20"/><stop offset=".55" stop-color="#c23a33"/><stop offset="1" stop-color="#43070d"/></linearGradient>
-        <linearGradient id="velvet2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b060c"/><stop offset=".7" stop-color="#8c1a20"/><stop offset="1" stop-color="#b8332d"/></linearGradient>
-        <radialGradient id="glow" cx=".5" cy=".86" r=".75"><stop offset="0" stop-color="#ffc765"/><stop offset=".3" stop-color="#c8702c"/><stop offset=".62" stop-color="#4a2030"/><stop offset="1" stop-color="#120a18"/></radialGradient>
-        <radialGradient id="lamp"><stop offset="0" stop-color="#fff0b8" stop-opacity=".95"/><stop offset=".4" stop-color="#ffc45c" stop-opacity=".5"/><stop offset="1" stop-color="#ff9d3c" stop-opacity="0"/></radialGradient>
-        <radialGradient id="face" cx=".5" cy=".85" r=".95"><stop offset="0" stop-color="#ffeebf"/><stop offset=".45" stop-color="#dcc596"/><stop offset="1" stop-color="#75604a"/></radialGradient>
-        <radialGradient id="faceShade" cx=".5" cy=".62" r=".62"><stop offset=".6" stop-color="#14060a" stop-opacity="0"/><stop offset="1" stop-color="#14060a" stop-opacity=".72"/></radialGradient>
-        <radialGradient id="nose" cx=".4" cy=".65" r=".7"><stop offset="0" stop-color="#f0644e"/><stop offset=".6" stop-color="#ab201d"/><stop offset="1" stop-color="#4a0a0c"/></radialGradient>
-        <radialGradient id="hair" cx=".5" cy=".8" r=".8"><stop offset="0" stop-color="#d9572e"/><stop offset="1" stop-color="#5a1410"/></radialGradient></defs>
-      <g clip-path="url(#stage)"><rect x="80" y="130" width="470" height="630" fill="url(#glow)"/>
-        <path d="M92,668 H536 V742 H92Z" fill="#3a1c12"/>${range(12).map(i => `<path d="M${CX + (i - 5.5) * 34},668 L${CX + (i - 5.5) * 62},742" stroke="#1b0b08" stroke-width="2"/>`).join('')}<path d="M92,668 H536" stroke="#f3b45a" stroke-width="1.5" opacity=".6"/>
-        <g opacity=".8">${ribbons}</g><g filter="url(#drop)">${face}</g><g fill="${ink}">${troupe}</g>
-        <ellipse cx="${CX}" cy="690" rx="62" ry="13" fill="#ffe3a0" opacity=".55"/>${puppet}${lamps}
-        <g filter="url(#drop)">${curtain}</g><g filter="url(#drop)" transform="translate(${2 * CX} 0) scale(-1 1)">${curtain}</g><g filter="url(#drop)">${swag}</g>
-        <rect x="80" y="130" width="470" height="630" filter="url(#paper)" style="mix-blend-mode:multiply" opacity=".55"/></g>`
-      + gilt(frame(30, 5) + frame(41, 1.6) + [[78, 1], [W - 50, -1]].map(([x, d]) => `<g transform="translate(${x} ${H - 50}) scale(${d} -1)">${scroll}</g>`).join('') + `<path d="${stage}" fill="none" stroke="url(#gold)" stroke-width="9"/><path d="${stage}" transform="translate(${CX} 450) scale(1.036 1.028) translate(${-CX} -450)" fill="none" stroke="url(#gold)" stroke-width="2"/>`
-        + lines([['The Merry Company', 42, 0]], CX, 112, 'Rye') + lines([['Nine Years in the Wardrobe Wagon', 27, 0], ['Hester Plumb', 29, 38]], CX, 790, FELLI)) + b.over;
+    const b = board('#d8c69a', 'cloth', { scuffs: .8, blotches: .5 });
+    seed = 52;
+    const [red, ochre, green, ink, cream] = ['#8f2420', '#b98a3a', '#2f5a52', '#1c1512', '#e9dab4'];
+    const stripes = range(7).map(i => `<rect x="${i * 92 - 10}" width="46" height="${H}" fill="${red}"/>`).join('');
+    const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${ink}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${r - 7}" fill="none" stroke="${ochre}" stroke-width="3"/>${range(10).map(i => { const [a, c] = polar(x, y, r - 4, i * 36 + 8); return `<path d="M${x},${y} L${a},${c}" stroke="${ink}" stroke-width="4"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="8" fill="${red}" stroke="${ink}" stroke-width="3"/>`;
+    const wagon = `<g stroke="${ink}" stroke-width="4" stroke-linejoin="round">
+      <path d="M186,474 L176,610 H376 L366,474Z" fill="${red}"/><path d="M172,476 Q186,424 276,420 Q366,424 380,476Z" fill="${green}"/><path d="M168,474 H384 V486 H168Z M170,606 H382 V620 H170Z" fill="${ochre}"/>
+      <path d="M322,428 V398 H338 V432" fill="${ink}"/>${[202, 226, 250, 306, 330, 354].map(x => `<path d="M${x},488 L${f1(x + (x - 276) * .06)},604" stroke-width="1.6"/>`).join('')}
+      <path d="M252,604 V520 Q278,500 304,520 V604Z" fill="${green}"/><path d="M278,511 V604" stroke-width="2"/><circle cx="286" cy="564" r="2.5" fill="${ochre}" stroke-width="1.5"/>
+      <path d="M196,516 h36 v38 h-36Z M324,516 h36 v38 h-36Z" fill="#f2cf7c"/><path d="M214,516 v38 M196,535 h36 M342,516 v38 M324,535 h36" stroke-width="2"/><path d="M190,558 h48 v8 h-48Z M318,558 h48 v8 h-48Z" fill="${ochre}" stroke-width="2.5"/>
+      <path d="M254,620 V636 H304 V620 M248,638 V654 H310 V638Z" fill="${ochre}" stroke-width="3"/></g>${wheel(214, 640, 34)}${wheel(342, 640, 34)}`;
+    const line = `<path d="M384,484 Q440,512 512,470 M512,462 V676" fill="none" stroke="${ink}" stroke-width="3.4"/>`;
+    const peg = (x, y) => `<rect x="${x - 2}" y="${y - 6}" width="4" height="12" fill="${ink}"/>`;
+    const washing = `<g stroke="${ink}" stroke-width="2.6" stroke-linejoin="round">
+      ${[[398, 492], [416, 497]].map(([x, y], i) => `<path d="M${x},${y} h13 l${i ? 2 : 0},92 q10,4 14,12 h-24 l-3,-14Z" fill="${cream}"/>${range(6).map(k => `<path d="M${x},${y + 8 + k * 14} h13" stroke="${red}" stroke-width="5"/>`).join('')}`).join('')}
+      <path d="M444,498 L476,490 L480,506 L472,510 L486,556 L474,552 L466,564 L456,554 L444,562 L450,514 L440,514Z" fill="${ochre}"/><path d="M460,500 L464,556" stroke-width="1.6"/>
+      <path d="M490,482 h12 v26 q8,4 6,14 h-10 l-8,-10Z" fill="${green}"/></g>${peg(404, 492)}${peg(422, 497)}${peg(449, 498)}${peg(471, 492)}${peg(496, 482)}`;
+    const grass = range(40).map(() => { const x = rnd(110, 520), y = rnd(674, 700); return `<path d="M${f1(x)},${f1(y)} l${f1(rnd(-4, 4))},${f1(-rnd(6, 13))}" stroke="${ink}" stroke-width="1.8"/>`; }).join('');
+    const bunting = range(11).map(i => { const t = i / 10, x = 114 + t * 400, y = 304 + Math.sin(t * Math.PI) * 30; return `<path d="M${f1(x - 15)},${f1(y)} H${f1(x + 15)} L${f1(x)},${f1(y + 34)}Z" fill="${[red, ochre, green][i % 3]}"/>`; }).join('');
+    const folds = `<path d="M78,450 H550 M314,58 V842" stroke="#5b4426" stroke-width="2" opacity=".28"/><path d="M78,453 H550 M317,58 V842" stroke="#fff" stroke-width="2" opacity=".3"/>`;
+    return b.under + `<g style="mix-blend-mode:multiply" opacity=".9">${stripes}</g>
+      <g filter="url(#torn)"><rect x="78" y="58" width="472" height="784" fill="${cream}"/></g><rect x="78" y="58" width="472" height="784" filter="url(#paper)" style="mix-blend-mode:multiply" opacity=".8"/><rect x="80" y="60" width="468" height="780" filter="url(#blotch)" opacity=".16"/>
+      <g filter="url(#chalk)" opacity=".95"><rect x="96" y="76" width="436" height="748" fill="none" stroke="${ink}" stroke-width="5"/></g>
+      <g filter="url(#ink)"><rect x="106" y="86" width="416" height="728" fill="none" stroke="${red}" stroke-width="2"/>
+        <g fill="${red}">${lines([['MERRY', 88, 0], ['COMPANY', 70, 74]], CX, 200, 'Rye')}</g><g fill="${ink}">${text('The', CX, 124, 32, 'Rye')}</g>
+        <path d="M106,304 Q${CX},364 522,304" fill="none" stroke="${ink}" stroke-width="2.6"/>${bunting}
+        <path d="M420,414 a28,28 0 1 0 24,42 a24,24 0 0 1 -24,-42Z" fill="${ochre}"/>${line}${washing}${wagon}<path d="M108,676 Q220,668 ${CX},676 T520,674" fill="none" stroke="${ink}" stroke-width="3"/>${grass}
+        <g fill="${ink}">${lines([['or Nine Years in the Wardrobe Wagon', 25, 0], ['Hester Plumb', 34, 46]], CX, 742, FELLI)}</g></g>${folds}` + b.over;
   },
 
-  // A pocket book from under the seat of a cart: oiled hide, a night on the road
-  // tooled and painted into it, a strap to hold it shut and three coppers
-  // pushed in behind the strap.
+  // A working notebook: canvas boards gone dark with handling, a mended spine,
+  // a paper label with the old name struck out for the new one, and string.
   'carters-road-book'() {
-    const b = board('#7a4f2c', 'leather', { scuffs: 1.6, blotches: .55 });
-    seed = 313;
-    const dark = '#140c08';
-    const panel = 'M104,232 H524 V640 H104Z';
-    const bare = (x, y, len, w, lean = 0) => `<g stroke="${dark}" fill="none" stroke-linecap="round">${tree(x, y, len, -Math.PI / 2 + lean, w, 5)}</g>`;
-    const pines = (y, n, h, c) => range(n).map(i => { const x = 92 + i * (448 / (n - 1)) + rnd(-8, 8), k = h * rnd(.7, 1.25); return `<path d="M${f1(x)},${f1(y - k)} L${f1(x + k * .1)},${f1(y - k * .62)} L${f1(x + k * .06)},${f1(y - k * .62)} L${f1(x + k * .17)},${f1(y - k * .3)} L${f1(x + k * .1)},${f1(y - k * .3)} L${f1(x + k * .24)},${y + 8} H${f1(x - k * .24)} L${f1(x - k * .1)},${f1(y - k * .3)} L${f1(x - k * .17)},${f1(y - k * .3)} L${f1(x - k * .06)},${f1(y - k * .62)} L${f1(x - k * .1)},${f1(y - k * .62)}Z" fill="${c}"/>`; }).join('');
-    const horse = `<path d="M0,-52 C12,-60 42,-53 56,-57 C64,-66 72,-82 83,-90 L85,-98 L90,-90 C97,-86 105,-74 109,-66 C109,-59 103,-57 98,-61 C92,-66 88,-67 86,-65 C84,-54 79,-44 75,-36 L82,-20 L77,0 H69 L73,-18 L64,-32 L60,-16 L51,-2 L44,-4 L53,-18 L53,-31 C44,-26 28,-26 20,-30 L14,-16 L19,0 H11 L5,-16 L6,-28 L-3,-18 L-8,0 H-16 L-11,-20 L-8,-34 C-13,-44 -8,-50 0,-52Z"/><path d="M-5,-49 C-19,-45 -21,-26 -17,-12 C-12,-24 -10,-34 -4,-42Z M57,-59 C66,-70 72,-86 83,-92 L78,-76 L70,-66 L62,-54Z"/>`;
-    const wheel = (x, y, r) => `<g fill="none" stroke="${dark}"><circle cx="${x}" cy="${y}" r="${r}" stroke-width="5"/><circle cx="${x}" cy="${y}" r="4" stroke-width="5"/>${range(8).map(i => { const [a, c] = polar(x, y, r, i * 45 + 12); return `<path d="M${x},${y} L${a},${c}" stroke-width="2.6"/>`; }).join('')}</g>`;
-    const cart = `<g transform="translate(196 588) rotate(-3)"><g transform="translate(130 0) scale(.92)">${horse}</g><g transform="translate(116 4)">${horse}</g>
-      <path d="M-42,-34 H92 L100,-52 H-50Z"/><path d="M-46,-52 C-50,-112 -34,-122 8,-122 C46,-122 60,-114 58,-52Z"/>${[-22, 4, 32].map(x => `<path d="M${x},-52 Q${x - 4},-104 ${x + 2},-121" stroke="#4a3421" stroke-width="1.8" fill="none"/>`).join('')}
-      <path d="M66,-52 C62,-76 66,-90 76,-92 C74,-104 82,-110 90,-106 C96,-102 95,-94 91,-91 C98,-84 100,-70 98,-60 L108,-52 H66Z"/><path d="M70,-104 L102,-100 L96,-106 L94,-116 L80,-117 L78,-108Z"/><path d="M96,-76 L112,-70 M112,-70 Q160,-52 196,-60 M92,-40 H138" stroke="${dark}" stroke-width="3" fill="none"/>
-      <path d="M104,-52 V-112 Q104,-122 116,-120" stroke="${dark}" stroke-width="3.4" fill="none"/>${wheel(-20, -20, 24)}${wheel(66, -16, 20)}
-      <path d="M-36,-46 L14,-40" stroke="#b28a52" stroke-width="3.4"/><path d="M10,-52 Q24,-50 26,-32 Q16,-34 8,-32 L12,-41Z" fill="#c9b48c" stroke="${dark}"/></g>`;
-    const lantern = `<g transform="translate(318 466)"><circle r="96" fill="url(#lampglow)"/><path d="M-7,-9 H7 L9,10 H-9Z" fill="#ffe9a6" stroke="${dark}" stroke-width="2.5"/><path d="M-8,-9 L0,-18 L8,-9Z M-10,10 H10 V14 H-10Z" fill="${dark}"/></g>`;
-    const eyes = [[142, 470, 1], [166, 498, .7], [480, 438, .9], [502, 492, 1.1], [456, 484, .7]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})" fill="#ffae3c"><ellipse cx="-6" rx="4" ry="2.6"/><ellipse cx="6" rx="4" ry="2.6"/></g>`).join('');
-    const girl = `<g transform="translate(468 562)" fill="#d8cda8" opacity=".95"><circle cy="-52" r="5.5"/><path d="M-5,-47 H5 L12,-2 Q0,3 -12,-2Z"/><path d="M4,-42 L20,-52" stroke="#d8cda8" stroke-width="3" stroke-linecap="round"/></g><path d="M444,572 L450,548 L460,554 L466,546 L476,554 L486,548 L494,574Z" fill="${dark}"/>`;
-    const scene = `<g clip-path="url(#pane)"><rect x="100" y="228" width="430" height="416" fill="url(#night)"/>
-      ${range(34).map(() => `<circle cx="${f1(rnd(108, 520))}" cy="${f1(rnd(238, 390))}" r="${f1(rnd(.7, 1.8))}" fill="#f0dfb0" opacity="${f1(rnd(.4, .9))}"/>`).join('')}
-      <circle cx="404" cy="312" r="92" fill="url(#moonhalo)"/><path d="M424,262 A52,52 0 1 0 446,346 A44,44 0 1 1 424,262Z" fill="#f2dca2"/>
-      <path d="M100,424 L150,372 L186,398 L240,346 L292,404 L338,376 L392,414 L446,370 L530,428 V644 H100Z" fill="#3a3f45"/><path d="M240,346 L292,404 L268,392 L258,400 L246,376Z M150,372 L186,398 L168,394 L160,402Z M446,370 L486,396 L464,392 L456,402Z" fill="#6d706a" opacity=".6"/>
-      ${pines(462, 17, 62, '#23292b')}<path d="M100,452 Q220,430 330,456 T530,446 V644 H100Z" fill="#23292b"/><path d="M100,470 Q250,440 530,476 V540 H100Z" fill="url(#mist)"/>
-      ${pines(520, 13, 96, '#161a19')}<path d="M100,528 Q300,500 530,530 V644 H100Z" fill="#161512"/>
-      <path d="M372,512 C420,522 360,540 300,552 C190,574 130,600 108,644 H470 C450,606 400,580 420,556 C432,542 440,520 384,511Z" fill="#6a4d2c"/><path d="M372,512 C420,522 360,540 300,552 C190,574 130,600 108,644 M470,644 C450,606 400,580 420,556 C432,542 440,520 384,511" fill="none" stroke="#a98250" stroke-width="2" opacity=".7"/>
-      <path d="M250,644 C270,612 330,590 372,560 M330,644 C340,612 372,594 392,566" fill="none" stroke="#33220f" stroke-width="4" opacity=".7"/>${eyes}
-      ${lantern}<g fill="${dark}">${cart}</g>${bare(104, 650, 78, 20, -.02)}${bare(532, 650, 74, 18, .02)}${girl}
-      <path d="M100,644 V622 Q140,606 170,626 T240,634 T300,644Z" fill="#0d0906"/><path d="M300,644 Q400,618 530,614 V644Z" fill="#0d0906"/></g>`;
-    const rope = range(2).map(k => `<rect x="${96 - k * 10}" y="${224 - k * 10}" width="${436 + k * 20}" height="${424 + k * 20}" rx="${6 + k * 4}" fill="none" stroke="${k ? '#1d1008' : 'url(#brass)'}" stroke-width="${k ? 3 : 6}" ${k ? '' : 'stroke-dasharray="11 3"'}/>`).join('');
-    const coin = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#drop)"><circle r="35" fill="url(#copper)"/><circle r="33" fill="none" stroke="#f0b682" stroke-width="2"/><circle r="27" fill="none" stroke="#5c2c12" stroke-width="2.5" stroke-dasharray="2.5 3.5"/><path d="M8,-19 a20,20 0 1 0 6,34 a17,17 0 0 1 -6,-34Z" fill="#6b3315"/><path d="M12,-4 l3,5 l6,1 l-5,4 l1,6 l-5,-3" fill="#6b3315"/></g>`;
-    const strap = `<g filter="url(#drop)"><path d="M0,716 H600 V782 H0Z" fill="#4b2c17"/></g><path d="M0,716 H600 V782 H0Z" filter="url(#leather)" style="mix-blend-mode:multiply"/><path d="M0,716 H600 M0,782 H600" stroke="#1d1008" stroke-width="3"/><path d="M0,726 H600 M0,772 H600" stroke="#c19a63" stroke-width="3" stroke-dasharray="11 7"/>
-      ${[404, 440, 476].map(x => `<ellipse cx="${x}" cy="749" rx="6" ry="5" fill="#120904"/>`).join('')}
-      <g filter="url(#drop)"><path fill-rule="evenodd" d="M286,700 H366 Q376,700 376,710 V788 Q376,798 366,798 H286 Q276,798 276,788 V710 Q276,700 286,700Z M294,716 V782 H360 V716Z" fill="url(#brass)" stroke="#3d270e" stroke-width="2"/><path d="M284,745 H384 Q394,749 384,753 H284Z" fill="url(#brass)" stroke="#3d270e" stroke-width="1.5"/></g>`;
-    const stud = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="url(#brass)" stroke="#2b190a" stroke-width="2"/><circle cx="${x - 2.5}" cy="${y - 3}" r="2.4" fill="#fff2c4"/>`;
-    return b.under + `<defs><clipPath id="pane"><path d="${panel}"/></clipPath>
-        <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2230"/><stop offset=".4" stop-color="#454a4c"/><stop offset=".62" stop-color="#8d7647"/><stop offset="1" stop-color="#3a2a18"/></linearGradient>
-        <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b684" stop-opacity="0"/><stop offset=".5" stop-color="#c9b684" stop-opacity=".42"/><stop offset="1" stop-color="#c9b684" stop-opacity="0"/></linearGradient>
-        <radialGradient id="moonhalo"><stop offset=".3" stop-color="#f2dca2" stop-opacity=".45"/><stop offset="1" stop-color="#f2dca2" stop-opacity="0"/></radialGradient>
-        <radialGradient id="lampglow"><stop offset="0" stop-color="#ffe7a0"/><stop offset=".22" stop-color="#ffbe58" stop-opacity=".72"/><stop offset="1" stop-color="#ff9a34" stop-opacity="0"/></radialGradient>
-        <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f5120"/><stop offset=".3" stop-color="#e2c077"/><stop offset=".55" stop-color="#94702f"/><stop offset=".8" stop-color="#cfa656"/><stop offset="1" stop-color="#5f4418"/></linearGradient>
-        <radialGradient id="copper" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#eda36c"/><stop offset=".5" stop-color="#b0632f"/><stop offset="1" stop-color="#5a2a12"/></radialGradient></defs>
-      <rect x="76" y="34" width="488" height="832" rx="14" fill="none" stroke="#c19a63" stroke-width="3.6" stroke-dasharray="12 8" stroke-linecap="round"/>
-      <g filter="url(#drop)"><path d="${panel}" fill="${dark}"/></g>${scene}<path d="${panel}" filter="url(#leather)" style="mix-blend-mode:multiply" opacity=".7"/>${rope}${stud(92, 220)}${stud(536, 220)}${stud(92, 652)}${stud(536, 652)}
-      <g filter="url(#blind)"><g fill="#000">${lines([['ROAD BOOK', 66, 0]], CX, 138, FELL)}</g></g><g filter="url(#foil)" fill="url(#brass)">${lines([['ROAD BOOK', 66, 0]], CX, 138, FELL)}<rect x="140" y="174" width="144" height="3.5"/><rect x="344" y="174" width="144" height="3.5"/><path d="M${CX},164 l12,12 l-12,12 l-12,-12Z"/></g>
-      ${coin(150, 706, -20)}${coin(196, 698, 12)}${coin(240, 708, 40)}${strap}
-      <g filter="url(#ink)" fill="#1d1008">${text('J. Tranter, carter', CX, 838, 40, 'Covered By Your Grace')}</g>` + b.over;
+    const b = board('#9a8760', 'cloth', { scuffs: 1.8, blotches: .5 });
+    seed = 613;
+    const hand = 'Covered By Your Grace', pencil = '#2c2723';
+    const mud = range(60).map(() => { const x = rnd(120, 600), y = 900 - rnd(0, 1) ** 2 * 230; return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rnd(1.5, 8))}" ry="${f1(rnd(1.5, 6))}" opacity="${f1(rnd(.3, .8))}"/>`; }).join('');
+    // Two-ply string: a dark cord with light twists along it.
+    const string = d => `<path d="${d}" fill="none" stroke="#3a2a18" stroke-width="9" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#b79a6b" stroke-width="6.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#6d5331" stroke-width="6.5" stroke-dasharray="2 5"/>`;
+    const stitch = range(15).map(i => `<path d="M${f1(86 + rnd(-2, 2))},${36 + i * 60} l22,${f1(rnd(8, 15))}" stroke="#c7b48c" stroke-width="3.4" stroke-linecap="round"/>`).join('');
+    const corner = (y, d) => { const p = `M600,${y} H508 Q540,${y + 40 * d} 600,${y + 92 * d}Z`; return `<path d="${p}" fill="#4a3522"/><path d="${p}" filter="url(#leather)" style="mix-blend-mode:multiply"/><path d="M518,${y + 8 * d} Q548,${y + 44 * d} 592,${y + 80 * d}" fill="none" stroke="#a88e63" stroke-width="2.6" stroke-dasharray="8 7"/>`; };
+    return b.under + `<rect width="100" height="${H}" fill="#4a3522"/><rect width="100" height="${H}" filter="url(#leather)" style="mix-blend-mode:multiply"/><path d="M100,0 V900" stroke="#1c130b" stroke-width="3" opacity=".7"/>${stitch}
+      ${corner(0, 1)}${corner(900, -1)}
+      <g fill="none" stroke="#2a1c0e" style="mix-blend-mode:multiply"><circle cx="452" cy="700" r="72" stroke-width="9" opacity=".34"/><circle cx="455" cy="702" r="66" stroke-width="2.5" opacity=".5"/><ellipse cx="180" cy="640" rx="60" ry="84" fill="#2a1c0e" stroke="none" opacity=".26" filter="url(#blur)"/></g>
+      <g fill="#33240f" filter="url(#ink)">${mud}</g>
+      <g transform="rotate(-1.6 350 290)"><g filter="url(#torn)"><rect x="160" y="150" width="380" height="286" fill="#d9c79c"/></g><rect x="160" y="150" width="380" height="286" filter="url(#paper)" style="mix-blend-mode:multiply" opacity=".8"/><rect x="162" y="152" width="376" height="282" filter="url(#blotch)" opacity=".3"/>
+        <g filter="url(#ink)" fill="${pencil}">${text('Road Book', 350, 242, 90, hand)}<path d="M200,268 Q350,258 500,266" fill="none" stroke="${pencil}" stroke-width="3.5"/>
+          ${text('Jos. Tranter', 318, 326, 46, hand, 'opacity=".72"')}<path d="M222,316 Q320,304 418,312 M226,324 Q330,314 412,320" fill="none" stroke="${pencil}" stroke-width="3.4" stroke-linecap="round"/>
+          ${text('Danny', 384, 396, 66, hand)}</g></g>
+      <g filter="url(#drop)">${string('M-6,556 Q200,566 344,558 T606,552')}
+        ${string('M344,558 C300,510 252,528 268,558 C280,582 322,572 344,558 C390,512 440,530 424,562 C410,584 366,574 344,558')}${string('M344,558 C326,592 312,610 300,650')}${string('M344,558 C364,590 372,616 392,640')}<circle cx="344" cy="558" r="13" fill="#6d5331"/><circle cx="342" cy="556" r="9.5" fill="#b79a6b"/></g>` + b.over;
   },
 
   // Checked linen, worked by the grandmother herself: the star for the gate,
