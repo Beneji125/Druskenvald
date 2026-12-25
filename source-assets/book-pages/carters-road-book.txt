@@ -4,7 +4,7 @@ S2|If found return to the Green Queen Inn, they know me
 P|Danny. You have the cart from next week so you had better have this too. Some of it is old. Where I have crossed a thing out it is because the man died or the bridge did.
 H|Load and team
 P|20 hundredweight on a dry road, 14 on a wet one, 10 to the swamp whatever they tell you. Duchess goes on the left. Bean will not go on the left.
-P|Spare pin, spare lamp, tar, rope, two blankets. Axe goes on the outside of the cart by the lamp where it can be seen, not under the sacks. Your mother’s thimble is in the box under the seat. When you have something of your own from somebody you can give me the thimble back.
+P|Spare pin, spare lamp, tar, rope, two blankets. Axe goes on the outside of the cart by the lamp where it can be seen, not under the sacks. Your aunt’s thimble is in the box under the seat. When you have something of your own from somebody you can give me the thimble back.
 H|Wickermoor to Foxwillow
 P|2 nights. Good road, best in the Hollow. Flour and feed coming back, cloth and nails going out.
 X|Low bridge, 12 hundredweight and no more
@@ -29,7 +29,7 @@ P|Keep outside the iron fence and you will be all right. The things in there don
 P|If you hear a bell on the road behind you and it is slow, pull over and let it by. It is a black carriage, four horses. Take a good breath when you see its lamps and don’t let it go until it is past the bend. I don’t know why it works. I had Tom Leary with me the once, and it went by us as if we were a hedge, and then Tom coughed, and it stopped. The driver turned round. I had my hand over Tom’s mouth and nose by then and I kept it there until he went blue. It went on. He has never thanked me for it.
 H|Sleeping out
 P|Fire in front, cart behind.
-P|You may see somebody you know. I have had your mother come and stand at the edge of the trees, two winters after we buried her, in her blue dress, holding out her arms. I was up and halfway there. I had put my hand in my pocket for my gloves and got hold of her thimble, and then it was not her at all. It was a wolf the size of Bean with great orange eyes, sitting there with its mouth open. It looked put out. I walked back to the fire and it let me.
+P|You may see somebody you know. I have had your aunt come and stand at the edge of the trees, two winters after we buried her, in her blue dress, holding out her arms. I was up and halfway there. I had put my hand in my pocket for my gloves and got hold of her thimble, and then it was not her at all. It was a wolf the size of Bean with great orange eyes, sitting there with its mouth open. It looked put out. I walked back to the fire and it let me.
 P|So leave the thimble where it is.
 H|Owing
 L|Mill at Foxwillow, 6 silver, he knows
